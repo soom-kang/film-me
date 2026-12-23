@@ -1,0 +1,455 @@
+"""계획을 짧은 화면 조각과 하나의 소리 타임라인으로 렌더링한다."""
+
+import itertools
+import math
+import os
+import secrets
+from fractions import Fraction
+
+from .core import (
+    CLEAN, ENGINE, RATE, WorkshopError, cache_dir, cache_key, ffmpeg, file_digest, folder,
+    inside, lock, numbered, parse_json, publish, read_bytes, ready, regular, run_dir, safe_name,
+    scratch, write_json,
+)
+from .edit import load_plan, timeline, visible
+from .library import audio_chain, identity, source_input, source_path, tone
+
+BLOCK = RATE * 60
+FRAME_BYTES = 8
+QUALITY = {"preview": ["-preset", "veryfast", "-crf", "21"],
+           "master": ["-preset", "slow", "-crf", "16"]}
+TAGS = "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv"
+TO_709 = "scale=out_color_matrix=bt709:out_range=tv"
+FROZEN = ("edit.snapshot.json", "timeline.json", "preview.mp4", "binding.json")
+
+
+def spans(plan, low, high):
+    edges = sorted({0, plan.frames, *(f for c in plan.cuts for f in (c.f0, c.f1))})
+    size = int(plan.fps * 12)
+    for begin, end in itertools.pairwise(edges):
+        for start in range(begin, end, size):
+            a, b = max(start, low), min(start + size, end, high)
+            if a < b:
+                yield a, b
+
+
+def picture(index, entry, begin, end, f0, low, fps):
+    """원본 PTS를 조각의 0초 기준으로 옮긴다. 프레임을 자기 PTS보다 먼저 보이지 않는다.
+
+    여유는 원본 시계의 한 눈금, 곧 기록할 때 생긴 반올림만큼만 둔다. 첫 프레임은 검은 틈을
+    막으려고 항목의 시작까지 당기되, 시작에서 0.1초 안에 있을 때만 그렇게 한다.
+    """
+    video = entry["video"]
+    if entry["kind"] == "still":
+        return f"[{index}:{video['stream']}]settb=1/1000000,setpts=0"
+    base = Fraction(video["time_base"])
+    slack = min(base + Fraction(2, 1000000), 1 / (4 * fps))
+    stop = "" if end is None else f":end_pts={math.ceil(end / base)}"
+    shift = round((begin + (low - f0) / fps + slack) * 1000000)
+    start = round(((f0 - low) / fps - slack) * 1000000)
+    moved = f"PTS{-shift:+d}"
+    return (f"[{index}:{video['stream']}]settb={video['time_base']},"
+            f"trim=start_pts={math.ceil(begin / base)}{stop},settb=1/1000000,"
+            f"setpts='if(eq(N,0)*lte({moved},{start + 100000}),min({start},{moved}),{moved})'")
+
+
+def look(cut, width, height):
+    parts = [tone(cut.entry).rstrip(",")] if tone(cut.entry) else []
+    if cut.crop:
+        x, y, w, h = cut.crop
+        parts.append(f"crop=w=iw*{w}:h=ih*{h}:x=iw*{x}:y=ih*{y}")
+    mode = "increase" if cut.fit == "cover" else "decrease"
+    parts.append(f"scale={width}:{height}:force_original_aspect_ratio={mode}:"
+                 "force_divisible_by=2:out_color_matrix=bt709:out_range=tv,setsar=1")
+    values = dict(cut.grade)
+    if warmth := values.pop("temperature", 0):
+        amount = round(warmth * 0.12, 4)
+        parts.append(f"format=gbrp,colorbalance=rs={amount}:bs={-amount}:rm={amount}:"
+                     f"bm={-amount},{TO_709},format=yuv444p")
+    if values:
+        parts.append("eq=" + ":".join(f"{k}={v}" for k, v in sorted(values.items())))
+    return ",".join([*parts, "format=yuv420p"])
+
+
+def during(begin, end, count, fps):
+    if begin <= 0 and end >= count:
+        return ""
+    half = Fraction(1, 2)
+    a, b = float((begin - half) / fps), float((end - half) / fps)
+    return f":enable='between(t,{a:.6f},{b:.6f})'"
+
+
+def subtitles(plan, low, high, width, height):
+    def stamp(frame):
+        value = max(0, round((frame - Fraction(1, 2)) / plan.fps * 100))
+        return f"0:{value // 6000:02d}:{value // 100 % 60:02d}.{value % 100:02d}"
+
+    events = []
+    for item in plan.captions:
+        if item.f0 < high and item.f1 > low:
+            text = item.text.replace("\\", "\\\u2060").replace("{", "\\{").replace("}", "\\}")
+            text = "\\N".join(text.splitlines())
+            end = min(item.f1, high + int(plan.fps)) - low
+            events.append(f"Dialogue: 0,{stamp(max(0, item.f0 - low))},{stamp(end)},"
+                          f"{'Top' if item.top else 'Bottom'},,0,0,0,,{text}")
+    if not events:
+        return ""
+    scale = 1080 / min(width, height)
+    look_line = ("Apple SD Gothic Neo,54,&H00FFFFFF,&H00FFFFFF,&H00202020,&H80000000,-1,0,0,0,"
+                 "100,100,0,0,1,3,0")
+    return "\n".join([
+        "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {round(width * scale)}",
+        f"PlayResY: {round(height * scale)}", "WrapStyle: 0", "ScaledBorderAndShadow: yes", "",
+        "[V4+ Styles]",
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, "
+        "BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, "
+        "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+        f"Style: Bottom,{look_line},2,80,80,64,1", f"Style: Top,{look_line},8,80,80,64,1", "",
+        "[Events]",
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+        *events, ""])
+
+
+def segment(plan, low, high, width, height, quality):
+    """화면 조각 하나를 만든다. 같은 Run에서 의존하는 값이 모두 같으면 캐시를 다시 쓴다."""
+    fps, count = plan.fps, high - low
+    inputs, used, entries, graph = [], [], [], []
+
+    def add(entry, seconds):
+        args = source_input(plan.paths[entry["id"]], entry, seconds)
+        inputs.extend(args)
+        entries.append(entry)
+        used.append([identity(entry), *args[:-1]])
+        return len(used) - 1
+
+    def canvas(label):
+        graph.append(f"color=c=black:s={width}x{height}:r={fps},trim=end_frame={count},"
+                     f"format=yuv420p,{TAGS}[{label}]")
+
+    layers = visible(plan, low)
+    for number, cut in enumerate(layers):
+        offset = low - cut.f0
+        index = add(cut.entry, cut.begin + offset / fps)
+        canvas(f"b{number}")
+        graph.append(f"{picture(index, cut.entry, cut.begin, cut.end, cut.f0, low, fps)},"
+                     f"{look(cut, width, height)}[l{number}]")
+        fades, length = "", cut.f1 - cut.f0
+        if cut.fade_in > offset:
+            fades += f",fade=t=in:st=0:d={float(cut.fade_in / fps):.6f}"
+        if cut.fade_out and length - cut.fade_out < offset + count:
+            start = max(0, length - cut.fade_out)
+            fades += (f",fade=t=out:st={float(start / fps):.6f}:"
+                      f"d={float((length - start) / fps):.6f}")
+        if fades:
+            fades = f",setpts=PTS+{offset}{fades},setpts=PTS-{offset}"
+        graph.append(f"[b{number}][l{number}]overlay=x=(W-w)/2:y=(H-h)/2:eof_action=repeat,"
+                     f"settb={1 / fps}{fades}[v{number}]")
+    if not layers:
+        canvas("v0")
+    current = "v0"
+    if len(layers) == 2:
+        top = layers[1]
+        total = top.under.f1 - top.f0 + 1
+        graph.append(f"[v0][v1]blend=all_expr='A+(B-A)*(N+{low - top.f0 + 1})/{total}'[mix]")
+        current = "mix"
+    for number, item in enumerate(o for o in plan.overlays if o.f0 < high and o.f1 > low):
+        entry, begin, last = item.entry, Fraction(0), Fraction(0)
+        if entry["kind"] != "still":
+            info = entry["video"]
+            begin, last = (info[k] * Fraction(info["time_base"]) for k in ("first_pts", "end_pts"))
+        # 자산이 끝난 뒤의 조각도 마지막 프레임을 읽도록, 찾는 위치를 자산의 끝에서 멈춘다.
+        index = add(entry, min(begin + max(0, low - item.f0) / fps, last))
+        graph.append(f"{picture(index, entry, begin, None, item.f0, low, fps)},"
+                     f"scale={2 * max(1, round(width * item.w / 2))}:-2:out_color_matrix=bt709:"
+                     f"out_range=tv,format=yuva420p[a{number}]")
+        graph.append(f"[{current}][a{number}]overlay=x={round(width * item.x)}:"
+                     f"y={round(height * item.y)}:eof_action=repeat"
+                     f"{during(item.f0 - low, item.f1 - low, count, fps)}[o{number}]")
+        current = f"o{number}"
+    script = subtitles(plan, low, high, width, height)
+    finish = ["ass=filename=captions.ass"] if script else []
+    for x, y, w, h, begin, end in (m for cut in layers for m in cut.masks):
+        if begin < high and end > low:
+            left, top_edge = 2 * math.floor(x * width / 2), 2 * math.floor(y * height / 2)
+            right, bottom = 2 * math.ceil((x + w) * width / 2), 2 * math.ceil((y + h) * height / 2)
+            finish.append(f"drawbox=x={left}:y={top_edge}:w={right - left}:h={bottom - top_edge}:"
+                          f"color=black:t=fill{during(begin - low, end - low, count, fps)}")
+    finish += ["format=yuv420p", TAGS, f"settb={1 / fps}"]
+    graph.append(f"[{current}]{','.join(finish)}[out]")
+    encode = ["-frames:v", str(count), "-r", str(fps), "-c:v", "libx264", "-profile:v", "high",
+              *QUALITY[quality], "-bf", "0", "-g", str(round(fps * 2)),
+              "-x264-params", "stitchable=1", "-video_track_timescale", timescale(fps),
+              *CLEAN, "-an"]
+    key = cache_key(plan.run, "segment", used, graph, script, encode)
+    target = cache_dir(plan.run, "segments") / f"{key}.mp4"
+    if not ready(target):
+        with scratch(plan.run) as room:
+            (room / "captions.ass").write_text(script, encoding="utf-8")
+            ffmpeg("-copyts", *inputs, "-filter_complex", ";".join(graph), "-map", "[out]",
+                   *encode, "out.mp4", cwd=room)
+            for entry in entries:
+                source_path(plan.run, entry)
+            os.replace(room / "out.mp4", target)
+    return target
+
+
+def timescale(fps):
+    return str(fps.numerator * (1 if fps.numerator >= 1000 else 1000))
+
+
+def clip_audio(plan, clip):
+    """소리 클립 하나를 정확한 샘플 수의 PCM으로 만든다."""
+    count, entry = clip.s1 - clip.s0, clip.entry
+    chain = [audio_chain(clip.begin, clip.end)]
+    if clip.mild:
+        chain.append("highpass=f=70:poles=2,equalizer=f=150:t=q:w=1:g=-2")
+    if clip.gain:
+        chain.append(f"volume={clip.gain}dB")
+    if clip.fade_in:
+        chain.append(f"afade=t=in:ss=0:ns={min(clip.fade_in, count)}")
+    if clip.fade_out:
+        size = min(clip.fade_out, count)
+        chain.append(f"afade=t=out:ss={count - size}:ns={size}")
+    chain.append(f"apad=whole_len={count},atrim=end_sample={count}")
+    guard, mutes = RATE // 100, []
+    for begin, end in clip.mutes:
+        a = max(0, math.floor(begin * RATE) - clip.s0 - guard)
+        b = min(count, math.ceil(end * RATE) - clip.s0 + guard)
+        mutes.append([a, b])
+    graph = f"[0:{entry['audio']['stream']}]{','.join(chain)}[a]"
+    source = source_input(plan.paths[entry["id"]], entry, clip.begin)
+    key = cache_key(plan.run, "audio", identity(entry), source[:-1], graph, mutes)
+    target = cache_dir(plan.run, "audio") / f"{key}.f32"
+    if not ready(target):
+        with scratch(plan.run) as room:
+            result = room / "out.f32"
+            ffmpeg("-copyts", *source, "-filter_complex", graph, "-map", "[a]",
+                   "-f", "f32le", result)
+            source_path(plan.run, entry)
+            with open(result, "r+b") as handle:
+                for a, b in mutes:
+                    handle.seek(a * FRAME_BYTES)
+                    for start in range(a, b, BLOCK):
+                        handle.write(bytes(min(BLOCK, b - start) * FRAME_BYTES))
+            os.replace(result, target)
+    return target
+
+
+def mix_audio(plan, low, total, target):
+    """1분 블록으로 섞어 이어 붙인다. 블록 경계는 샘플 단위로 맞는다."""
+    clips = [(c, clip_audio(plan, c)) for c in plan.clips if c.s0 < low + total and c.s1 > low]
+    with open(target, "ab") as sink:
+        for start in range(0, total, BLOCK):
+            size, base = min(BLOCK, total - start), low + start
+            active = [(c, p) for c, p in clips if c.s0 < base + size and c.s1 > base]
+            if not active:
+                sink.write(bytes(size * FRAME_BYTES))
+                sink.flush()
+                continue
+            inputs, graph = [], []
+            for index, (clip, path) in enumerate(active):
+                skip, delay = max(0, base - clip.s0), max(0, clip.s0 - base)
+                seconds, rest = divmod(skip, RATE)
+                inputs += ["-ss", seconds, "-f", "f32le", "-ar", RATE, "-ac", 2, "-i", path]
+                wait = f",adelay={delay}S:all=1" if delay else ""
+                graph.append(f"[{index}:a]atrim=start_sample={rest}:end_sample="
+                             f"{rest + size - delay},asetpts=PTS-STARTPTS{wait}[a{index}]")
+            labels = "".join(f"[a{index}]" for index in range(len(active)))
+            graph.append(f"{labels}amix=inputs={len(active)}:normalize=0:duration=longest,"
+                         f"apad=whole_len={size},atrim=end_sample={size}[m]")
+            ffmpeg(*inputs, "-filter_complex", ";".join(graph), "-map", "[m]",
+                   "-c:a", "pcm_f32le", "-f", "f32le", "pipe:1", stdout=sink)
+
+
+def frame_size(plan, quality):
+    width, height = plan.width, plan.height
+    if quality == "preview" and min(width, height) > 720:
+        scale = 720 / min(width, height)
+        width, height = 2 * round(width * scale / 2), 2 * round(height * scale / 2)
+    return width, height
+
+
+def assemble(plan, low, high, quality, target):
+    width, height = frame_size(plan, quality)
+    pieces = []
+    for a, b in spans(plan, low, high):
+        pieces.append(segment(plan, a, b, width, height, quality))
+        print(f"화면 {b - low}/{high - low} 프레임", flush=True)
+    first, last = round(low / plan.fps * RATE), round(high / plan.fps * RATE)
+    total, step = last - first, 1 / plan.fps
+    order = cache_dir(plan.run, "segments") / f"list-{secrets.token_hex(8)}.txt"
+    try:
+        with scratch(plan.run) as room:
+            mix_audio(plan, first, total, room / "mix.f32")
+            order.write_text("".join(f"file '{p.name}'\n" for p in pieces), encoding="ascii")
+            ffmpeg("-protocol_whitelist", "file", "-f", "concat", "-i", order,
+                   "-f", "f32le", "-ar", RATE, "-ac", 2, "-i", room / "mix.f32",
+                   "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-bsf:v",
+                   f"setts=ts=round(N*{step}/TB):duration=round({step}/TB)",
+                   "-video_track_timescale", timescale(plan.fps),
+                   "-af", f"alimiter=level=0:limit=0.891:latency=1,apad=whole_len={total},"
+                          f"atrim=end_sample={total}",
+                   "-c:a", "aac", "-b:a", "320k" if quality == "master" else "192k",
+                   *CLEAN, target)
+    finally:
+        order.unlink(missing_ok=True)
+
+
+def edit_folder(run, kind, name):
+    name = numbered(name, "r") if kind == "revisions" else safe_name(name, "후보 이름")
+    base = f"work/film-flow/{safe_name(run, 'RUN_ID')}/{kind}"
+    path = inside(f"{base}/{name}", base)
+    if not path.is_dir():
+        raise WorkshopError("편집 폴더가 없습니다.")
+    return path
+
+
+def preview(run, kind, name):
+    """편집 전체를 렌더링하고, 그때의 편집, 엔진, 원본 내용, 결과를 함께 고정한다."""
+    directory = edit_folder(run, kind, name)
+    with lock(run_dir(run)):
+        if any((directory / n).exists() or (directory / n).is_symlink() for n in FROZEN):
+            raise WorkshopError("이미 미리보기 결과가 있습니다. 새 이름이나 새 번호를 쓰세요.")
+        data = read_bytes(directory / "edit.json", "edit.json")
+        plan = load_plan(run, data, strict=True)
+        if plan.rev != directory.name:
+            raise WorkshopError("edit.json의 rev와 폴더 이름이 다릅니다.")
+        with scratch(run) as room:
+            assemble(plan, 0, plan.frames, "preview", room / "preview.mp4")
+            binding = {"run": plan.run, "rev": plan.rev, "engine": ENGINE,
+                       "edit_sha256": plan.digest, "sources": plan.bindings,
+                       "preview_sha256": file_digest(room / "preview.mp4")}
+            (room / "edit.snapshot.json").write_bytes(data)
+            write_json(room / "timeline.json",
+                       {"rev": plan.rev, "edit_sha256": plan.digest, "engine": ENGINE}
+                       | timeline(plan))
+            write_json(room / "binding.json", binding)
+            for item in FROZEN:
+                (room / item).chmod(0o444)
+                publish(room / item, directory / item)
+    return binding
+
+
+def render_range(run, kind, name, start_ms, end_ms):
+    directory = edit_folder(run, kind, name)
+    with lock(run_dir(run)):
+        plan = load_plan(run, read_bytes(directory / "edit.json", "edit.json"), strict=True)
+        low = math.floor(Fraction(start_ms, 1000) * plan.fps)
+        high = min(plan.frames, math.ceil(Fraction(end_ms, 1000) * plan.fps))
+        if not 0 <= low < high:
+            raise WorkshopError("편집 안에 있는 구간이 아닙니다.")
+        settings = [*QUALITY["preview"], *frame_size(plan, "preview"), plan.fps]
+        key = cache_key(run, "range", kind, directory.name, plan.digest, plan.bindings,
+                        settings, low, high)
+        target = cache_dir(run, "ranges") / f"{key}.mp4"
+        if not ready(target):
+            with scratch(run) as room:
+                assemble(plan, low, high, "preview", room / "out.mp4")
+                os.replace(room / "out.mp4", target)
+    return target
+
+
+def agrees(row, fields):
+    return isinstance(row, dict) and all(row.get(key) == value for key, value in fields.items())
+
+
+def filled(row, key):
+    return isinstance(row.get(key), str) and bool(row[key].strip())
+
+
+def approved(run, directory, attempt, place):
+    """파일과 기록을 새로 읽어 고정한 값, 승인 2, 실행 기록이 모두 같은지 맞춰 본다."""
+    data = read_bytes(directory / "edit.snapshot.json", "edit.snapshot.json")
+    if read_bytes(directory / "edit.json", "edit.json") != data:
+        raise WorkshopError("미리보기 뒤에 edit.json이 바뀌었습니다. 새 revision을 만드세요.")
+    plan = load_plan(run, data, strict=True)
+    binding = {"run": run, "rev": directory.name, "engine": ENGINE, "edit_sha256": plan.digest,
+               "sources": plan.bindings,
+               "preview_sha256": file_digest(regular(directory / "preview.mp4", "preview.mp4"))}
+    frozen = parse_json(read_bytes(directory / "binding.json", "binding.json"), "binding.json")
+    if frozen != binding or plan.rev != directory.name:
+        raise WorkshopError("편집, 원본, 엔진, 미리보기 가운데 고정한 값과 다른 것이 있습니다. "
+                            "새 revision을 만드세요.")
+    record = parse_json(read_bytes(run_dir(run) / "run.json", "run.json"), "run.json")
+    if record.get("run") != run:
+        raise WorkshopError("run.json의 run이 이 Run과 다릅니다.")
+    approvals, attempts = record.get("approvals"), record.get("attempts")
+    if not isinstance(approvals, list) or not isinstance(attempts, list):
+        raise WorkshopError("run.json의 approvals와 attempts는 목록이어야 합니다.")
+    wanted = {key: value for key, value in binding.items() if key != "run"} | {"approval": 2}
+    if not any(agrees(row, wanted) and filled(row, "text") and filled(row, "at")
+               for row in approvals):
+        raise WorkshopError("이 편집본과 맞고 승인 문장과 시각이 있는 승인 2 기록이 없습니다.")
+    mine = [row for row in attempts if agrees(row, {"rev": plan.rev, "attempt": attempt})]
+    running = {"status": "running", "edit_sha256": plan.digest, "path": place}
+    if len(mine) != 1 or not agrees(mine[0], running):
+        raise WorkshopError("이 출력과 맞는 running 실행 기록이 정확히 하나 있어야 합니다.")
+    return plan, binding
+
+
+def master(run, rev, attempt):
+    """Coordinator가 적은 승인과 실행 기록에 묶인 편집본만 원본에서 출력한다."""
+    run, attempt = safe_name(run, "RUN_ID"), numbered(attempt, "a")
+    directory = edit_folder(run, "revisions", rev)
+    place = f"output/film-flow/{run}/{directory.name}/{attempt}"
+    with lock(run_dir(run)):
+        plan, binding = approved(run, directory, attempt, place)
+        target = inside(place, "output/film-flow")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            target.mkdir()
+        except FileExistsError:
+            raise WorkshopError("이미 쓴 attempt 폴더입니다. 다음 번호를 쓰세요.") from None
+        partial = target / "master.partial.mp4"
+        assemble(plan, 0, plan.frames, "master", partial)
+        if approved(run, directory, attempt, place)[1] != binding:
+            raise WorkshopError("출력하는 동안 고정한 값이 바뀌어 결과를 확정하지 않았습니다.")
+        content = file_digest(partial)
+        partial.chmod(0o444)
+        publish(partial, target / "master.mp4")
+    return {"rev": plan.rev, "attempt": attempt, "path": place,
+            "file": f"{place}/master.mp4", "master_sha256": content}
+
+
+def neutral(run, packet, names):
+    """두 후보의 이름과 메타데이터를 지운 같은 규격의 사본을 무작위 순서로 만든다."""
+    run, packet = safe_name(run, "RUN_ID"), safe_name(packet, "packet 이름")
+    if len(names) != 2:
+        raise WorkshopError("후보는 정확히 둘이어야 합니다.")
+    folders = [edit_folder(run, "pilot", name) for name in names]
+    if folders[0].samefile(folders[1]):
+        raise WorkshopError("서로 다른 두 후보가 필요합니다.")
+    with lock(run_dir(run)):
+        target = folder(f"work/film-flow/{run}/packets") / packet
+        private = folder(f"work/film-flow/{run}/receipts") / f"neutral-map-{packet}.json"
+        if any(path.exists() or path.is_symlink() for path in (target, private)):
+            raise WorkshopError("이미 있는 packet입니다. 새 이름을 쓰세요.")
+        candidates = []
+        for directory in folders:
+            binding = parse_json(read_bytes(directory / "binding.json", "binding.json"),
+                                 "binding.json")
+            movie = regular(directory / "preview.mp4", "preview.mp4")
+            content = file_digest(movie)
+            if not agrees(binding, {"run": run, "rev": directory.name,
+                                    "preview_sha256": content}):
+                raise WorkshopError("후보의 미리보기가 고정한 값과 다릅니다.")
+            candidates.append((movie, {"candidate": directory.name, "preview_sha256": content}))
+        secrets.SystemRandom().shuffle(candidates)
+        named = dict(zip(("pilot-a.mp4", "pilot-b.mp4"), candidates))
+        with scratch(run) as room:
+            for name, (movie, _) in named.items():
+                ffmpeg("-protocol_whitelist", "file", "-f", "mov", "-i", movie, "-map", "0:v:0",
+                       "-map", "0:a:0", "-vf", "scale=1280:720:force_original_aspect_ratio="
+                       "decrease:force_divisible_by=2,pad=1280:720:(ow-iw)/2:(oh-ih)/2,"
+                       "setsar=1,fps=30000/1001", "-c:v", "libx264", "-preset", "medium",
+                       "-crf", "20", "-pix_fmt", "yuv420p", "-a53cc", "0", "-c:a", "aac",
+                       "-b:a", "192k", "-ar", RATE, "-ac", 2, *CLEAN, room / name)
+                (room / name).chmod(0o444)
+                os.utime(room / name, (0, 0))
+            write_json(private, {"packet": packet,
+                                 "files": {name: facts for name, (_, facts) in named.items()}},
+                       new=True, mode=0o600)
+            target.mkdir()
+            for name in named:
+                publish(room / name, target / name)
+    return target

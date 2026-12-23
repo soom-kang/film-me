@@ -1,0 +1,14 @@
+[project]
+name = "film-me"
+version = "1.0.0"
+description = "여행·일상 영상을 로컬에서 한국어 브이로그로 편집하는 macOS 프로젝트"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "mlx-whisper==0.4.3",
+]
+
+[tool.uv]
+package = false
+# 이 프로젝트는 실행 중에 아무것도 내려받지 않는다.
+offline = true
+python-downloads = "never"

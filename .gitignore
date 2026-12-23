@@ -1,0 +1,71 @@
+# 스킬 본문과 상대 링크는 항상 추적한다.
+!/.agents/
+!/.agents/skills/
+!/.agents/skills/**
+!/.claude/
+!/.claude/skills
+!/.claude/skills/**
+
+# 개인 자료와 연출 자료
+/input/
+/raw/
+/archives/
+/media/
+/transcripts/
+/research/
+/style/DIRECTION.md
+/style/REFERENCE_PLAYBOOK.md
+/docs/superpowers/
+/workshop/materials/
+
+# 실행 기록, 중간 파일, 결과물
+/cache/
+/work/
+/output/
+
+# 위치와 관계없이 올리지 않는 미디어
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.[mM]4[vV]
+*.[mM][kK][vV]
+*.[mM][xX][fF]
+*.[wW][eE][bB][mM]
+*.[iI][nN][sS][vV]
+*.[wW][aA][vV]
+*.[aA][iI][fF]
+*.[aA][iI][fF][fF]
+*.[mM]4[aA]
+*.[mM][pP]3
+*.[aA][aA][cC]
+*.[fF][lL][aA][cC]
+*.[hH][eE][iI][cC]
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[dD][nN][gG]
+
+# 전사문과 자막
+*.srt
+*.vtt
+*.ass
+
+# 비밀값
+.env
+.env.*
+!.env.example
+/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python과 로컬 도구
+.venv/
+__pycache__/
+*.py[cod]
+node_modules/
+/.claude/settings.local.json
+
+# macOS
+.DS_Store
+._*

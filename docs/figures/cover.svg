@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 432" role="img" aria-labelledby="cover-title cover-desc">
+<title id="cover-title">Film Me</title><desc id="cover-desc">녹색 창틀 너머로 석양이 비치는 바다와 해안 철길이 보입니다.</desc>
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#a8c3bd"/><stop offset="1" stop-color="#ffe2ad"/></linearGradient>
+<clipPath id="window"><rect x="550" y="32" width="614" height="368" rx="72"/></clipPath>
+</defs>
+<rect width="1200" height="432" fill="#163f36"/>
+<g clip-path="url(#window)">
+<path fill="url(#sky)" d="M550 32H1164V248H550Z"/>
+<circle cx="960" cy="168" r="56" fill="#fff1c8"/>
+<path fill="#7e9e8e" d="M550 150Q608 155 659 182T849 232H550Z"/>
+<path fill="#598678" d="M550 178Q643 188 696 216T787 242H550Z"/>
+<path fill="#60968e" d="M550 232H1164V400H550Z"/>
+<path fill="#ffdfa1" d="M894 234h150l-112 6 83 5-121 5 112 5-109 8 122 3-99 6 87 6-122 5 92-10-85-3 75-12-66-2 65-10-63-3z"/>
+<path stroke="#d6d6ac" stroke-width="2" d="M690 259h121m-17 14h64m182-17h83m-331 38h157m38-9h61"/>
+<path fill="#274f43" d="M550 198Q621 221 717 275T976 330L1164 342V400H550Z"/>
+<path fill="#c86e4c" d="M550 252L1164 350V400H550Z"/>
+<path stroke="#ffdeaf" stroke-width="5" d="M550 264L1164 356M550 324L1164 380"/>
+<path fill="none" stroke="#163f36" stroke-width="9" d="M696 15V441M1116 22V400M550 107Q837 148 1164 80"/>
+<path fill="#163f36" d="M549 340L1164 400H550Z"/>
+</g>
+<g fill="#faf6ed"><text x="52" y="78" font-family="Georgia,serif" font-size="20" letter-spacing="5">TRAVEL  /  LIFE</text>
+<text x="46" y="232" font-family="Georgia,serif" font-size="124" letter-spacing="-6">Film <tspan font-style="italic">Me</tspan></text>
+<path stroke="#dd8964" stroke-width="4" d="M56 277H132"/>
+<text x="54" y="353" font-family="Apple SD Gothic Neo,sans-serif" font-size="26">여행과 일상을 담는 영상 작업실</text></g></svg>
