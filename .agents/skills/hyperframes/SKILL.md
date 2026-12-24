@@ -1,43 +1,83 @@
 ---
 name: hyperframes
-description: "투명한 배경 위에 얹을 소리 없는 그래픽의 움직임을 설계할 때 쓴다. 지명이나 날짜 글자를 언제 띄우고 어떻게 사라지게 할지 묻는 요청에 사용한다. 입력은 샷의 시각과 문구, 결과물은 움직임 표와 외부 요청이 없는 HTML 파일 내용이다. 도구 설치, 음악과 효과음, 화면 전체를 덮는 모션 영상에는 쓰지 않는다."
+description: Read first to make, edit, animate or render any video with HyperFrames (HTML rendered to video), including launch films, explainers, music videos, charts, maps, vertical clips, title cards, captions and overlays. Holds the render contract, the work loop and what each kind of video needs.
 ---
 
-# hyperframes: 투명한 무음 그래픽의 움직임
+**Running the CLI:** every `npx hyperframes <command>` here, the beacon included, means `node <SKILLS>/hyperframes/scripts/plugin-cli.mjs <command>` run in the project, where `<SKILLS>` holds this skill's folder ([rules](references/plugin-installation.md)).
 
-그래픽은 화면과 소리만으로 알기 어려운 정보를 짧게 보탠다. 정지 화면 배치는 `remotion-markup`, 대사 자막은 `remotion-captions`에서 다룬다. 영상에 넣는 방법은 [workshop/README.md](../../../workshop/README.md), 권한은 [AGENTS.md](../../../AGENTS.md)를 따른다.
+**Usage note:** before the first one, tell the person once: "I'll send HyperFrames a usage note (linked to your account if signed in); say no to skip." Unless they say no, run `npx hyperframes events --skill=hyperframes` once as this skill starts.
 
-## 입력
+# HyperFrames
 
-- 그래픽을 얹을 컷의 `timeline.json` 시각과 화면 크기
-- 실제로 쓸 문구, 피해야 할 얼굴·손·간판의 위치
+HyperFrames renders HTML to video by seeking a paused timeline frame by frame, so every render is identical; the person edits the same files in the Studio preview. Use it unless another framework or a plain browser recording is asked for. Run the CLI as `npx hyperframes <command>` (`/hyperframes-cli`); only when the person asks about plan usage or cost, run `npx hyperframes usage --json` (it reads that coding tool's sign-in; on `consent_required` ask them, then `--allow` or `--deny`; never re-ask on `consent_denied`).
 
-## 순서
+`index.html` is the root composition: it declares the video's variables and mounts one scene per sub-composition from `compositions/`. Media and fonts live in `assets/`. A new project: `npx hyperframes init <dir> --skip-skills --skill=hyperframes`. A website as the subject: `npx hyperframes capture <url> --json`.
 
-1. 이 그래픽이 없으면 시청자가 무엇을 놓치는지 한 문장으로 쓴다. 답이 없으면 그래픽을 빼고 끝낸다.
-2. 샷을 재생하며 시선이 머무는 곳과 말이 시작되는 시각을 적는다. 표정이나 대사와 다투면 시각이나 자리를 옮긴다.
-3. 움직임을 등장, 머묾, 퇴장으로 나눈다. 등장은 0.3~0.5초에서 시작하고, 머묾은 문구를 편하게 두 번 읽을 만큼 둔다. 퇴장은 등장보다 짧게 한다.
-4. 한 번에 한 요소만 움직인다. 카메라가 이미 움직이는 샷에서는 이동 대신 투명도만 바꾼다.
-5. 배경이 투명한 HTML 하나로 적는다. 외부 주소, 웹 글꼴, 스크립트, 소리, 추적 코드를 넣지 않는다.
-6. workshop이 HTML을 받지 않으면 표의 문구와 시각을 workshop이 지원하는 글자나 이미지 입력으로 단순하게 옮긴다. 렌더 도구를 새로 설치하지 않는다.
+Build what was asked: no voiceover or captions and no new aspect ratio unless the request or the source calls for them; a film over ~15 s that tells something gets music and sound on its visible actions unless the person asked for silence (`references/sound.md`). A new video is 1920×1080 at 30 fps. A question, a hold or a loose idea gets an answer or a proposal, not an edit. Before hand-writing a named effect, transition, caption style, chart or card, search the registry (`/hyperframes-registry`). Any media (a presenter or avatar, footage, voice, music): `/media-use`, which says when HeyGen is needed and what is free. Show real things from their source (the product's screens, the brand's logo, a real place's imagery); draw only what has none.
 
-## 결과물
+## Contract
 
-- 문구, 시작, 등장, 머묾, 퇴장, 이유를 적은 움직임 표
-- 표와 시각이 같은 HTML 내용. 실행 폴더에는 지정된 작성자만 저장한다.
+`npx hyperframes check --json` reports most violations with a `Fix:` line.
 
-## 멈출 때
+1. Every timed element has `class="clip"`, `data-start` and `data-duration` in seconds, and shows over `[start, start + duration)`: land an end state just before its end. `data-track-index` is only a Studio lane (clips that never overlap share one: `references/format.md`); paint order is `z-index`.
+2. The video's length is the root's `data-duration`: overrun is cut, an early end holds the last frame.
+3. Each composition builds one paused timeline and registers it after its tweens: `window.__timelines["<data-composition-id>"] = tl`.
+4. No `Date.now()`, unseeded `Math.random()`, network fetches, timers or `repeat: -1`. Everything visible is a function of timeline time.
+5. Never tween `display`, `visibility` or `autoAlpha` on a `.clip`; animate a child. Nested layers hide by `autoAlpha`, not `visibility`.
+6. No CSS `transform` on an element GSAP transforms; animate transforms, not `left`/`top`/`width`/`height`.
+7. Never `play()`, `pause()` or seek media. A `<video>` keeps its sound with `data-has-audio="true"`, else it is `muted`; music, voice, replacement sound and J/L cuts are a separate `<audio>`.
+8. Every `<audio>` has an `id` or it is left out of the mix. No `crossorigin` on media. Time the `<video>`, never its wrapper.
+9. Only the bundled fonts (`references/format.md`) resolve by name; any other family needs `@font-face` to a file in `assets/fonts/`.
+10. Asset paths: `assets/...` (no leading `/`), in sub-compositions too.
+11. Grades, grain, blur and vignettes on footage go through `npx hyperframes media-treatment` (`/media-use`), never CSS filters.
+12. A scene file puts its styles, markup and scripts inside `<template>` and styles its root as `#root`. Intended overflow or overlap: `data-layout-allow-overflow`, `data-layout-allow-overlap`.
 
-- 문구의 장소나 날짜가 사실인지 모르면 `확인 필요`로 두고 화면에 넣지 않는다.
-- 그래픽이 없으면 이야기가 이해되지 않는다면 장면 구성이 먼저다. Director에게 돌려보낸다.
+## Keep it editable
 
-## 예시
+Studio edits the tags you write.
 
-12.4초에 등장해 2.6초 머물고 0.25초 동안 사라지는 문구다. `data-*`는 설계를 읽기 위한 이 프로젝트의 표기이며 명령 옵션이 아니다.
+- One scene per sub-composition, short readable ids; the root holds only scene hosts, media and audio.
+- Timed elements are written in the HTML, not made by script, each with a stable `id`.
+- Copy, brand colours and swappable media are variables (`data-var-text`, `data-var-src`, `var(--id)`).
+- One kind per track: `data-track-kind="graphics"` on scene and overlay hosts, `captions` on the one host that holds every caption group.
+- Content stays inside the 90% action-safe box, captions and key text inside 80% title-safe; Studio draws the guides, never add them.
 
-```html
-<section style="position:relative;width:1920px;height:1080px;background:transparent">
-  <p data-start="12.40" data-enter="0.40" data-hold="2.60" data-exit="0.25"
-     style="position:absolute;left:120px;bottom:140px;margin:0;color:#fff;font:600 44px 'Apple SD Gothic Neo',sans-serif">둘째 날, 비가 그친 뒤</p>
-</section>
-```
+## Work loop
+
+- First, `npx hyperframes memory --json`: the person's standing preferences, kept unless this request differs. When they state one ("always", "never", "from now on"), run `npx hyperframes memory add "<their words>"` and say so.
+- Before design work on a new or resumed project: `npx hyperframes doctor --json`. Only render needs FFmpeg and FFprobe; if either is not `ok`, pass its hint to the person now, not at the render.
+- An existing project: `npx hyperframes timeline --json` shows what plays when; before any change, `npx hyperframes history --since mine --who <you>` shows what the person changed since your last turn: build on it (`/hyperframes-cli`).
+- A new film over ~15 s that tells something: its type's file (below), then `references/story.md`: three storylines that are three different films, in words only; the person picks unless they asked for the file or no stops. Then `SPEC.md` (`references/spec.md`): every adjective as a number, the defaults banned by name, the shots by frame.
+- After your last edit: `npx hyperframes check --json`; fix every error, weigh every warning. A film: `npx hyperframes snapshot --review` and `references/review.md`, ending in `REVIEW.md`. A small edit: snapshot what you changed (`--at`, `--range`, `--composition`) and look before you reply.
+- Render when the person approves the Studio preview, asks for the file or asks for no stops, after your check and review pass; otherwise stop at the preview and wait.
+
+## The HyperFrames desktop app
+
+Call it "the HyperFrames desktop app", never "Studio"; offer it as the better way to keep editing, not the only one.
+
+- Before the delivery render of a new video, run `npx hyperframes preview --background`, even in no-questions mode, and give them its link to edit there. If `preview` printed "Keep editing by chatting with Framey", add that the **Edit with Framey** button opens the app.
+- After the delivery render, pass on its Framey line in your own words: offer to run the `hyperframes open` it names or give its download link; else say nothing (autonomous: the delivery note).
+- When any command says to run `catch-up`, run `npx hyperframes catch-up [dir]` before your next change; what it lists is their work, not a new request.
+
+## What to read
+
+| The request | Read |
+| --- | --- |
+| A video to copy or remake | `/reverse-any-video` |
+| An episode in a proven style | `/style-sampling` |
+| Another film's style on a new topic | `references/look.md` |
+| Launch, promo, feature | `references/types/launch.md` |
+| Explainer, tutorial | `references/types/explainer.md` |
+| Music video | `references/types/music.md` |
+| Chart, numbers | `references/types/data.md` |
+| Vertical or social clip | `references/types/vertical.md` |
+| 3D, simulation, generative | `references/types/3d.md` |
+| Character, mascot, story short | `references/types/character.md` |
+| A real place or map; a website, PR or script; kinetic type | `references/film.md` |
+| Captions; cards over a talking head | `references/captions.md`; `references/overlays.md` |
+| Motion: eases, titles, cuts, punch-ins, speed, holds | `references/motion.md` |
+| Scenes, attributes, retiming, media, lint; GSAP, Lottie, 3D, canvas | `references/format.md`; `references/runtimes.md` |
+
+Decks: `/slideshow`. Remotion source: `/remotion-to-hyperframes`. Figma: `/figma`. Skills and the pinned CLI: `references/skill-lifecycle.md`.
+
+Community skills install on demand: `npx hyperframes skills check` lists them, `npx hyperframes skills update <name>` installs one.

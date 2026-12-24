@@ -1,51 +1,337 @@
 ---
 name: video-editing
-description: "촬영한 순간들로 이야기를 세우고 컷의 시작과 끝을 정할 때 쓴다. 브이로그로 엮어 달라, 순서를 다시 잡아 달라, 흐름이 끊긴다는 요청에 사용한다. 입력은 brief.md, moments.md와 실제로 보고 들은 해제본, 결과물은 story.md 내용과 PTS 기준 컷 목록이다. 자동 하이라이트, 정해진 길이에 맞춘 압축, master 발행에는 쓰지 않는다."
+description: AI-assisted video editing workflows for cutting, structuring, and augmenting real footage. Covers the full pipeline from raw capture through FFmpeg, Remotion, ElevenLabs, fal.ai, and final polish in Descript or CapCut. Use when the user wants to edit video, cut footage, create vlogs, or build video content.
+metadata:
+  origin: ECC
 ---
 
-# video-editing: 이야기에서 PTS까지
+# Video Editing
 
-Director가 이야기와 호흡을 정하고, 그 결정을 편집 파일로 옮긴다. `edit.json` 필드와 PTS의 기준점은 [workshop/README.md](../../../workshop/README.md), 권한은 [AGENTS.md](../../../AGENTS.md)를 따른다.
+AI-assisted editing for real footage. Not generation from prompts. Editing existing video fast.
 
-## 입력
+## When to Activate
 
-- `brief.md`, `sources.json`, `moments.md`
-- 이 세션에 해제된 보호 영상과 보호 음성. 원본 시각에 대응하는 해제본을 실제로 재생해 보고 들은 장면만 고른다. 전사문만 읽은 장면은 고르지 않는다. 원본과 `private/`는 열지 않는다. 편집에는 이 세션의 packet에 전달된 `proxy`, `view`, `still`의 구간만 쓸 수 있고, 얼굴과 소리도 거기서 보고 들은 만큼만 나온다.
-- 허용된 모든 영상과 사진의 방향이 정해진 상태. 남은 것이 있으면 본편 편집을 시작하지 않는다.
+- User wants to edit, cut, or structure video footage
+- Turning long recordings into short-form content
+- Building vlogs, tutorials, or demo videos from raw capture
+- Adding overlays, subtitles, music, or voiceover to existing video
+- Reframing video for different platforms (YouTube, TikTok, Instagram)
+- User says "edit video", "cut this footage", "make a vlog", or "video workflow"
 
-## 순서
+## Core Thesis
 
-1. **변화를 한 문장으로 쓴다.** 누가 무엇을 바랐고 끝에서 무엇이 달라졌는지 적는다. 큰 사건이 없으면 기분이나 관계의 작은 변화를 쓴다. 없던 갈등은 만들지 않는다.
-2. **순간에 할 일을 준다.** 기대하게 함, 바뀜, 반응, 쉼처럼 역할을 하나씩 적는다. 역할이 같은 순간이 겹치면 더 솔직한 쪽을 남긴다.
-3. **뼈대를 세운다.** 시작의 상태, 달라지는 순간, 남는 감정을 먼저 잇는다. 이동과 풍경은 시간이 흐르거나 숨이 필요한 자리에만 더한다. 순서는 시간순에서 출발한다.
-4. **PTS로 자른다.** 메모에는 첫 화면을 0으로 센 원본 ms를 적고, `pts` 명령으로 화면과 소리의 PTS를 따로 구한다. 컷에는 스트림마다 정수 `[in_pts, out_pts)`와 `time_base`를 쓰고, 편집에서 놓일 자리는 `place_ms`에 따로 적는다. PTS를 초 단위 소수로 쓰지 않는다. 시작은 행동 직전, 끝은 반응이 가라앉은 뒤에서 찾는다.
-5. **소리로 잇는다.** 다음 장소가 궁금해야 하면 소리를 먼저 들이고(J컷), 앞 감정이 남아야 하면 소리를 늦게 보낸다(L컷). 0.3~1.2초에서 시작해 귀로 정한다.
-6. **숨을 남긴다.** 말이 끝난 뒤의 표정, 걷는 뒷모습, 그 자리의 소리를 살핀다. 목표 길이에 맞추려고 이런 순간을 먼저 지우지 않는다.
-7. **앵글과 과거를 엮는다.** 두 기기의 컷은 `clock.json`에서 같은 순간으로 확인한 것만 섞고 대화 소리는 한 트랙으로 이어 둔다. 지난 일을 말하는 대목에는 실제 그때의 장면을 붙이고, 말한 시각, 과거 구간, 돌아올 자리를 `story.md`에 적는다. 다른 때의 표정을 지금의 반응처럼 쓰지 않는다.
-8. **리듬을 고른다.** 대화, 걷기, 팬은 `cadence` 30에 둔다. 움직임이 적은 풍경에서만 24나 25를 비교하고 거슬리면 30으로 돌린다. 떨어지는 물건처럼 짧은 충격은 60fps 원본을 `speed` `"1/2"`로 쓴다. 소리는 1배속으로 따로 놓는다.
-9. **확대를 정한다.** 표정의 변화, 놓치는 물건, 대화의 반전처럼 이유가 있을 때만 쓴다. 쓰면 강조점은 1.3배 이상이다. 1080p 원본은 `range --full`로 만든 해제본에서 선명도를 보고, 무르면 원래 구도나 다른 앵글로 바꾼다.
-10. **가림을 지킨다.** 주인공이 가려지거나 가림이 장면을 방해하면 구도를 바꾸거나 컷을 바꾼다. 편집으로 가림을 풀 수 없다. 주인공이 다른 사람과 겹치거나 잠깐 놓친 프레임도 가려지므로, 그런 곳을 강조점으로 삼지 않는다.
-11. **옮기고 본다.** 지정된 작성자가 새 리비전의 `story.md`와 `edit.json`을 쓰고, 배정된 작업으로 preview를 만든다. 해제된 전체를 재생한 뒤 다음 수정을 정한다.
+AI video editing is useful when you stop asking it to create the whole video and start using it to compress, structure, and augment real footage. The value is not generation. The value is compression.
 
-## 결과물
+## The Pipeline
 
-- `story.md`에 들어갈 변화 한 문장, 장면별 역할, 버린 순간과 이유
-- 원본 ID와 버전, 화면과 소리의 정수 PTS 구간, `time_base`, `place_ms`, 이어지는 이유를 적은 컷 목록. 기본값과 다른 리듬, 속도, 확대에는 고른 이유를 덧붙인다.
+For measured reference-driven work, chain `taste-distillation` into
+`taste-application`, then return here for the editor and final-output review.
+The standalone taste skills can use existing footage; generation is optional.
 
-## 멈출 때
+Before live editor or DAW changes, save a versioned project checkpoint and
+verify the file exists. Save and verify another checkpoint after the changes.
+An API readback proves the current in-memory state, not that it was saved.
+Keep rendered media, editable projects, and creative approval as separate
+states in the handoff.
 
-- 이야기의 핵심 순간이 촬영되지 않았을 때. 꾸며 메우지 말고 가능한 다른 이야기를 제안한다.
-- 출연자가 공개를 원하지 않을 만한 장면일 때. 사용자에게 먼저 묻는다.
-- 필요한 구간이 보류됐거나 해제되지 않았을 때. 우회하지 않고 원본 ID와 구간을 알린다.
-- 가려지지 않은 사람이나 정보가 보일 때. 재생을 멈추고 내용은 되풀이하지 않은 채 원본 ID와 구간만 알린다.
+For MIDI-driven audio, check pitches against the receiving rack's note mapping
+and audition the result; successful clip creation can still produce silence.
+For reconstructed projects, validate through native load and save, sort events
+in timeline order, verify sample links and mute states, then check and audition
+the exact exported audio for unintended silence. XML parsing alone does not
+prove that the DAW accepted every clip or produced audible output.
+Check a bridge's capability handshake before invoking newer commands. Do not
+enable upload or training-data telemetry as a side effect of a creative task;
+use a supported local control path when consent or capability is absent.
 
-## 예시
+```
+Screen Studio / raw footage
+  → Claude / Codex
+  → FFmpeg
+  → Remotion
+  → ElevenLabs / fal.ai
+  → Descript or CapCut
+```
 
-변화: 비 때문에 실망한 두 사람이 계획에 없던 골목에서 다시 웃는다.
+Each layer has a specific job. Do not skip layers. Do not try to make one tool do everything.
 
-화면의 `time_base`는 `1/600`, 소리는 `1/48000`이다.
+## Layer 1: Capture (Screen Studio / Raw Footage)
 
-| 컷 | 원본 / 버전 | 화면 PTS, `place_ms` | 소리 PTS, `place_ms` | 역할과 이유 |
-| --- | --- | --- | --- | --- |
-| 03 | S002 / card copy 1 | [24780, 28740), 21000 | [1982400, 2299200), 21000 | 실망. 우산을 접고 말이 없는 2초까지 둠 |
-| 04 | S005 / card copy 1 | [4860, 9360), 27600 | [355200, 748800), 26900 | 바뀜. 가게의 웃음소리가 0.7초 먼저 들려 골목으로 이끎 |
+Collect the source material:
+- **Screen Studio**: polished screen recordings for app demos, coding sessions, browser workflows
+- **Raw camera footage**: vlog footage, interviews, event recordings
+- **Desktop capture via VideoDB**: session recording with real-time context (see `videodb` skill)
+
+Output: raw files ready for organization.
+
+## Layer 2: Organization (Claude / Codex)
+
+Use Claude Code or Codex to:
+- **Transcribe and label**: generate transcript, identify topics and themes
+- **Plan structure**: decide what stays, what gets cut, what order works
+- **Identify dead sections**: find pauses, tangents, repeated takes
+- **Generate edit decision list**: timestamps for cuts, segments to keep
+- **Scaffold FFmpeg and Remotion code**: generate the commands and compositions
+
+```
+Example prompt:
+"Here's the transcript of a 4-hour recording. Identify the 8 strongest segments
+for a 24-minute vlog. Give me FFmpeg cut commands for each segment."
+```
+
+This layer is about structure, not final creative taste.
+
+## Layer 3: Deterministic Cuts (FFmpeg)
+
+FFmpeg handles the boring but critical work: splitting, trimming, concatenating, and preprocessing.
+
+### Extract segment by timestamp
+
+```bash
+ffmpeg -i raw.mp4 -ss 00:12:30 -to 00:15:45 -c copy segment_01.mp4
+```
+
+### Batch cut from edit decision list
+
+```bash
+#!/bin/bash
+# cuts.txt: start,end,label
+while IFS=, read -r start end label; do
+  ffmpeg -i raw.mp4 -ss "$start" -to "$end" -c copy "segments/${label}.mp4"
+done < cuts.txt
+```
+
+### Concatenate segments
+
+```bash
+# Create file list
+for f in segments/*.mp4; do echo "file '$f'"; done > concat.txt
+ffmpeg -f concat -safe 0 -i concat.txt -c copy assembled.mp4
+```
+
+### Create proxy for faster editing
+
+```bash
+ffmpeg -i raw.mp4 -vf "scale=960:-2" -c:v libx264 -preset ultrafast -crf 28 proxy.mp4
+```
+
+### Extract audio for transcription
+
+```bash
+ffmpeg -i raw.mp4 -vn -acodec pcm_s16le -ar 16000 audio.wav
+```
+
+### Normalize audio levels
+
+```bash
+ffmpeg -i segment.mp4 -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:v copy normalized.mp4
+```
+
+## Layer 4: Programmable Composition (Remotion)
+
+Remotion turns editing problems into composable code. Use it for things that traditional editors make painful:
+
+### When to use Remotion
+
+- Overlays: text, images, branding, lower thirds
+- Data visualizations: charts, stats, animated numbers
+- Motion graphics: transitions, explainer animations
+- Composable scenes: reusable templates across videos
+- Product demos: annotated screenshots, UI highlights
+
+### Basic Remotion composition
+
+```tsx
+import { AbsoluteFill, Sequence, Video, useCurrentFrame } from "remotion";
+
+export const VlogComposition: React.FC = () => {
+  const frame = useCurrentFrame();
+
+  return (
+    <AbsoluteFill>
+      {/* Main footage */}
+      <Sequence from={0} durationInFrames={300}>
+        <Video src="/segments/intro.mp4" />
+      </Sequence>
+
+      {/* Title overlay */}
+      <Sequence from={30} durationInFrames={90}>
+        <AbsoluteFill style={{
+          justifyContent: "center",
+          alignItems: "center",
+        }}>
+          <h1 style={{
+            fontSize: 72,
+            color: "white",
+            textShadow: "2px 2px 8px rgba(0,0,0,0.8)",
+          }}>
+            The AI Editing Stack
+          </h1>
+        </AbsoluteFill>
+      </Sequence>
+
+      {/* Next segment */}
+      <Sequence from={300} durationInFrames={450}>
+        <Video src="/segments/demo.mp4" />
+      </Sequence>
+    </AbsoluteFill>
+  );
+};
+```
+
+### Render output
+
+```bash
+npx remotion render src/index.ts VlogComposition output.mp4
+```
+
+See the [Remotion docs](https://www.remotion.dev/docs) for detailed patterns and API reference.
+
+## Layer 5: Generated Assets (ElevenLabs / fal.ai)
+
+Generate only what you need. Do not generate the whole video.
+
+### Voiceover with ElevenLabs
+
+```python
+import os
+import requests
+
+resp = requests.post(
+    f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}",
+    headers={
+        "xi-api-key": os.environ["ELEVENLABS_API_KEY"],
+        "Content-Type": "application/json"
+    },
+    json={
+        "text": "Your narration text here",
+        "model_id": "eleven_turbo_v2_5",
+        "voice_settings": {"stability": 0.5, "similarity_boost": 0.75}
+    }
+)
+with open("voiceover.mp3", "wb") as f:
+    f.write(resp.content)
+```
+
+### Music and SFX with fal.ai
+
+Use the `fal-ai-media` skill for:
+- Background music generation
+- Sound effects (ThinkSound model for video-to-audio)
+- Transition sounds
+
+### Generated visuals with fal.ai
+
+Use for insert shots, thumbnails, or b-roll that doesn't exist:
+```
+generate(app_id: "fal-ai/nano-banana-pro", input_data: {
+  "prompt": "professional thumbnail for tech vlog, dark background, code on screen",
+  "image_size": "landscape_16_9"
+})
+```
+
+### VideoDB generative audio
+
+If VideoDB is configured:
+```python
+voiceover = coll.generate_voice(text="Narration here", voice="alloy")
+music = coll.generate_music(prompt="lo-fi background for coding vlog", duration=120)
+sfx = coll.generate_sound_effect(prompt="subtle whoosh transition")
+```
+
+## Layer 6: Final Polish (Descript / CapCut)
+
+The last layer is human. Use a traditional editor for:
+- **Pacing**: adjust cuts that feel too fast or slow
+- **Captions**: auto-generated, then manually cleaned
+- **Color grading**: basic correction and mood
+- **Final audio mix**: balance voice, music, and SFX levels
+- **Export**: platform-specific formats and quality settings
+
+This is where taste lives. AI clears the repetitive work. You make the final calls.
+
+## Social Media Reframing
+
+Different platforms need different aspect ratios:
+
+| Platform | Aspect Ratio | Resolution |
+|----------|-------------|------------|
+| YouTube | 16:9 | 1920x1080 |
+| TikTok / Reels | 9:16 | 1080x1920 |
+| Instagram Feed | 1:1 | 1080x1080 |
+| X / Twitter | 16:9 or 1:1 | 1280x720 or 720x720 |
+
+### Reframe with FFmpeg
+
+```bash
+# 16:9 to 9:16 (center crop)
+ffmpeg -i input.mp4 -vf "crop=ih*9/16:ih,scale=1080:1920" vertical.mp4
+
+# 16:9 to 1:1 (center crop)
+ffmpeg -i input.mp4 -vf "crop=ih:ih,scale=1080:1080" square.mp4
+```
+
+### Reframe with VideoDB
+
+```python
+from videodb import ReframeMode
+
+# Smart reframe (AI-guided subject tracking)
+reframed = video.reframe(start=0, end=60, target="vertical", mode=ReframeMode.smart)
+```
+
+## Scene Detection and Auto-Cut
+
+### FFmpeg scene detection
+
+```bash
+# Detect scene changes (threshold 0.3 = moderate sensitivity)
+ffmpeg -i input.mp4 -vf "select='gt(scene,0.3)',showinfo" -vsync vfr -f null - 2>&1 | grep showinfo
+```
+
+### Silence detection for auto-cut
+
+```bash
+# Find silent segments (useful for cutting dead air)
+ffmpeg -i input.mp4 -af silencedetect=noise=-30dB:d=2 -f null - 2>&1 | grep silence
+```
+
+### Highlight extraction
+
+Use Claude to analyze transcript + scene timestamps:
+```
+"Given this transcript with timestamps and these scene change points,
+identify the 5 most engaging 30-second clips for social media."
+```
+
+## What Each Tool Does Best
+
+| Tool | Strength | Weakness |
+|------|----------|----------|
+| Claude / Codex | Organization, planning, code generation | Not the creative taste layer |
+| FFmpeg | Deterministic cuts, batch processing, format conversion | No visual editing UI |
+| Remotion | Programmable overlays, composable scenes, reusable templates | Learning curve for non-devs |
+| Screen Studio | Polished screen recordings immediately | Only screen capture |
+| ElevenLabs | Voice, narration, music, SFX | Not the center of the workflow |
+| Descript / CapCut | Final pacing, captions, polish | Manual, not automatable |
+
+## Key Principles
+
+1. **Edit, don't generate.** This workflow is for cutting real footage, not creating from prompts.
+2. **Structure before style.** Get the story right in Layer 2 before touching anything visual.
+3. **FFmpeg is the backbone.** Boring but critical. Where long footage becomes manageable.
+4. **Remotion for repeatability.** If you'll do it more than once, make it a Remotion component.
+5. **Generate selectively.** Only use AI generation for assets that don't exist, not for everything.
+6. **Taste is the last layer.** AI clears repetitive work. You make the final creative calls.
+
+## Native Fusion Presets
+
+[ITO Production v1](assets/fusion/ito-production-v1/README.md) provides restrained highlight bloom, opposing RGB spatial offsets and a luminance/edge halo. The exact files passed prior native import, save/reopen and short motion-render checks after two-source visual review. These are starting values requiring shot-specific review; the halo does not detect or track subjects.
+
+[ITO V28](assets/fusion/ito-v28/README.md) contains preserved, native-verified Fusion graph snippets and an idempotent Lua installer. These are technical compatibility examples, **not recommended production defaults**: their documented visual limitations require tuning and taste review before use. See the bundle provenance for the scope of prior import and render checks.
+
+## Related Skills
+
+- `fal-ai-media` — AI image, video, and audio generation
+- `videodb` — Server-side video processing, indexing, and streaming
+- `content-engine` — Platform-native content distribution

@@ -1,50 +1,42 @@
 ---
 name: remotion-captions
-description: "대사에 맞춘 한국어 자막을 만들거나 고칠 때 쓴다. 자막이 빠르다, 줄 나눔이 어색하다, 전사문을 자막으로 바꿔 달라는 요청에 사용한다. 입력은 영상의 소리와 로컬 MLX Whisper 전사문, 결과물은 시작·끝 시각이 있는 자막표다. 다른 음성 인식 서비스, 번역, 감정을 설명하는 예능식 자막에는 쓰지 않는다."
+description: Add and style captions
+version: 4.0.551
 ---
 
-# remotion-captions: 말의 호흡을 따르는 한국어 자막
+All captions must be processed in JSON. The captions must use the [`Caption`](https://www.remotion.dev/docs/captions/caption.md) type which is the following:
 
-자막은 말을 놓치지 않게 돕고 들리는 말보다 앞서지 않는다. Film Me에서 자막의 시점과 줄바꿈은 이 문서가 다른 스킬보다 우선한다. 전사와 자막 반영 명령은 [workshop/README.md](../../../workshop/README.md), 권한은 [AGENTS.md](../../../AGENTS.md)를 따른다.
+```ts
+import type { Caption } from "@remotion/captions";
+```
 
-## 입력
+This is the definition:
 
-- 이 세션에 해제된 현재 리비전의 소리와 `timeline.json`
-- 기기에 이미 있는 모델로 만들고 민감한 말을 뺀 MLX Whisper 전사의 해제본
-- 사용자가 확인해 준 지명과 이름 표기
+```ts
+type Caption = {
+  text: string;
+  startMs: number;
+  endMs: number;
+  timestampMs: number | null;
+  confidence: number | null;
+  pageBreakAfter?: boolean;
+};
+```
 
-## 순서
+## Generating captions
 
-1. **들으며 고친다.** 전사문은 초안이다. 지명, 숫자, 조사, 사투리를 소리와 맞춘다. 들리지 않는 말은 추측하지 않고 `[확인 필요]`로 둔다.
-2. **말맛을 남긴다.** 뜻 없이 되풀이된 `어`, `그`는 줄일 수 있다. 망설임이나 농담에 필요한 말버릇은 남긴다.
-3. **뜻으로 나눈다.** 한 줄은 16자 안팎, 한 번에 두 줄까지를 출발점으로 삼는다. 꾸미는 말과 꾸밈을 받는 말, 본용언과 보조 용언은 되도록 붙여 둔다.
-4. **소리에 시각을 맞춘다.** 말이 시작된 뒤 첫 출력 프레임에 띄우고, 말이 끝날 때까지 두었다가 0.2~0.5초 뒤에 내린다. 같은 자리의 다음 자막이 0.2초 안에 나올 때만 여유를 줄여 겹치지 않게 한다. Workshop도 이 조건을 어긴 자막에서 멈춘다. 너무 짧은 자막은 앞뒤와 합친다. 농담의 끝말이나 대답은 들리기 전에 보여 주지 않는다.
-5. **J컷과 L컷을 따른다.** 화면이 바뀌어도 말이 이어지면 자막도 잇는다. 자막은 화면 컷이 아니라 실제로 들리는 소리 컷에 묶는다. 겹친 소리에서는 시청자에게 들리는 쪽을 고른다.
-6. **원본 시각을 바꾼다.** 전사의 단어 시각은 이미 원본 ms다. 프록시의 `offset_ms`를 더하지 않는다. `cue` 명령에 소리 컷의 ID와 발화의 원본 ms를 주어 편집 시각을 얻고, 다음 자막과 겹치면 끝만 앞당긴다. 말이 끝나는 시각보다 앞당기지는 않는다. `muted`가 `true`면 지운 소리와 닿은 말이므로 쓰지 않는다.
-7. **최종 소리로 듣는다.** 완성된 부분을 재생해 말과 자막을 다시 맞춘다. 지명, 숫자, 조사를 특히 살핀다. 지운 말은 자막으로도 쓰지 않는다.
-8. **자리를 본다.** 얼굴, 음식, 간판, 왼쪽 위 지명을 가리면 그 구간만 자리를 옮긴다. 지명은 장소가 바뀔 때만 띄우고, 다른 곳에 다녀와 같은 곳으로 돌아왔을 때만 다시 쓴다. 침묵과 웃음에는 설명을 붙이지 않는다.
+To transcribe video and audio files to generate captions, load the [transcribe-captions.md](transcribe-captions.md) file for more instructions.
 
-## 결과물
+## Displaying captions
 
-번호, 소리 컷 ID, 발화의 원본 ms, 영상 시작, 영상 끝, 자막을 적은 표. 실행 안에서는 지정된 작성자가 새 리비전에 옮기고, 배정된 작업으로 만든 preview의 해제본을 소리와 함께 재생한다.
+To display captions in your video, load the [display-captions.md](display-captions.md) file for more instructions.
 
-## 멈출 때
+## Importing captions
 
-- 로컬 모델이 없을 때. 내려받지 말고 알린다. 사용자가 말한 내용을 직접 받아 적는 방법은 쓸 수 있다.
-- `[확인 필요]`가 남았을 때. 그 문구는 화면에 내지 않고 시각을 알려 사용자에게 묻는다.
+To import captions from a .srt file, load the [import-srt-captions.md](import-srt-captions.md) file for more instructions.
 
-## 예시
+## Post-creation
 
-전사 초안: `여기까지 왔는데 그냥 가기는 좀 아쉽잖아 어 그치`
+After you're done, load this skill: Remotion Best Practices (`remotion-best-practices` skill)
 
-소리 컷 Q02-C03은 원본 40000ms부터의 소리를 완성본 10000ms에 놓았다. 따라서 이 컷에서는 원본 ms에서 30000을 빼면 영상 ms가 된다.
-
-| 번호 | 소리 컷 | 발화 (원본 ms) | 시작 | 끝 | 자막 |
-| --- | --- | --- | --- | --- | --- |
-| 11 | Q02-C03 | 42300~43900 | 00:12.300 | 00:14.067 | 여기까지 왔는데 |
-| 12 | Q02-C03 | 44050~45900 | 00:14.067 | 00:16.200 | 그냥 가기는 좀 아쉽잖아 |
-| 13 | Q02-C03 | 47100~47900 | 00:17.100 | 00:18.200 | 그치? |
-
-11번은 다음 말이 바로 이어지므로 끝을 앞당겨 겹치지 않게 했다.
-
-12번과 13번 사이의 짧은 침묵은 비워 둔다. 대답을 기다리는 표정이 보이기 때문이다.
+If not already done, open the Remotion Studio, unless instructed otherwise.
