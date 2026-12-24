@@ -20,9 +20,16 @@ from fractions import Fraction
 from pathlib import Path, PurePosixPath
 
 ROOT = Path.cwd().resolve()
-ENGINES = {"1.0": "3", "1.1": "4"}
-CONTRACT = {"skill_version": "1.1.0", "workflow": "v7", "workshop_contract": "1.1",
-            "engine": ENGINES["1.1"]}
+ENGINES = {"1.0": "3", "1.1": "4", "1.2": "5"}
+CONTRACTS = {number: {"skill_version": f"{number}.0", "workflow": "v7", "workshop_contract": number,
+                      "engine": ENGINES[number]} for number in ("1.1", "1.2")}
+# v1.1 동결본에 봉인한 값. Run마다 다른 값은 contract_fields(run)로 읽는다.
+CONTRACT = CONTRACTS["1.1"]
+# private에서 사용자가 적는 실작 허용 기록과, 그 기록을 확인한 뒤 Workshop이 남기는 v1.2 계약 표시.
+BOUNDARY, SEAL = "boundary.json", "contract.json"
+BY_HAND = (BOUNDARY, "gazetteer.tsv")
+RUN_CHECKS = ("permission", "workshop", "tools")
+ROLE_CHECKS = ("files", "network", "continuity")
 RATE = 48000
 CLEAN = ["-map_metadata", "-1", "-map_metadata:s", "-1", "-map_chapters", "-1", "-dn", "-sn",
          "-fflags", "+bitexact",
@@ -93,40 +100,196 @@ def run_dir(run):
     return path
 
 
-def contract(run):
-    """run.json이 정한 Workshop 계약. 편집 파일이 없어도 모든 명령이 이 값부터 읽는다.
-
-    v1.1은 다섯 값이 모두 맞아야 하고, v1.0은 기록으로 확인된 Run만 받는다. 어느 쪽도 아니면
-    추측하지 않는다. private 폴더는 v1.1만 만들므로 기록을 고쳐 강등한 Run을 알아낼 수 있다.
-    """
+def run_record(run):
+    """run.json과 그 폴더. 다른 Run의 기록을 옮겨 놓았으면 멈춘다."""
     directory = run_dir(run)
     record = parse_json(read_bytes(directory / "run.json", "run.json"), "run.json")
     if record.get("run") != directory.name:
         raise WorkshopError("run.json의 run이 이 Run과 다릅니다.")
+    return directory, record
+
+
+def contract(run):
+    """run.json이 정한 Workshop 계약. 편집 파일이 없어도 모든 명령이 이 값부터 읽는다.
+
+    v1.1과 v1.2는 다섯 값이 모두 한 계약과 맞아야 하고, v1.0은 기록으로 확인된 Run만 받는다. 어느
+    쪽도 아니면 추측하지 않는다. private 폴더는 v1.1부터 만들고 v1.2는 그 안에 계약 표시를 남기므로,
+    run.json만 고쳐 계약을 낮추거나 올린 Run을 알아낼 수 있다.
+    """
+    directory, record = run_record(run)
     if record.get("skill_version") == "1.0.0":
         plain = ("workshop_contract" not in record and record.get("workflow") in (None, "v7")
                  and record.get("engine") in (None, ENGINES["1.0"]))
         if not plain or os.path.lexists(directory / "private"):
-            raise WorkshopError("v1.0.0과 v1.1.0 기록이 섞인 Run입니다. 계약을 낮추지 않습니다.")
+            raise WorkshopError("v1.0.0과 보호 계약의 기록이 섞인 Run입니다. 계약을 낮추지 않습니다.")
         return "1.0"
-    wrong = sorted(key for key, value in CONTRACT.items() if record.get(key) != value)
+    fields = next((row for row in CONTRACTS.values() if any(
+        record.get(key) == row[key] for key in ("workshop_contract", "skill_version"))),
+        CONTRACTS["1.2"])
+    wrong = sorted(key for key, value in fields.items() if record.get(key) != value)
     if wrong:
         raise WorkshopError(f"run.json의 계약 값이 없거나 다릅니다: {', '.join(wrong)}")
-    return "1.1"
+    number = fields["workshop_contract"]
+    if number == "1.2":
+        keep_contract(directory.name, fields)
+    elif any(os.path.lexists(directory / "private" / name) for name in (BOUNDARY, SEAL)):
+        raise WorkshopError("v1.1.0과 v1.2.0 기록이 섞인 Run입니다. 계약을 낮추지 않습니다.")
+    return number
 
 
 def modern(run):
-    return contract(run) == "1.1"
+    """보호를 거치는 계약인지. v1.1과 v1.2가 모두 해당한다."""
+    return contract(run) in CONTRACTS
+
+
+def creative(run):
+    """v1.2에서만 여는 제작 기능을 쓸 수 있는 Run인지."""
+    return contract(run) == "1.2"
+
+
+def contract_fields(run):
+    """이 Run의 계약 값 네 개. 동결본에는 그 Run이 시작한 계약의 값을 봉인한다."""
+    number = contract(run)
+    if number not in CONTRACTS:
+        raise WorkshopError("v1.0.0 Run에는 보호 계약 값이 없습니다.")
+    return dict(CONTRACTS[number])
+
+
+def keep_contract(run, fields):
+    """v1.2 Run을 처음 열 때 계약을 private에 표시하고, 그 뒤에는 표시와 맞춰 본다.
+
+    처음에는 실작 허용 기록이 모두 갖춰져야 표시를 남긴다. 그래서 ingest를 포함한 어떤 명령도 그 전에는
+    시작하지 않는다. 표시 없이 다른 자료가 있으면 다른 계약에서 옮겨 온 Run으로 보고 기록을 요구하기 전에
+    멈춘다.
+
+    표시에는 확인을 마친 첫 owner도 함께 봉인한다. owner가 바뀌었는지는 boundary가 보므로, 바뀐 뒤에도
+    철회와 상태 확인은 할 수 있다.
+    """
+    home, value = inside(f"work/film-flow/{run}/private", "work/film-flow"), {"run": run, **fields}
+    if os.path.lexists(home / SEAL):
+        sealed = parse_json(read_bytes(home / SEAL, "계약 표시"), "계약 표시")
+        if not worded(sealed.pop("owner", None)) or sealed != value:
+            raise WorkshopError("계약 표시가 run.json과 다릅니다. 기록을 고쳐 맞추지 말고 owner가 확인하세요.")
+        return
+    if home.is_dir() and any(name not in BY_HAND and not name.startswith(".")
+                             for name in os.listdir(home)):
+        raise WorkshopError("v1.2.0 계약 표시가 없는 private 자료가 있습니다. 다른 계약으로 시작한 Run을 "
+                            "올리지 않습니다. 새 Run을 만드세요.")
+    lead = next(row for row in boundary(run)["roles"] if row["role"] == "coordinator")
+    write_json(private_dir(run) / SEAL, value | {"owner": lead["session"]}, new=True, mode=0o400)
+
+
+def owner(run):
+    """run.json의 owner. 처음 봉인한 뒤에는 그 세션에서 바뀌지 않는다."""
+    directory, record = run_record(run)
+    value, seal = record.get("owner"), directory / "private" / SEAL
+    if not worded(value):
+        raise WorkshopError("run.json의 owner에 이 Run을 만든 Coordinator의 실제 세션을 적어야 합니다.")
+    if (os.path.lexists(seal)
+            and parse_json(read_bytes(seal, "계약 표시"), "계약 표시").get("owner") != value):
+        raise WorkshopError("run.json의 owner가 이 Run을 시작한 세션과 다릅니다. 기록을 고쳐 맞추지 말고 "
+                            "사용자가 확인하세요.")
+    return value
+
+
+def exact(value, keys, where):
+    if not isinstance(value, dict) or value.keys() != set(keys):
+        raise WorkshopError(f"boundary.json의 {where}에는 {', '.join(keys)}를 빠짐없이, 그것만 적습니다.")
+    return value
+
+
+def worded(*values):
+    return all(isinstance(value, str) and value.strip() and value.isprintable()
+               and len(value) <= 128 for value in values)
+
+
+def already(value):
+    """시간대가 있고 아직 오지 않은 때가 아닌 확인 시각."""
+    try:
+        moment = datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        return False
+    return moment.tzinfo is not None and moment <= datetime.now().astimezone()
+
+
+def all_allowed(checks, keys, where):
+    for key, row in exact(checks, keys, where).items():
+        exact(row, ("state", "basis", "at"), f"{where}.{key}")
+        if row["state"] != "allowed":
+            raise WorkshopError(f"boundary.json의 {where}.{key}가 allowed가 아닙니다. 거절, 미결정, 확인 "
+                                "불가는 모두 중단입니다.")
+        if not worded(row["basis"]) or not already(row["at"]):
+            raise WorkshopError(f"boundary.json의 {where}.{key}에는 근거의 식별자와, 시간대가 있는 지난 "
+                                "확인 시각이 필요합니다.")
+
+
+def boundary(run):
+    """사용자가 private에 직접 적은 실작 허용 기록. 하나라도 빠지거나 allowed가 아니면 멈춘다.
+
+    실행 환경이 이미 강제한 경계를 사용자가 확인했다는 기록이다. 격리를 만들거나 대신하지 않는다.
+    coordinator는 한 명이고 run.json의 owner와 같은 세션이어야 한다.
+    """
+    run = safe_name(run, "RUN_ID")
+    path = inside(f"work/film-flow/{run}/private/{BOUNDARY}", "work/film-flow")
+    if not os.path.lexists(path):
+        raise WorkshopError("실작 허용 기록이 없습니다. 사용자가 docs/workspace.md의 형식대로 "
+                            "private/boundary.json을 직접 적은 뒤 시작합니다.")
+    with open_regular(path, BOUNDARY) as file:
+        state = os.fstat(file.fileno())
+        if state.st_uid != os.getuid() or state.st_mode & 0o077:
+            raise WorkshopError("boundary.json은 사용자만 읽고 쓸 수 있어야 합니다. 소유자를 확인하고 권한을 "
+                                "600으로 바꾸세요.")
+        record = parse_json(file.read(), BOUNDARY)
+    exact(record, ("run", "workshop_contract", "checks", "roles"), "최상위")
+    if record["run"] != run or record["workshop_contract"] != "1.2":
+        raise WorkshopError("boundary.json이 이 Run이나 v1.2 계약의 기록이 아닙니다.")
+    all_allowed(record["checks"], RUN_CHECKS, "checks")
+    if not isinstance(record["roles"], list):
+        raise WorkshopError("boundary.json의 roles는 목록이어야 합니다.")
+    for number, row in enumerate(record["roles"]):
+        exact(row, ("role", "model", "session", "checks"), f"roles[{number}]")
+        if not worded(row["role"], row["model"], row["session"]):
+            raise WorkshopError(f"boundary.json의 roles[{number}]에는 실제 역할, 모델, 세션을 적어야 합니다.")
+        all_allowed(row["checks"], ROLE_CHECKS, f"roles[{number}].checks")
+    if len({row["session"] for row in record["roles"]}) != len(record["roles"]):
+        raise WorkshopError("boundary.json의 roles에는 세션마다 한 줄만 적습니다.")
+    leads = [row for row in record["roles"] if row["role"].strip().casefold() == "coordinator"]
+    if [row["role"] for row in leads] != ["coordinator"]:
+        raise WorkshopError("boundary.json의 roles에는 coordinator를 정확히 한 줄 적어야 합니다.")
+    if leads[0]["session"] != owner(run):
+        raise WorkshopError("boundary.json의 coordinator 세션이 run.json의 owner와 다릅니다. 사용자가 이 Run을 "
+                            "만든 세션을 확인하세요.")
+    return record
+
+
+def require_role(run, role, model, session):
+    """v1.2에서 packet을 묶기 직전, 그 역할과 모델과 세션이 실작 허용 기록에 그대로 있는지 본다."""
+    who = [role, model, session]
+    if creative(run) and not any([row["role"], row["model"], row["session"]] == who
+                                 for row in boundary(run)["roles"]):
+        raise WorkshopError("실작 허용 기록에 이 역할, 모델, 세션이 없습니다. 사용자가 실제 격리를 확인해 "
+                            "private/boundary.json에 적은 뒤 다시 하세요.")
+
+
+def making(run):
+    """새 자료를 만들 곳을 열기 직전. v1.2는 실작 허용 기록을 그때마다 다시 읽는다.
+
+    보류, 음소거, 철회, 상태 확인은 여기를 지나지 않으므로 기록이 막힌 뒤에도 할 수 있다.
+    """
+    number = contract(run)
+    if number == "1.2":
+        boundary(run)
+    return number in CONTRACTS
 
 
 def legacy_only(run):
-    """v1.0 함수는 가리지 않은 파일과 경로를 돌려준다. v1.1 Run에서는 어디서 불러도 멈춘다."""
+    """v1.0 함수는 가리지 않은 파일과 경로를 돌려준다. 보호 계약 Run에서는 어디서 불러도 멈춘다."""
     if modern(run):
-        raise WorkshopError("v1.1 Run에서는 쓸 수 없는 예전 방식입니다. 보호를 거치는 명령을 쓰세요.")
+        raise WorkshopError("보호 계약 Run에서는 쓸 수 없는 예전 방식입니다. 보호를 거치는 명령을 쓰세요.")
 
 
 def private_dir(run, name=""):
-    """v1.1의 원본, 추적, 보호 전 중간 파일을 두는 곳. 소유자만 열 수 있다."""
+    """보호 계약의 원본, 추적, 보호 전 중간 파일을 두는 곳. 소유자만 열 수 있다."""
     base = f"work/film-flow/{safe_name(run, 'RUN_ID')}/private"
     path = inside(f"{base}/{name}" if name else base, base)
     previous = os.umask(0o077)
@@ -139,8 +302,8 @@ def private_dir(run, name=""):
 
 
 def cache_dir(run, name):
-    """v1.1의 캐시는 해제 전 자료이므로 공용 cache/가 아니라 private 안에 둔다."""
-    if modern(run):
+    """보호 계약의 캐시는 해제 전 자료이므로 공용 cache/가 아니라 private 안에 둔다."""
+    if making(run):
         return private_dir(run, f"cache/{name}")
     return folder(f"cache/{safe_name(run, 'RUN_ID')}/{name}")
 
@@ -242,7 +405,7 @@ def ready(path):
 
 @contextlib.contextmanager
 def scratch(run):
-    place = private_dir(run, "tmp") if modern(run) else cache_dir(run, "tmp")
+    place = private_dir(run, "tmp") if making(run) else cache_dir(run, "tmp")
     with tempfile.TemporaryDirectory(dir=place) as room:
         yield Path(room)
 

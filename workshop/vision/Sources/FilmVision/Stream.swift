@@ -4,7 +4,7 @@ import CoreVideo
 import Darwin
 import Foundation
 
-let toolVersion = "1.1.0"
+let toolVersion = "1.2.0"
 let protocolVersion = 2
 /// 프로세스 사이를 흐르는 픽셀 형식. 시작 정보에 적힌 값과 다르면 읽지 않는다.
 let rawFormat = "rgba64le", seenFormat = "bgra"

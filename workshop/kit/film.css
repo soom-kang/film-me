@@ -1,0 +1,50 @@
+/*
+ * HyperFrames 조각이 kit- 클래스나 var(--ink), var(--accent)를 쓸 때만 렌더러가 함께 넣는 움직임.
+ * 라이브러리와 네트워크 없이 CSS만 쓴다. --at은 시작, --for는 걸리는 시간이다. --length는 그래픽 전체
+ * 길이로 렌더러가 정한다.
+ */
+#film {
+  --ink: #ffffff;
+  --accent: #ffd37a;
+  color: var(--ink);
+  font-family: "Apple SD Gothic Neo", "Noto Sans CJK KR", sans-serif;
+  letter-spacing: -0.015em;
+  word-break: keep-all;
+}
+
+.kit-fade, .kit-rise, .kit-draw, .kit-spread, .kit-wipe, .kit-leave {
+  animation-delay: var(--at, 0s);
+  animation-duration: var(--for, 0.5s);
+  animation-fill-mode: both;
+  animation-iteration-count: 1;
+  animation-timing-function: var(--ease, cubic-bezier(0.22, 0.8, 0.3, 1));
+}
+
+.kit-fade { animation-name: kit-fade; }
+.kit-rise { animation-name: kit-rise; }
+.kit-wipe { animation-name: kit-wipe; }
+
+/* pathLength="1"을 적은 선에 쓴다. */
+.kit-draw { animation-name: kit-draw; stroke-dasharray: 1 1; }
+
+/* 가운데에서 퍼지며 사라진다. */
+.kit-spread { animation-name: kit-spread; transform-box: fill-box; transform-origin: center; }
+
+/* 마지막 프레임에 맞춰 사라진다. 다른 움직임이 없는 바깥 요소에 쓰고 길이는 --leave로 정한다. */
+.kit-leave {
+  animation-delay: calc(var(--length) - var(--leave, 0.4s) - 0.034s);
+  animation-duration: var(--leave, 0.4s);
+  animation-name: kit-leave;
+  animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.4);
+}
+
+@keyframes kit-fade { from { opacity: 0; } }
+@keyframes kit-rise { from { opacity: 0; transform: translateY(0.4em); } }
+@keyframes kit-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes kit-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes kit-spread {
+  from { opacity: 0; transform: scale(0.08); }
+  25% { opacity: 1; }
+  to { opacity: 0; transform: scale(1); }
+}
+@keyframes kit-leave { to { opacity: 0; } }

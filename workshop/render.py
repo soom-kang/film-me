@@ -10,12 +10,13 @@ import os
 import secrets
 from fractions import Fraction
 
+from . import lettering
 from .core import (
     CLEAN, ENGINES, RATE, WorkshopError, cache_dir, cache_key, ffmpeg, file_digest, folder,
     inside, legacy_only, lock, numbered, parse_json, publish, read_bytes, ready, regular, run_dir,
     safe_name, scratch, write_json,
 )
-from .edit import load_plan, timeline, visible
+from .edit import acting, load_plan, scene_edges, timeline, visible
 from .library import (
     BLOCK, FRAME_BYTES, TAGS, TO_709, clip_audio, identity, source_input, source_path, tone,
 )
@@ -27,7 +28,8 @@ FROZEN = ("edit.snapshot.json", "timeline.json", "preview.mp4", "binding.json")
 
 
 def spans(plan, low, high):
-    edges = sorted({0, plan.frames, *(f for c in plan.cuts for f in (c.f0, c.f1))})
+    edges = sorted({0, plan.frames, *(f for c in plan.cuts for f in (c.f0, c.f1)),
+                    *scene_edges(plan)})
     size = int(plan.fps * 12)
     for begin, end in itertools.pairwise(edges):
         for start in range(begin, end, size):
@@ -115,36 +117,56 @@ def during(begin, end, count, fps):
     return f":enable='between(t,{a:.6f},{b:.6f})'"
 
 
-def subtitles(plan, low, high, width, height):
+def subtitles(plan, low, high, width, height, only_id=None):
+    """자막과 지명을 ASS 하나로 그린다. 문구마다 기본 모양이나 고른 스타일 가운데 하나만 쓴다.
+
+    합성이 사람 뒤 같은 곳에 직접 놓는 문구는 여기서 빼고, 합성이 only_id로 그 문구 하나만 받아 간다. 그래서
+    한 문구를 두 번 그리지 않는다.
+    """
     def stamp(frame):
         value = max(0, round((frame - Fraction(1, 2)) / plan.fps * 100))
         return f"0:{value // 6000:02d}:{value // 100 % 60:02d}.{value % 100:02d}"
 
-    events, place_style = [], []
+    def say(begin, end, style, text):
+        end = min(end, high + int(plan.fps)) - low
+        events.append(f"Dialogue: 0,{stamp(max(0, begin - low))},{stamp(end)},"
+                      f"{style},,0,0,0,,{text}")
+
+    events, place_style, styled = [], [], {}
+    scale = 1080 / min(width, height)
+    canvas = round(width * scale), round(height * scale)
+    taken = {effect[key] for effect in acting(plan, low, high) for key in ("title_id", "caption_id")
+             if effect.get(key)}
     for item in [*plan.captions, *plan.titles]:
+        if item.id != only_id if only_id is not None else item.id in taken:
+            continue
         if item.f0 < high and item.f1 > low:
             text = item.text.replace("\\", "\\\u2060").replace("{", "\\{").replace("}", "\\}")
             text = "\\N".join(text.splitlines())
-            end = min(item.f1, high + int(plan.fps)) - low
-            style = "Place" if item in plan.titles else "Top" if item.top else "Bottom"
-            events.append(f"Dialogue: 0,{stamp(max(0, item.f0 - low))},{stamp(end)},"
-                          f"{style},,0,0,0,,{text}")
+            place = "title" if item in plan.titles else "top" if item.top else "bottom"
+            if not item.style:
+                say(item.f0, item.f1, {"title": "Place"}.get(place, place.capitalize()), text)
+                continue
+            name, _ = styled.setdefault(item.style.id, (f"Type{len(styled)}", item.style))
+            for begin, end, tags in lettering.phases(item.style, place, item.f0, item.f1, plan.fps,
+                                                     *canvas):
+                if begin < high and end > low:
+                    say(begin, end, name, tags + text)
     if not events:
         return ""
-    scale = 1080 / min(width, height)
     look_line = ("Apple SD Gothic Neo,54,&H00FFFFFF,&H00FFFFFF,&H00202020,&H80000000,-1,0,0,0,"
                  "100,100,0,0,1,3,0")
     if plan.titles:
         place_style = [f"Style: Place,{look_line.replace(',54,', ',48,', 1)},7,72,80,60,1"]
     return "\n".join([
-        "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {round(width * scale)}",
-        f"PlayResY: {round(height * scale)}", "WrapStyle: 0", "ScaledBorderAndShadow: yes", "",
+        "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {canvas[0]}",
+        f"PlayResY: {canvas[1]}", "WrapStyle: 0", "ScaledBorderAndShadow: yes", "",
         "[V4+ Styles]",
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, "
         "BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, "
         "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
         f"Style: Bottom,{look_line},2,80,80,64,1", f"Style: Top,{look_line},8,80,80,64,1",
-        *place_style, "", "[Events]",
+        *place_style, *(lettering.style_line(*pair) for pair in styled.values()), "", "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
         *events, ""])
 

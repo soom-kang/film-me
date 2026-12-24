@@ -14,9 +14,9 @@ from fractions import Fraction
 from pathlib import Path, PurePosixPath
 
 from .core import (
-    CLEAN, RATE, ROOT, WorkshopError, cache_dir, cache_key, execute, ffmpeg, file_digest, inside,
-    legacy_only, lock, modern, nearest, parse_json, private_dir, read_bytes, ready, run_dir,
-    safe_name, scratch, tool, write_json,
+    CLEAN, RATE, ROOT, WorkshopError, cache_dir, cache_key, creative, execute, ffmpeg, file_digest,
+    inside, legacy_only, lock, making, modern, nearest, parse_json, private_dir, read_bytes, ready,
+    run_dir, safe_name, scratch, tool, write_json,
 )
 
 DEMUXERS = {
@@ -387,12 +387,33 @@ def expand(run, values, single):
             yield os.path.relpath(path, ROOT), "폴더에 등록할 파일이 없습니다."
 
 
+def own_graphic(run, facts):
+    """이 Run의 gfx가 만들었거나 VM에서 돌려받은 영상과 내용이 같은지.
+
+    에셋이나 원본으로 다시 등록하면 그린 세션이 받은 자료와 철회가 이 영상에서 끊긴다.
+    """
+    home = private_dir(run) / "graphics"
+    for base in home.glob("j*") if home.is_dir() else ():
+        note, movie = base / "result" / "result.json", base / "return" / "output.mov"
+        if os.path.lexists(note):
+            result = parse_json(read_bytes(note, "그래픽 결과"), "그래픽 결과")
+            if facts["sha256"] in (result.get("sha256"), result.get("received_sha256")):
+                return True
+        if (movie.is_file() and not movie.is_symlink() and movie.stat().st_size == facts["size"]
+                and file_digest(movie) == facts["sha256"]):
+            return True
+    return False
+
+
 def register(run, book, value, version, source_id):
     path, stored = locate(run, value), modern(run)
     place = path.relative_to(ROOT).as_posix()
     if not path.is_file():
         raise WorkshopError("파일이 없습니다.")
     facts = describe(path, stored)
+    if facts["video"] and facts["video"]["alpha"] and creative(run) and own_graphic(run, facts):
+        raise WorkshopError("이 Run의 gfx가 만든 그래픽입니다. 에셋으로 다시 등록하지 않고 edit.json의 "
+                            "graphics로만 씁니다.")
     known = [e for e in book["sources"] if e["path"] == place]
     numbers = [int(m[1]) for e in book["sources"] if (m := re.fullmatch(r"S([0-9]+)", e["id"]))]
     chosen = source_id or (known[-1]["id"] if known else f"S{max(numbers, default=0) + 1:03d}")
@@ -418,6 +439,8 @@ def ingest(run, version, values, source_id=None):
             raise WorkshopError("--id는 파일 하나에만 쓸 수 있습니다.")
     directory, seen, failed = run_dir(run), 0, 0
     with lock(directory):
+        # v1.2는 원본을 열기 직전에 실작 허용 기록을 다시 읽는다.
+        making(run)
         book = load_book(run)
         for place, problem in expand(run, values, bool(source_id)):
             seen += 1

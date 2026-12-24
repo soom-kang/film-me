@@ -2,87 +2,124 @@
 
 [문서 목록](README.md) · [Film Me](../README.md)
 
-## 제작 단계별 스킬 활용
+Film Me v1.2.0은 [스킬 카탈로그](../workshop/skill-index.json)에 27개 스킬의 사용법을 담았습니다. 개발 환경에서는 외부 스킬 20개와 프로젝트판 7개를 사용했습니다. 외부 설치본과 로컬 `skills-lock.json`은 배포본에 포함하지 않습니다. 감독은 장면에서 해결할 문제를 먼저 정하고, 도움이 되는 스킬만 고릅니다. 기존 컷으로 충분하면 아무것도 고르지 않습니다.
 
-Film Me는 로컬 스킬 13종을 제작 단계에 맞춰 활용합니다. 모든 스킬을 한 작품에 쓸 필요는 없습니다. 감독은 장면에서 해결할 문제를 먼저 정하고, 도움이 되는 스킬만 고릅니다.
+실행 절차와 승인은 전역 `film-flow` v1.2.0의 workflow v7을, 접근 권한은 [작업 지침](../AGENTS.md)을 따릅니다. 스킬이 말하는 영상과 소리는 언제나 그 세션에 해제된 보호본입니다. 인물을 가리는 일은 스킬이 아니라 Workshop의 [보호 결정](../workshop/README.md#보호-결정)이 맡습니다.
 
-| 시점 | 스킬 예시 | 활용 예 |
-| --- | --- | --- |
-| 취향 정리 | `taste-distillation` | 좋아하는 장면의 공통점을 연출 기준으로 정리합니다 |
-| 관찰 | `watch` | 해제된 보호본에서 친구의 질문과 뒤이은 표정을 살핍니다 |
-| 이야기와 편집 | `video-editing`, `yt-edit` | 질문, 반응, 빈 항구의 순서와 호흡, 리듬과 확대를 다듬습니다 |
-| 자막 | `remotion-captions` | 말이 들리는 순간에 맞추고 표정을 가리지 않게 배치합니다 |
-| 미디어 처리 | `ffmpeg` | 편집한 장면의 음량, 소리 이음매, 색을 조정합니다 |
-| 공개 준비 | `yt-chapters` | 필요한 경우 완성된 흐름을 챕터로 정리합니다 |
+## 지식과 실행은 다릅니다
+
+스킬 문서가 있다는 사실은 그 엔진을 실행할 수 있다는 뜻이 아닙니다. 편집, 자막, 합성, 출력은 [Workshop](../workshop/README.md)이 하고, 감독이 그린 TSX와 HTML은 [렌더 VM](../workshop/renderer/README.md)에서만 그립니다. v1.2.0에서 요청, VM 렌더, 결과 받기, 편집 배치, Master까지의 경로를 코드로 연결했지만 **아직 한 번도 실행하지 않았습니다.** Remotion 4.0.550과 React 19.3.1은 의존성만 설치했고, 렌더용 브라우저와 VM은 준비하지 않았습니다. HyperFrames는 의존성에 없습니다.
+
+| 지금 상태 | 뜻 |
+| --- | --- |
+| 가이드 | 편집 판단에 바로 참고합니다. 결과는 `edit.json`과 `story.md`에 옮깁니다 |
+| 선택 | 장면에 필요하고 허가된 환경이 있을 때만 참고합니다 |
+| 연구, 참고 | 참고작 연구나 구현자의 이해에만 씁니다 |
+| 별도 요청 | 사용자가 따로 요청할 때만 씁니다. 기본 납품물에 넣지 않습니다 |
+| 그래픽 P1 | Remotion으로 그림을 그릴 때 참고합니다. 렌더 VM이 준비된 작품에서만 씁니다 |
+| 그래픽 P2 | HyperFrames나 지도 그림에 참고합니다. HyperFrames는 VM에 패키지를 따로 준비해야 합니다 |
+
+P1과 P2는 v1.2.0에서 기능을 연결한 순서입니다. VM이 없으면 구상에만 참고하고, 이 기기에서 대신 실행하지 않습니다.
+
+원격 가져오기, 텔레메트리, 설치, 업로드, 자동 평가를 요구하는 지침은 따르지 않습니다. 비용이나 자료 전송이 필요하면 사용자에게 먼저 묻습니다. 스킬은 새 역할, 권한, 승인 단계를 만들지 않습니다.
+
+## 장면에서 고르기
+
+| 하고 싶은 일 | 먼저 볼 스킬 |
+| --- | --- |
+| 좋아하는 장면의 공통점을 연출 기준으로 정리하기 | `taste-distillation` |
+| 그 기준을 이번 컷에 쓸지 뺄지 정하기 | `taste-application` |
+| 해제된 보호본에서 질문과 뒤이은 표정 살피기 | `watch` |
+| 이야기, 순서, 호흡을 편집 시각으로 옮기기 | `video-editing`, `yt-edit` |
+| 자막의 줄 나눔과 읽는 호흡 정하기 | `remotion-captions` |
+| 음량, 소리 이음매, 색 마감하기 | `ffmpeg` |
+| 얼굴을 피해 글자 자리 잡기, 사람 뒤에 글자 놓기 | `object-separation` |
+| 새 그림을 그릴지 정하고 TSX로 쓰기 | `remotion-best-practices`, `remotion-markup` |
+| 그림이 나타나고 머무는 완급 정하기 | `remotion-motion-graphics` |
+| 이동을 단순한 선으로 보여 주기 | `remotion-maps` |
 
 예를 들어 항구에서 질문한 친구가 화면 밖으로 걸어 나가는 장면이라면, `watch`로 반응을 살핀 뒤 `video-editing`을 참고해 빈 화면의 길이를 정할 수 있습니다. 자막 없이도 상황이 잘 전달되면 자막 스킬은 생략합니다.
 
-스킬 묶음에는 외부 엔진이 포함되지 않습니다. 스킬 문서가 별도 프로그램이나 서비스를 언급하면 사용 가능 여부, 자료 전송, 비용을 먼저 확인합니다. 실제 미리보기와 Master 출력은 [Workshop CLI](../workshop/README.md)를 기준으로 진행합니다. 비교 후보와 Audience에게는 로컬 스킬을 전달하지 않습니다.
+지정했거나 승인 1에서 고른 감독에게만 사용자가 고른 항목을 전달합니다. 전달하는 것은 이 프로젝트가 직접 쓴 짧은 사용법(`workshop/skill-index.json`)이며, 설치된 스킬의 원문이나 스크립트는 넣지 않습니다. 명령은 [재료 목록](../workshop/README.md#재료-목록)에 있습니다. **비교 후보와 Audience에게는 이 목록과 프로젝트 스킬을 전달하지 않습니다.**
 
-실행 절차와 승인은 전역 `film-flow` v1.1.0의 workflow v7을, 접근 권한은 [작업 지침](../AGENTS.md)을 따릅니다. 스킬이 말하는 영상과 소리는 언제나 그 세션에 해제된 보호본입니다. 인물을 가리는 일은 스킬이 아니라 Workshop의 [보호 결정](../workshop/README.md#보호-결정)이 맡습니다.
+## 27개 목록
 
-## 언제 무엇을 쓰나
+‘수정됨’은 개발 환경에서 설치한 스킬이 저장소의 기존 프로젝트판과 다르다는 뜻입니다. 여섯 개가 해당합니다. 설치한 원문은 해당 기기의 `.agents/skills/<이름>/SKILL.md`에서 볼 수 있습니다.
 
-| 하고 싶은 일 | 스킬 |
-| --- | --- |
-| 참고 작품에서 원리와 빼기 기준 얻기 | [taste-distillation](../.agents/skills/taste-distillation/SKILL.md) |
-| 전사문에서 컷 경계 후보 찾기 | [yt-edit](../.agents/skills/yt-edit/SKILL.md) |
-| 이야기를 정하고 편집 시각으로 옮기기 | [video-editing](../.agents/skills/video-editing/SKILL.md) |
-| 컷과 자막 의견을 표로 주고받기 | [openchatcut](../.agents/skills/openchatcut/SKILL.md) |
-| 소리 이음매, 음량, 색 마감하기 | [ffmpeg](../.agents/skills/ffmpeg/SKILL.md) |
-| 사용 조건을 아는 소재 배치하기 | [media-use](../.agents/skills/media-use/SKILL.md) |
-| 한국어 대사 자막 만들기 | [remotion-captions](../.agents/skills/remotion-captions/SKILL.md) |
-| 그래픽이 필요한지, 어떻게 구성할지 정하기 | [remotion-best-practices](../.agents/skills/remotion-best-practices/SKILL.md) |
-| 그래픽의 정지 화면 배치와 시간표 만들기 | [remotion-markup](../.agents/skills/remotion-markup/SKILL.md) |
-| 투명 그래픽의 움직임 설계하기 | [hyperframes](../.agents/skills/hyperframes/SKILL.md) |
-| 얼굴을 가리지 않게 하거나 인물 뒤에 글자 두기 | [object-separation](../.agents/skills/object-separation/SKILL.md) |
-| 실제로 재생해 보고 느낀 점 남기기 | [watch](../.agents/skills/watch/SKILL.md) |
-| 유튜브 챕터 문구 쓰기 | [yt-chapters](../.agents/skills/yt-chapters/SKILL.md) |
+| 스킬 | 출처 | 지금 상태 | 범위와 제한 |
+| --- | --- | --- | --- |
+| `video-editing` | lock, 수정됨 | 가이드 | 사건, 컷, 타임라인을 정해 `edit.json`으로 옮긴다. 목표 길이나 자동 편집 규칙을 두지 않는다 |
+| [taste-distillation](../.agents/skills/taste-distillation/SKILL.md) | 프로젝트판 | 가이드 | 관찰과 해석, 재사용과 생략 조건을 나눈다 |
+| `taste-application` | lock | 가이드 | 카드의 색과 리듬을 이번 컷에 쓸지 정한다. fal 제작 경로는 쓰지 않는다 |
+| `taste` | lock | 선택 | 빛과 질감의 어휘만 필요할 때 참고한다. 장르를 강제하지 않는다 |
+| `content-engine` | lock | 별도 요청 | 제목, 설명, 숏폼 기획 초안. 게시하지 않는다 |
+| `hyperframes` | lock, 수정됨 | 그래픽 P2 | 로컬 HTML/CSS와 SVG 그래픽. 최종 편집과 출력은 Workshop이 맡는다 |
+| `hyperframes-cli` | lock | 그래픽 P2 | 격리 렌더와 형식 변환만 대상이다. beacon, 업로드, 공개 프리뷰, 원격 렌더는 쓰지 않는다 |
+| `hyperframes-registry` | lock | 그래픽 P2 | 미리 승인한 로컬 블록만 대상이다. 새 add와 피드백 전송은 쓰지 않는다 |
+| `media-use` | lock, 수정됨 | 선택 | 사용권을 확인한 이미지와 아이콘의 배치. 음악, 음성, 효과음 생성은 쓰지 않는다 |
+| `reverse-any-video` | lock | 연구 | 허락받은 참고 구간의 리듬과 배치 원리만 카드로 남긴다. 복제와 다운로드는 하지 않는다 |
+| `style-sampling` | lock | 선택 | 필요한 정보 장면에만 응용한다. 여행 전체에 일괄 적용하지 않는다 |
+| `ffmpeg-skill` | lock | 참고 | 구현자가 필터와 인자의 뜻을 찾아본다. 스크립트 실행과 자동 평가는 하지 않는다 |
+| [ffmpeg](../.agents/skills/ffmpeg/SKILL.md) | 프로젝트판 | 가이드 | 대화와 현장음, 색, 컷 이음매를 Workshop 설정으로 옮긴다 |
+| `remotion-best-practices` | lock, 수정됨 | 그래픽 P1 | 필요한 하위 가이드만 고른다. 안에 같은 이름의 스킬이 있으면 최상위 등록본을 쓴다 |
+| `remotion-markup` | lock, 수정됨 | 그래픽 P1 | TSX 그래픽, 행 배치, 프레임 기준 움직임 |
+| `remotion-captions` | lock, 수정됨 | 가이드 | 글자 모양과 읽는 호흡을 Workshop의 글자 스타일로 옮긴다. 발화 시각은 `cue`가 정하고, 그림으로 그린 글자는 자막을 대신하지 않는다 |
+| `remotion-render` | lock | 그래픽 P1 | 투명 PNG와 ProRes 4444 조각만 대상이다. Master를 출력할 권한이 없다 |
+| `remotion-studio` | lock | 선택 | 렌더 VM 안에서 사용자만 그래픽을 본다. 자동 저장으로 판을 바꾸지 않는다 |
+| `remotion-elements` | lock | 그래픽 P1 | 사용권을 확인한 로컬 요소만 대상이다. 외부 가져오기는 따로 승인받는다 |
+| `remotion-maps` | lock | 그래픽 P2 | 허용된 로컬 지도나 직접 그린 경로와 공개 지명. GPS와 외부 타일은 쓰지 않는다 |
+| `remotion-motion-graphics` | lock | 그래픽 P1 | 곡선과 순차 등장 기법. 두 감독 모두 고를 수 있다. 강제 레이어, 상시 움직임, 자동 검수는 쓰지 않는다 |
+| `video-use` | lock | 가이드 | 대화별 편집과 그래픽 아이디어만 참고한다. 별도 전사와 자동 위임은 쓰지 않는다 |
+| [object-separation](../.agents/skills/object-separation/SKILL.md) | 프로젝트판 | 가이드 | 사람 주변 여백과 앞뒤 관계를 설계해 `composites`로 옮긴다. 분리 연산은 Workshop만 한다 |
+| [openchatcut](../.agents/skills/openchatcut/SKILL.md) | 프로젝트판 | 선택 | 컷과 자막 의견을 표로 정리해 새 판에 반영한다 |
+| [watch](../.agents/skills/watch/SKILL.md) | 프로젝트판 | 가이드 | 실제로 보고 들은 범위와 누락을 적는다. 블라인드 역할에는 전달하지 않는다 |
+| [yt-chapters](../.agents/skills/yt-chapters/SKILL.md) | 프로젝트판 | 별도 요청 | 승인판의 챕터 초안. 공개와 업로드는 하지 않는다 |
+| [yt-edit](../.agents/skills/yt-edit/SKILL.md) | 프로젝트판 | 가이드 | 허가된 전사에서 컷 후보를 찾고 그 영상과 소리를 다시 본다 |
 
-비교 후보와 Audience의 격리된 세션에는 이 목록과 프로젝트 스킬을 건네지 않는다. 스킬을 모두 거칠 필요는 없다. 필요한 것만 부른다. 스킬은 새 역할이나 권한을 만들지 않는다.
+## 출처와 사용권
 
-## 출처
+### 외부 설치본 20개
 
-아래 이름과 커밋은 아이디어의 출처를 남긴 기록이다. 13개 스킬은 이 프로젝트에 맞춰 새로 썼으며, 원본 파일은 내려받거나 복사하지 않았다. 원본의 라이선스와 재사용 조건은 **확인 필요**다. 확인하기 전에는 원본의 글, 코드, 예시, 소재를 가져오지 않는다.
+`skills-lock.json`이 유일한 기준입니다. 아래 짧은 커밋은 찾아보기 쉽게 옮긴 것이며, 잠금 파일과 다르면 잠금 파일을 따릅니다.
+
+| 저장소 | 잠금 커밋 | 스킬 |
+| --- | --- | --- |
+| `affaan-m/ECC` | `88e768f59660` | `video-editing`, `taste-application`, `taste`, `content-engine` |
+| `heygen-com/hyperframes` | `70b8ac7b4526` | `hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use`, `reverse-any-video`, `style-sampling` |
+| `remotion-dev/skills` | `2d814248b820` | `remotion-best-practices`, `remotion-markup`, `remotion-captions`, `remotion-render`, `remotion-studio`, `remotion-elements`, `remotion-maps` |
+| `haidrrrry/claude-remotion-skill` | `f76b998b8835` | `remotion-motion-graphics` |
+| `kajisho5/ffmpeg-skill` | `6e452fe4f3f1` | `ffmpeg-skill` |
+| `browser-use/video-use` | `43cfc5668335` | `video-use` |
+
+라이선스와 재배포 조건은 스킬마다 **확인 필요**입니다. 스킬의 사용권과 그 스킬이 다루는 엔진, 폰트, 소재의 사용권도 따로 확인합니다. 확인하기 전에는 원문, 코드, 예시, 소재를 다른 곳에 옮기거나 배포하지 않습니다.
+
+### 프로젝트판 7개
+
+아래 이름과 커밋은 아이디어의 출처를 남긴 기록입니다. 스킬은 이 프로젝트에 맞춰 새로 썼고 원본 파일을 내려받거나 복사하지 않았습니다. 원본의 라이선스와 재사용 조건은 **확인 필요**입니다.
 
 | 원본 이름 | 저장소 | 커밋 |
 | --- | --- | --- |
 | `ffmpeg` | `OpenMontageInc/OpenMontage` | `2e003e65fa99a0f329478a2c1cdcf26bc481933a` |
-| `hyperframes` | `heygen-com/hyperframes` | `018e93a9156955fb7d081748b811a2be6ee30016` |
-| `media-use` | `heygen-com/hyperframes` | `018e93a9156955fb7d081748b811a2be6ee30016` |
 | `object-separation` | `Barty-Bart/motion-graphics` | `3d83d987d658601d8a1269eb691622bdcd427335` |
 | `openchatcut` | `0xsline/OpenChatCut` | `43f4e08c3155e14fc0b01545cf6aa1890edab5a5` |
-| `remotion-best-practices` | `remotion-dev/skills` | `2d814248b8204fd4ee081ec67a8d334f020a3b88` |
-| `remotion-captions` | `remotion-dev/skills` | `2d814248b8204fd4ee081ec67a8d334f020a3b88` |
-| `remotion-markup` | `remotion-dev/skills` | `2d814248b8204fd4ee081ec67a8d334f020a3b88` |
 | `taste-distillation` | `affaan-m/ECC` | `4adeee6732a12d1540f49a4d50a38ce8c97f9a53` |
-| `video-editing` | `affaan-m/ECC` | `4adeee6732a12d1540f49a4d50a38ce8c97f9a53` |
 | `watch` | `bradautomates/claude-video` | `03ceb42f7fa2c4439aca01752118044baabffb8f` |
 | `yt-chapters` | `Jakeschincariol/youtube-agent-skill` | `a2feb2104981a375ffd4f87ee04f4f5344ac43c6` |
 | `yt-edit` | `Jakeschincariol/youtube-agent-skill` | `a2feb2104981a375ffd4f87ee04f4f5344ac43c6` |
 
-## 로컬 역할과 차이
+### 설치본으로 바뀐 6개의 이전 기록
 
-`이 프로젝트의 차이`는 원본을 평가한 내용이 아니라, 같은 이름의 스킬을 여기서 쓸 때 지키는 범위다.
+v1.1.0 문서는 아래 여섯 개도 프로젝트판으로 기록했습니다. 이 커밋은 그때 참고한 아이디어의 출처이며 **지금 설치된 버전을 뜻하지 않습니다.**
 
-| 스킬 | 목적 | 허용한 로컬 역할 | 이 프로젝트의 차이 |
-| --- | --- | --- | --- |
-| `ffmpeg` | 정해진 컷을 자연스럽게 마감 | 음량, 이음매, 색, 피부 보정의 세기 결정 | workshop이 정한 변환 순서만 쓰고 임의 필터를 만들지 않는다. 방향은 `orientation.json`에서만 정한다 |
-| `hyperframes` | 그래픽 움직임 설계 | 투명하고 소리 없는 HTML과 움직임 표 작성 | 도구 설치, 외부 요청, 텔레메트리가 없다 |
-| `media-use` | 소재를 알맞은 자리에 배치 | `workshop/materials/`의 소재 카드와 배치표 작성 | 소재를 검색하거나 생성하거나 내려받지 않는다 |
-| `object-separation` | 인물과 글자의 앞뒤 관계 정리 | 손으로 정한 문자 여백과 허용된 알파 레이어 배치 | 글자 배치에만 쓴다. 인물 보호나 블러에 쓰지 않고 분리 모델도 쓰지 않는다 |
-| `openchatcut` | 컷과 자막 의견 교환 | 사람이 채우는 교환표 작성과 의견 정리 | 편집 앱이나 서비스에 연결하지 않는다 |
-| `remotion-best-practices` | 그래픽 구성 결정 | 필요 여부, 시간 기준, 층, 반복 규칙 결정 | Remotion 코드와 패키지를 쓰지 않는다 |
-| `remotion-captions` | 읽기 편한 한국어 자막 | 로컬 전사문 교정, 줄 나눔, 시각 조정 | 자막의 시점과 줄바꿈은 이 스킬이 우선한다. 음성 인식은 기기 안의 MLX Whisper만 쓴다 |
-| `remotion-markup` | 그래픽 정지 화면 설계 | SVG 배치와 컷 기준 시간표 작성 | 렌더 프로젝트를 만들지 않고 설계만 한다 |
-| `taste-distillation` | 참고 작품에서 원리 추리기 | 관찰 카드와 빼기 기준 작성 | 작품을 수집하지 않고 블라인드 역할에 전달하지 않는다 |
-| `video-editing` | 이야기를 편집으로 옮기기 | `story.md` 구상, PTS 기준 컷, 리듬과 확대 결정 | 목표 길이나 자동 편집 규칙을 두지 않는다 |
-| `watch` | 실제 시청 감상 기록 | 해제된 영상 구간, 사진과 미리보기의 시각별 관찰 메모 | 비교 후보와 Audience는 이 스킬을 사용하지 않는다 |
-| `yt-chapters` | 챕터 문구 작성 | 완성본 시각에 맞춘 문구 작성 | 검사 도구와 업로드 기능이 없다 |
-| `yt-edit` | 컷 경계 후보 찾기 | 전사문 검색과 후보표 작성 | 말 없는 구간이나 군말을 자동으로 자르지 않는다 |
+| 이름 | 저장소 | 당시 참고한 커밋 |
+| --- | --- | --- |
+| `hyperframes`, `media-use` | `heygen-com/hyperframes` | `018e93a9156955fb7d081748b811a2be6ee30016` |
+| `remotion-best-practices`, `remotion-captions`, `remotion-markup` | `remotion-dev/skills` | `2d814248b8204fd4ee081ec67a8d334f020a3b88` |
+| `video-editing` | `affaan-m/ECC` | `4adeee6732a12d1540f49a4d50a38ce8c97f9a53` |
 
 ## 고칠 때
 
-- 스킬 본문은 `.agents/skills/<name>/SKILL.md`에서만 고친다. `.claude/skills/`는 상대 링크다.
-- 역할이나 범위가 바뀌면 위 표도 함께 고친다.
-- 명령은 스킬에 옮겨 적지 않고 `workshop/README.md`로 연결한다.
+- 프로젝트판의 본문은 `.agents/skills/<name>/SKILL.md`에서만 고칩니다. `.claude/skills/`는 상대 링크입니다.
+- 외부 설치본, 링크, `skills-lock.json`은 사용자가 요청할 때만 고칩니다. 이미 수정된 여섯 개를 원문으로 되돌리지 않습니다.
+- 상태나 범위가 바뀌면 위 목록과 `workshop/skill-index.json`을 함께 고칩니다. 실제로 실행하기 전에는 엔진이 동작한다고 쓰지 않습니다.
+- 명령은 스킬에 옮겨 적지 않고 `workshop/README.md`로 연결합니다.

@@ -1,0 +1,18 @@
+<style>
+  .water { fill: none; stroke: var(--ink); stroke-width: 3; }
+  .drop { fill: var(--accent); }
+</style>
+<div class="kit-leave" style="height: 100%">
+  <svg viewBox="0 0 360 180" width="100%" height="100%">
+    <circle class="drop kit-spread" cx="180" cy="104" r="16" style="--at: 0s; --for: 0.7s" />
+    <ellipse class="water kit-spread" cx="180" cy="104" rx="70" ry="24" style="--at: 0.1s; --for: 1.3s" />
+    <ellipse class="water kit-spread" cx="180" cy="104" rx="112" ry="38" style="--at: 0.35s; --for: 1.5s" />
+    <ellipse class="water kit-spread" cx="180" cy="104" rx="156" ry="54" style="--at: 0.65s; --for: 1.7s" />
+  </svg>
+</div>
+<script>
+  // window.film에는 frames, fps, width, height, seed, props만 있다.
+  const {ink = '#ffffff', accent = '#ffd37a'} = film.props;
+  document.getElementById('film').style.setProperty('--ink', ink);
+  document.getElementById('film').style.setProperty('--accent', accent);
+</script>

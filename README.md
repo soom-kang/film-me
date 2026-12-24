@@ -6,9 +6,17 @@ Film Me는 여행과 일상에서 직접 찍은 영상과 사진을 한국어 �
 
 ## 현재 상태
 
-**[Film Me v1.1.0](https://github.com/soom-kang/film-me/releases/tag/v1.1.0)**은 전역 스킬 **[Film Flow v1.1.0](https://github.com/soom-kang/film-flow/releases/tag/v1.1.0)**의 workflow v7을 따릅니다. 두 버전은 함께 써야 합니다. v1.0.0으로 시작한 Run은 [예전 방식](workshop/README.md#v100-run-이어-가기)으로 이어 갑니다. 실제 작품을 Run 하나로 끝까지 납품한 기록은 아직 없습니다.
+[Film Me v1.2.0](https://github.com/soom-kang/film-me/releases/tag/v1.2.0)은 [Film Flow v1.2.0](https://github.com/soom-kang/film-flow/releases/tag/v1.2.0)의 workflow v7, Workshop 계약 1.2, 엔진 5와 함께 씁니다. v1.0.0과 v1.1.0으로 시작한 Run은 [원래 계약](workshop/README.md#앞선-계약의-run-이어-가기)으로 이어 갑니다. 실제 작품을 Run 하나로 끝까지 납품한 기록은 아직 없습니다.
 
-v1.1.0에는 다음 기능이 있습니다.
+v1.2.0에서 더한 기능은 다음과 같습니다.
+
+- 감독이 장면에 필요한 그래픽을 TSX나 HTML로 직접 그립니다. 코드는 네트워크와 촬영본이 없는 별도 VM에서만 실행하고, 돌아온 무음 투명 영상을 사용자가 보고 받아들입니다.
+- 자막과 지명의 글자 모양과 작은 움직임을 고릅니다. 문구와 시각은 그대로 Workshop이 정합니다.
+- 사람 뒤에 놓기, 움직이는 화면, 나란한 두 앵글, 그린 모양으로 넘기기, 대상 따라가기를 편집에 적습니다.
+- 사용자가 고른 재료, 제작 키트, 스킬 지침, 참고 카드만 감독에게 전달하고, 승인한 그래픽을 다음 작품의 템플릿으로 보관합니다.
+- 첫 명령 전에 사용자가 [실작 허용 기록](docs/workspace.md#실작-허용-기록)을 적어야 시작합니다.
+
+v1.1.0의 기능은 그대로 이어집니다.
 
 - 사용자가 고른 주인공 외의 사람을 따라가며 둥글게 가립니다. 확인하기 전에는 모두 가리고 보류합니다.
 - 모델에게는 원본 대신 사용자가 허락한 보호본만 파일별로 전달합니다.
@@ -33,13 +41,15 @@ uv sync --offline --frozen
 .venv/bin/python -m workshop --help
 ```
 
-전역 `film-flow` 스킬과 로컬 패키지가 필요합니다. 음성 전사에는 미리 준비한 MLX Whisper large v3를 씁니다.
+전역 `film-flow` 스킬과 로컬 패키지가 필요합니다. 음성 전사에는 미리 준비한 MLX Whisper large v3를 씁니다. 감독이 그래픽을 직접 그리는 작품에만 [오프라인 렌더 VM](docs/getting-started.md#그래픽을-쓸-때만-준비할-것)이 더 필요합니다.
 
 영상과 사진을 `input/`에 둔 뒤 Orca에서 이 프로젝트와 Astra 6.3 xhigh 세션을 선택합니다. [첫 요청 예시](docs/getting-started.md#첫-요청-보내기)를 참고해 `$film-flow`로 제작을 요청하세요.
 
 ## 예시로 보는 작업
 
 가령 항구에서 친구가 질문을 던지고, 답을 듣기 전에 화면 밖으로 걸어 나갑니다. 감독은 이 순간을 `moments.md`에 기록합니다. 편집에서는 빈 화면과 파도 소리를 잠시 남겨 웃음이 생길 시간을 줍니다. 사용자는 Pilot에서 이 호흡이 마음에 드는지 확인합니다.
+
+다음 장면에서 “어, 불 켜졌다”라는 말이 먼저 들립니다. 감독은 손으로 그린 등대가 두 번 깜박이는 그림을 만들어 하늘 옆에 놓아 봅니다. 구간본에서 그림이 웃는 표정을 가리면 자리를 옮기거나 뺍니다. 한 장면도 꾸미지 않는 것도 감독의 선택입니다.
 
 ## 세 번의 승인
 
@@ -54,7 +64,7 @@ uv sync --offline --frozen
 | Overview | [문서 목록](docs/README.md), [구조](docs/architecture.md), [시작하기](docs/getting-started.md) |
 | Creative | [연출 방향](docs/creative-direction.md), [레퍼런스 연구](docs/references.md), [편집 재료](docs/materials.md) |
 | Production | [제작 흐름](docs/workflow.md), [모델과 역할](docs/models.md), [승인과 납품](docs/delivery.md) |
-| Engineering | [작업공간](docs/workspace.md), [로컬 스킬](docs/skills.md), [Workshop CLI](workshop/README.md) |
+| Engineering | [작업공간](docs/workspace.md), [로컬 스킬](docs/skills.md), [Workshop CLI](workshop/README.md), [렌더 VM](workshop/renderer/README.md) |
 
 ## 참고작을 활용하는 방법
 
@@ -64,9 +74,10 @@ uv sync --offline --frozen
 
 ## 알려진 한계
 
-- FilmVision의 Swift Release 빌드는 성공했습니다. Python CLI와 실제 영상 편집은 실행하지 않았습니다.
+- Python CLI, 그래픽 렌더, 장면 합성, 실제 영상 편집은 실행하지 않았습니다. 투명 경계, 한글 글꼴, 머리카락과 손의 앞뒤 관계도 실제 화면으로 확인하지 못했습니다.
+- Remotion 4.0.550과 React 19.3.1은 의존성만 설치했습니다. 렌더용 브라우저와 VM은 준비하지 않았고 이 기기에서 그래픽 코드를 실행하지 않습니다. HyperFrames는 의존성에 넣지 않았습니다.
 - 자동 추적은 반사, 뒷모습, 먼 얼굴, 군중을 놓칠 수 있습니다. 사용자의 로컬 확인이 필요합니다.
-- Orca에서 모델이 영상과 소리에 실제로 접근할 수 있는지, 역할별 격리를 강제할 수 있는지 확인하지 못했습니다.
+- Orca에서 모델이 영상과 소리에 실제로 접근할 수 있는지, 역할별 격리를 강제할 수 있는지 확인하지 못했습니다. 확인하기 전에는 실제 작품을 시작하지 않습니다.
 - 작품별 비용과 소요 시간은 측정하지 않았습니다.
 - 영상, 사진, 전사, 연출 자료는 Git에서 제외됩니다. 저장소만 받으면 일부 로컬 자료가 보이지 않습니다.
 - 외부 모델 전송, 건별 비용, 작품 공개는 각각 명시적인 승인이 필요합니다.

@@ -1,7 +1,10 @@
 """명령행 진입점: .venv/bin/python -m workshop
 
-모든 명령은 run.json의 계약부터 읽는다. v1.0 Run은 기존 동작과 출력을 그대로 쓰고, v1.1 Run은 파일
-경로 대신 결과물 번호를 돌려준다.
+모든 명령은 run.json의 계약부터 읽는다. v1.0 Run은 기존 동작과 출력을 그대로 쓰고, v1.1과 v1.2 Run은
+파일 경로 대신 결과물 번호를 돌려준다. gfx와 catalog은 v1.2 Run에서만 연다.
+
+v1.2에서는 자료를 만들거나 열거나 넓히는 명령마다 실작 허용 기록을 다시 읽는다. 좁히고 거두고 상태를 보는
+명령은 그 기록이 막힌 뒤에도 할 수 있다.
 """
 
 import argparse
@@ -9,13 +12,27 @@ import json
 import re
 import sys
 
-from . import adopt, guard, library, place, protected, render, sight
-from .core import ROOT, WorkshopError, modern, only_user
+from . import adopt, catalog, gfx, guard, library, place, protected, render, sight
+from .core import ROOT, WorkshopError, confirm, creative, making, modern, only_user, worded
 
 MEDIA = ("picture", "sound")
+# v1.2 Run에서만 여는 명령
+CREATIVE = ("gfx", "catalog")
 # 전달을 정리하지 않고 시작하는 명령. 앞은 원본 목록만 다루고, 뒤는 결정부터 기록한 뒤 스스로 정리한다.
 PLAIN = ("ingest", "list", "pts")
-SWEEPING = ("hold", "mute", "box", "circle", "lift", "revoke", "status")
+SWEEPING = ("hold", "mute", "box", "circle", "lift", "revoke", "status", "withdraw", "retire")
+# 마친 뒤 packet에 남은 재료 목록까지 치우는 명령. 퇴역은 이미 나간 결과물을 막지 않으므로 목록만 살핀다.
+CLEARING = ("revoke", "status", "retire")
+# 실작 허용이 막힌 뒤에도 할 수 있는 명령. lift는 보호를 푸는 결정일 때 guard에서 따로 확인한다.
+SAFE = (*SWEEPING, "exposure")
+# 여러 Run이 함께 쓰는 재료의 상태를 되돌릴 수 없게 바꾸는 명령과, 확정하기 전에 사용자에게 보일 범위
+LASTING = {
+    "retire": "퇴역시킵니다. 이 기기의 모든 Run에서 이 버전을 새로 전달하거나 새 그래픽에 쓰지 못합니다. 이미 만든 "
+              "그래픽, 시사본, Master는 그대로 쓸 수 있습니다.",
+    "revoke": "철회합니다. 이 기기의 모든 Run에서 이 버전과 이것을 바탕으로 한 재료를 쓰지 못하고, 이미 만든 "
+              "그래픽, 시사본, Master까지 막힙니다. 이 Run의 전달본은 바로 거두고 다른 Run의 전달본은 그 Run의 "
+              "다음 명령에서 거둡니다. 이미 받은 자료의 회수는 보장할 수 없습니다.",
+}
 # argparse의 문구 가운데 이 자리에는 Workshop이 정한 옵션 이름만 온다. 나머지에는 입력값이 섞인다.
 MISSING = re.compile(r"the following arguments are required: (.+)|"
                      r"one of the arguments (.+) is required")
@@ -39,8 +56,8 @@ def parser():
     root = Parser(prog=".venv/bin/python -m workshop")
     commands = root.add_subparsers(dest="command", required=True)
 
-    def command(name, text, source=False, span=False, player=False, home=commands):
-        item = home.add_parser(name, help=text)
+    def command(name, text, source=False, span=False, player=False, home=commands, also=()):
+        item = home.add_parser(name, help=text, aliases=also)
         item.add_argument("--run", required=True)
         if source:
             item.add_argument("--source", required=source == "must")
@@ -61,6 +78,13 @@ def parser():
     def bound(item):
         item.add_argument("--packet", help="v1.1. 이 packet의 대상이 받은 범위로만 만듦. 빼도 폴더를 맡은 "
                                            "packet이 하나 있으면 그것을 씀")
+
+    def edition(item):
+        """고칠 판 하나. revision과 Pilot 후보 가운데 하나만 고르고 맡은 packet을 함께 적는다."""
+        bound(item)
+        choice = item.add_mutually_exclusive_group(required=True)
+        choice.add_argument("--rev")
+        choice.add_argument("--candidate")
 
     item = command("ingest", "허용한 파일과 폴더를 등록")
     item.add_argument("--version", required=True)
@@ -91,10 +115,7 @@ def parser():
     edits = [command("range", "편집 구간만 렌더링", span="must", player=True),
              command("cue", "v1.1. 발화의 원본 ms를 자막의 편집 ms로 계산", span="must")]
     for item in edits:
-        bound(item)
-        choice = item.add_mutually_exclusive_group(required=True)
-        choice.add_argument("--rev")
-        choice.add_argument("--candidate")
+        edition(item)
     edits[0].add_argument("--full", action="store_true", help="v1.1. 1080p 크기로 만듦")
     edits[1].add_argument("--cut", required=True)
     item = command("neutral", "이름을 가린 Pilot 사본 두 개")
@@ -105,7 +126,25 @@ def parser():
     item.add_argument("--attempt", required=True)
     command("play", "v1.1. 사용자가 결과물을 이 기기에서 재생").add_argument("--product", required=True)
     guard_commands(commands, command)
+    gfx_commands(commands, command, edition)
+    catalog.add_commands(command)
     return root
+
+
+def gfx_commands(commands, command, edition):
+    top = commands.add_parser("gfx", help="v1.2. 감독이 그린 그래픽을 격리된 VM에 넘기고 결과를 받아들임")
+    home = top.add_subparsers(dest="action", required=True)
+    item = command("export", "사용자. 요청 하나를 고정해 VM으로 옮길 묶음으로 만듦", home=home)
+    edition(item)
+    item.add_argument("--request", required=True, metavar="ID",
+                      help="맡은 폴더의 requests에 적은 요청 번호. q07")
+    item = command("accept", "사용자. VM에서 그린 결과를 직접 보고 받아들임", home=home, also=("import",))
+    item.add_argument("--id", required=True, help="export가 알려 준 job 번호. j07")
+    item.add_argument("--packet", help="그래픽을 그린 세션의 packet. 적으면 기록과 맞춰 봄")
+    command("status", "그래픽의 현재 상태", home=home).add_argument("--id")
+    item = command("revoke", "그래픽을 거두고 그것을 쓴 전달본을 격리", home=home)
+    item.add_argument("--id", required=True)
+    item.add_argument("--reason", required=True)
 
 
 def guard_commands(commands, command):
@@ -152,7 +191,7 @@ def guard_commands(commands, command):
     receiver(item)
     item.add_argument("--boundary", required=True, help="실행 환경에서 이미 막아 둔 방법")
     item.add_argument("--output", action="append", metavar="FOLDER",
-                      help="맡은 출력 폴더. pilot/A, revisions, revisions/r01")
+                      help="지금 맡길 출력 폴더. pilot/A나 revisions/r01")
     item = add("grant", "사용자. 받는 사람에게 줄 수 있는 범위를 정함", source=False, span=True)
     receiver(item)
     item.add_argument("--product", help="master 결과물의 번호. --kind master에만 쓰며 꼭 필요함")
@@ -168,7 +207,7 @@ def guard_commands(commands, command):
     item = add("deliver", "해제한 사본을 packet에 놓음", source=False)
     item.add_argument("--release", required=True)
     item.add_argument("--packet", required=True)
-    add("revoke", "해제, 결과물, 허락, packet을 철회하고 전달본을 격리", source=False,
+    add("revoke", "해제, 결과물, 허락, packet, 그래픽 기록을 철회하고 전달본을 격리", source=False,
         reason=True).add_argument("--id", required=True)
     item = add("exposure", "노출 기록에 확인한 범위를 덧붙임", source=False)
     item.add_argument("--id", required=True)
@@ -233,14 +272,70 @@ def guarded(args):
             return guard.status(run)
 
 
-def current(args):
-    """v1.1 Run의 명령. 파일 경로가 아니라 번호와 상태를 돌려준다."""
+def drawn(args):
     run = args.run
-    if args.command not in PLAIN and getattr(args, "action", None) not in SWEEPING:
+    match args.action:
+        case "export":
+            return gfx.export(run, *chosen(args), args.request, args.packet)
+        case "accept" | "import":
+            return gfx.accept(run, args.id, args.packet)
+        case "status":
+            return gfx.status(run, args.id)
+        case "revoke":
+            return gfx.revoke(run, args.id, args.reason)
+
+
+def shelved(args):
+    """재료 명령. 퇴역과 철회는 사용자가 자신의 터미널에서 정확한 ID@버전을 입력해야 넘긴다.
+
+    실작 허용이 막힌 뒤에도 할 수 있다. 한 Run 안에서 거두는 guard revoke와 gfx revoke는 묻지 않는다.
+    """
+    if effect := LASTING.get(args.action):
+        only_user()
+        if not catalog.REF.fullmatch(args.item) or not worded(args.reason):
+            raise WorkshopError("--item에는 ID@버전을, --reason에는 128자 안의 이유를 적어야 합니다.")
+        confirm(f"{args.item} 버전을 {effect}\n되돌릴 수 없습니다. 이유는 '{args.reason}'입니다.", args.item)
+    return catalog.dispatch(args)
+
+
+def cleared(run, result):
+    """거둔 packet에 남은 재료 목록까지 치운다. 여기서 막혀도 이미 적은 철회, 퇴역과 상태부터 알린다."""
+    try:
+        gone = catalog.recover(run)
+    except Exception:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        raise WorkshopError("위 결과는 그대로 적혔지만 packet에 남은 재료 목록을 치우지 못했습니다. 그 세션을 "
+                            "멈추고 owner가 목록 기록을 확인하세요.") from None
+    return result | ({"catalog_withdrawn": gone} if gone else {})
+
+
+def current(args):
+    """v1.1과 v1.2 Run의 명령. 파일 경로가 아니라 번호와 상태를 돌려준다.
+
+    앞선 전달부터 정리하고, 넓히거나 만드는 명령이면 실작 허용 기록을 읽은 뒤 시작한다.
+    """
+    run, action = args.run, getattr(args, "action", None)
+    if args.command in CREATIVE and not creative(run):
+        raise WorkshopError("이 명령은 v1.2 Run에서만 씁니다.")
+    if args.command not in PLAIN and action not in SWEEPING:
         guard.recover(run)
+        if action not in SAFE:
+            catalog.recover(run)
+    if action not in SAFE:
+        making(run)
+    result = perform(args)
+    return cleared(run, result) if action in CLEARING else result
+
+
+def perform(args):
+    run = args.run
     match args.command:
         case "guard":
             return guarded(args)
+        case "gfx":
+            return drawn(args)
+        case "catalog":
+            return shelved(args)
         case "ingest":
             return library.ingest(run, args.version, args.paths or ["input"], args.id)
         case "list":
@@ -316,7 +411,8 @@ def legacy(args):
         case "master":
             return render.master(run, args.rev, args.attempt)
         case _:
-            raise WorkshopError("이 명령은 v1.1 Run에서만 씁니다.")
+            only = "v1.2" if args.command in CREATIVE else "v1.1이나 v1.2"
+            raise WorkshopError(f"이 명령은 {only} Run에서만 씁니다.")
 
 
 def main():

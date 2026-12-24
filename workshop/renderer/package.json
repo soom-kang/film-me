@@ -1,0 +1,17 @@
+{
+  "name": "film-me-renderer",
+  "version": "1.2.0",
+  "private": true,
+  "description": "격리된 오프라인 VM에서 그래픽 한 건을 투명 영상으로 만드는 렌더러",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.550",
+    "@remotion/cli": "4.0.550",
+    "@remotion/renderer": "4.0.550",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.550"
+  }
+}

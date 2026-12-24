@@ -1,0 +1,83 @@
+{
+  "version": "1.2.0",
+  "origin": "film-me",
+  "templates": [
+    {
+      "id": "type", "file": "templates/type.tsx", "engine": "remotion", "phase": "P1",
+      "modules": ["type", "time"], "materials": [], "size": [960, 300], "frames": 75,
+      "use": "날이 바뀌거나 이야기가 접힐 때 감독이 쓰는 짧은 말",
+      "skip": "들리는 대사나 지명일 때, 화면만으로 바뀐 때를 알 수 있을 때",
+      "props": ["lines", "size", "color", "accent", "gap"]
+    },
+    {
+      "id": "frame", "file": "templates/frame.tsx", "engine": "remotion", "phase": "P1",
+      "modules": ["frame", "layout", "time"], "materials": [], "size": [1920, 1080], "frames": 90,
+      "use": "사진이나 회상 장면을 지금 장면과 가볍게 구분할 때",
+      "skip": "컷 전환과 소리로 이미 구분될 때",
+      "props": ["box", "radius", "line", "thickness"]
+    },
+    {
+      "id": "vertical", "file": "templates/vertical.tsx", "engine": "remotion", "phase": "P1",
+      "modules": ["frame", "layout"], "materials": ["M04"], "size": [1920, 1080], "frames": 90,
+      "use": "세로 촬영분을 16:9 안에 온전히 보여 줄 때",
+      "skip": "인물이나 자막이 지나치게 작아질 때",
+      "props": ["align", "margin", "radius", "panel", "line", "thickness"]
+    },
+    {
+      "id": "mark", "file": "templates/mark.tsx", "engine": "remotion", "phase": "P1",
+      "modules": ["mark", "layout", "time"], "materials": ["M07"], "size": [480, 320], "frames": 45,
+      "use": "꼭 봐야 할 작은 움직임 하나를 손그림으로 가리킬 때",
+      "skip": "기본적으로 생략. 표정이나 움직임이 이미 잘 보일 때",
+      "props": ["shape", "color", "thickness", "every"]
+    },
+    {
+      "id": "time", "file": "templates/time.tsx", "engine": "remotion", "phase": "P1",
+      "modules": ["time", "mark"], "materials": ["M03"], "size": [720, 360], "frames": 90,
+      "use": "같은 곳에서 시간이 꽤 흘렀음을 조용히 알릴 때",
+      "skip": "빛의 변화만으로 시간이 느껴질 때",
+      "props": ["from", "to", "line"]
+    },
+    {
+      "id": "place", "file": "templates/place.tsx", "engine": "remotion", "phase": "P1",
+      "modules": ["place", "mark", "time"], "materials": ["M03"], "size": [520, 110], "frames": 90,
+      "use": "Workshop이 그리는 지명 곁에 점과 밑줄을 더할 때",
+      "skip": "지명 글자만으로 충분할 때, 공개를 확인하지 않은 곳일 때",
+      "props": ["color", "accent", "thickness"]
+    },
+    {
+      "id": "lamp", "file": "templates/lamp.tsx", "engine": "remotion", "phase": "P1",
+      "modules": ["mark", "time"], "materials": [], "size": [360, 180], "frames": 75,
+      "use": "키트에 없는 모양을 빈 화면부터 직접 그리는 출발점",
+      "skip": "장면에 불빛이나 등대와 이어지는 까닭이 없을 때",
+      "props": ["blinks", "line", "light"]
+    },
+    {
+      "id": "route", "file": "templates/route.tsx", "engine": "remotion", "phase": "P2",
+      "modules": ["route", "mark", "time"], "materials": [], "size": [1280, 720], "frames": 120,
+      "use": "배나 길을 따라 멀리 옮겨 간 느낌을 줄 때",
+      "skip": "이동 장면이 이미 있을 때, 실제 위치가 드러날 수 있을 때",
+      "props": ["points", "color", "accent", "thickness"]
+    },
+    {
+      "id": "split", "file": "templates/split.tsx", "engine": "remotion", "phase": "P2",
+      "modules": ["layout", "motion", "frame"], "materials": ["M01"], "size": [1920, 1080], "frames": 60,
+      "use": "나란히 놓은 두 앵글 사이에 테두리를 둘 때",
+      "skip": "두 화면을 번갈아 보여 주는 편이 표정을 더 잘 살릴 때",
+      "props": ["boxes", "from", "moveFrames", "line", "thickness"]
+    },
+    {
+      "id": "matte", "file": "templates/matte.tsx", "engine": "remotion", "phase": "P2",
+      "modules": ["mark", "time"], "materials": [], "size": [1920, 1080], "frames": 24,
+      "use": "이미 겹쳐 둔 두 컷을 찢은 종이 모양으로 넘길 때",
+      "skip": "소리나 동작으로 자연스럽게 이어질 때",
+      "props": ["toward", "rough", "teeth"]
+    },
+    {
+      "id": "ripple", "file": "templates/ripple.html", "engine": "hyperframes", "phase": "P2",
+      "modules": ["film.css"], "materials": ["M03"], "size": [360, 180], "frames": 75,
+      "use": "HTML과 CSS로 물결 같은 단순한 움직임을 만들 때",
+      "skip": "화면 속 물이 이미 움직임을 보여 줄 때",
+      "props": ["ink", "accent"]
+    }
+  ]
+}

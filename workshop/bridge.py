@@ -20,6 +20,8 @@ from .core import (
 )
 
 HERE = Path(__file__).resolve().parent / "vision"
+# Stream.swift의 toolVersion, protocolVersion과 같은 값이다.
+VERSION = "1.2.0"
 PROTOCOL = 2
 RAW = "rgba64le"
 SEEN = "bgra"
@@ -89,6 +91,9 @@ def executable():
 @functools.lru_cache(maxsize=4)
 def versions(program, encoder):
     vision = execute([program[0], "version"], capture=True).decode().strip()
+    if vision != VERSION:
+        raise WorkshopError("FilmVision의 버전이 이 Workshop과 다릅니다. 같은 배포본의 파일인지 "
+                            "확인하세요.")
     return vision, execute([encoder[0], "-version"], capture=True).decode().split()[2]
 
 

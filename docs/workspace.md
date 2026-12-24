@@ -18,12 +18,16 @@ work/film-flow/RUN_ID/
 ├── sources.json                # 번호와 버전. 원본 경로는 없음
 ├── moments.md
 ├── run.json
-├── packets/                    # 받는 사람별 해제본
+├── packets/                    # 받는 사람별 해제본. v1.2 감독에게는 재료 목록 C0001/도
 ├── receipts/
 ├── private/                    # 사용자와 로컬 Workshop 전용
+│   ├── boundary.json           # v1.2. 사용자가 직접 적는 실작 허용 기록
+│   ├── contract.json           # v1.2. Workshop이 남기는 계약 표시
 │   ├── paths.json
 │   ├── guard.json
 │   ├── analysis/
+│   ├── graphics/j01/           # v1.2. 그래픽 한 건의 기록, VM 묶음, 돌아온 결과
+│   ├── catalog/ledger.json     # v1.2. 재료 목록을 전달한 기록
 │   ├── renders/
 │   │   ├── pilot/CANDIDATE/    # Pilot의 결과와 동결본. 아래와 같은 파일
 │   │   └── revisions/r01/
@@ -37,16 +41,132 @@ work/film-flow/RUN_ID/
 │   └── cache/                  # 관찰본, 부분 렌더
 ├── pilot/CANDIDATE/            # 맡은 세션의 편집 입력
 │   ├── story.md
-│   └── edit.json
+│   ├── edit.json
+│   ├── gfx/lamp/index.tsx      # v1.2. 정해진 감독이 쓰는 그래픽 소스
+│   └── requests/q01.json       # v1.2. 그래픽 요청. 번호를 다시 쓰지 않음
 └── revisions/r01/              # 맡은 세션의 편집 입력과 감상
     ├── story.md
     ├── edit.json
+    ├── gfx/
+    ├── requests/
     └── audience.md
 output/film-flow/RUN_ID/r01/a01/
 └── master.mp4
+workshop/kit/                   # 배포하는 제작 키트와 수정할 예시
+workshop/renderer/              # 렌더 VM에 두는 렌더러
+workshop/materials/             # 이 기기에만 있는 재료. Git 제외
+└── kept/                       # 고정한 버전, 보관한 템플릿과 초안, 퇴역·철회 상태
 ```
 
 `r01`은 편집본의 revision이고 `a01`은 출력 attempt입니다. 항구 장면의 여백을 늘리면 새 revision을 만듭니다. 같은 편집본의 출력만 다시 시도하면 새 attempt를 만듭니다.
+
+## 실작 허용 기록
+
+v1.2.0 Run은 사용자가 `private/boundary.json`에 허락과 실제 격리를 적은 뒤에만 시작합니다. 빠지거나 허용되지 않은 항목이 있으면 `ingest`를 포함한 모든 Workshop 명령이 시작하지 않습니다. v1.0.0과 v1.1.0 Run에는 이 기록이 필요하지 않습니다.
+
+이 기록은 이미 걸어 둔 격리를 사용자가 확인했다는 뜻입니다. 격리를 만들거나 대신하지 않으며, Workshop은 적힌 내용이 사실인지 알아낼 수 없습니다. **현재 Orca가 역할별 격리를 강제할 수 있는지는 확인되지 않았습니다.** `--worktree current`나 사용자의 동의만으로는 `allowed`라고 적지 않습니다.
+
+### 만드는 순서
+
+1. Coordinator가 [보호 계약](../workshop/README.md#보호-계약)에 맞는 `run.json`을 만듭니다. 값은 `skill_version` `1.2.0`, `workflow` `v7`, `workshop_contract` `1.2`, `engine` `5`입니다.
+2. 사용자와 운영자가 역할마다 실제 마운트, 권한, 통신 정책, 세션 재개 방식을 읽고 확인합니다.
+3. 사용자가 자신의 터미널에서 폴더를 만들고 아래 형식으로 파일을 적습니다. 모델 세션은 이 파일을 쓰거나 읽지 않습니다.
+
+```bash
+mkdir -m 700 work/film-flow/jeju/private
+# 편집기로 work/film-flow/jeju/private/boundary.json을 적은 뒤
+chmod 600 work/film-flow/jeju/private/boundary.json
+```
+
+```json
+{
+  "run": "jeju",
+  "workshop_contract": "1.2",
+  "checks": {
+    "permission": { "state": "allowed", "basis": "DECISION-01", "at": "2026-12-24T10:00:00+09:00" },
+    "workshop":   { "state": "allowed", "basis": "HOST-POLICY-01", "at": "2026-12-24T10:05:00+09:00" },
+    "tools":      { "state": "allowed", "basis": "BRIEF-TOOLS-01", "at": "2026-12-24T10:06:00+09:00" }
+  },
+  "roles": [
+    {
+      "role": "coordinator", "model": "실제 모델과 effort", "session": "SESSION_ID",
+      "checks": {
+        "files":      { "state": "allowed", "basis": "VM-A-MOUNT-01", "at": "2026-12-24T10:10:00+09:00" },
+        "network":    { "state": "allowed", "basis": "VM-A-NET-01", "at": "2026-12-24T10:12:00+09:00" },
+        "continuity": { "state": "allowed", "basis": "VM-A-RESUME-01", "at": "2026-12-24T10:15:00+09:00" }
+      }
+    }
+  ]
+}
+```
+
+값은 모두 예시입니다. 실제로 확인한 내용으로 바꿔 적습니다.
+
+| 항목 | `allowed`로 적을 수 있는 때 |
+| --- | --- |
+| `checks.permission` | 원본 처리 범위, 역할별 실제 모델과 세션, 화면과 소리와 사본의 목적과 범위를 사용자가 명시적으로 허락했습니다 |
+| `checks.workshop` | 로컬 Workshop과 사용할 렌더러에서 외부 송신, 호스트 제어 소켓, 우회할 수 있는 공유 서비스를 막았습니다 |
+| `checks.tools` | Brief의 필수 기능에 필요한 엔진과 사용권이 준비됐습니다. 선택 기능만 없으면 사용 불가로 표시해 감독에게 알립니다. 필수 기능은 임의로 빼거나 바꾸지 않고 멈춥니다 |
+| `roles[].checks.files` | 허용된 입력은 읽기 전용이고 배정된 출력만 쓸 수 있습니다. `input/`, `cache/`, `private/`, 다른 역할의 자료, 호스트 홈, 자동으로 읽는 개인 지침에 닿지 않습니다 |
+| `roles[].checks.network` | 승인한 모델 서비스 외의 통신이 정책으로 막혀 있고, 작업 도구는 외부로 보낼 수 없습니다 |
+| `roles[].checks.continuity` | 같은 경계 안에서 요청한 모델과 effort로 시작하고 같은 세션을 재개할 수 있습니다 |
+
+- 키는 위에 있는 것을 빠짐없이, 그것만 적습니다. `roles`에는 세션마다 한 줄만 적습니다.
+- `coordinator`는 정확히 한 줄이며, 그 `session`은 `run.json`의 `owner`와 같아야 합니다.
+- `state`는 `allowed`만 통과합니다. `denied`, `undecided`, `unknown`은 모두 중단입니다.
+- `basis`에는 근거가 된 설정이나 결정의 식별자를 128자 안으로 적습니다. 실제 경로, 계정, 개인정보, 비밀값은 적지 않습니다.
+- `at`은 확인한 시각이며 시간대를 붙입니다. 앞으로 올 시각은 받지 않습니다.
+- 파일의 소유자는 Workshop을 실행하는 사용자여야 하고, 다른 사용자에게 열려 있으면 멈춥니다.
+
+### 역할을 더하거나 바꿀 때
+
+아직 준비되지 않은 역할은 적지 않습니다. Director, 후보, Audience처럼 새 역할이 필요해지면 격리를 확인하고 줄을 더한 다음 `guard packet`을 정합니다. packet의 역할, 모델, 세션은 이 기록과 같아야 하며, 사용자가 `guard packet`을 확정하기 전에 직접 대조합니다. 모델이나 세션이 바뀌면 먼저 그 역할을 멈추고 이전 packet과 허락을 거둔 뒤 줄을 고칩니다. 후속 요청을 보내기 전에도 경계가 그대로인지 다시 보고 `at`을 고칩니다. `coordinator`의 세션은 바꾸지 않습니다. 원래 owner로 이어 갈 수 없으면 멈추고 사용자에게 묻습니다.
+
+승인 1에서 비교 후보를 감독으로 고르면 줄을 더하지 않고 **그 세션의 한 줄을 바꿉니다.**
+
+1. 같은 세션인지 확인하고, 감독이 받을 자료와 폴더에 맞춰 격리를 다시 확인합니다.
+2. 그 줄의 `role`을 `candidate`에서 `director`로 바꾸고 `checks`의 근거와 `at`을 새로 적습니다. `model`과 `session`은 그대로입니다.
+3. `run.json`의 `director`에 그 세션을 적고, [본편의 새 packet](../workshop/README.md#승인-1-뒤에-본편-권한을-새로-줍니다)과 허락, 해제, 전달을 차례로 만듭니다.
+
+후보 packet의 권한은 본편으로 넓어지지 않습니다. 줄을 바꾼 뒤에는 그 packet으로 새 작업을 시작할 수 없습니다. 고르지 않은 후보의 줄로 본편을 맡기지 않습니다.
+
+### 멈추는 조건
+
+| 언제 | 멈추는 일 |
+| --- | --- |
+| Run을 처음 열 때 기록이 없거나 하나라도 `allowed`가 아님 | 모든 Workshop 명령 |
+| 시작한 뒤 기록이 사라지거나 한 항목이라도 `allowed`가 아니게 됨 | 아래에 적은 좁히기와 확인을 뺀 모든 명령. 등록, 관찰, 허락, 해제, 전달, 그래픽, 재료 목록, 미리보기, Master가 모두 해당 |
+| `run.json`의 `owner`가 비었거나, `coordinator`의 세션이나 `contract.json`에 봉인한 첫 owner와 다름 | 시작 전이면 모든 Workshop 명령. 시작한 뒤에는 아래에 적은 좁히기와 확인을 뺀 모든 명령 |
+| `run.json`의 계약이 `contract.json`과 다르거나, 1.2 기록이 있는 Run을 1.1이나 1.0으로 적음 | 모든 Workshop 명령 |
+| 1.1로 시작한 `private/`에 1.2 계약을 적음 | 모든 Workshop 명령. 새 Run을 만듭니다 |
+
+경계가 깨졌거나 확인할 수 없게 되면 사용자가 해당 항목을 `unknown`이나 `denied`로 바꾸고 그 역할을 멈춥니다. 이때도 다음 명령은 쓸 수 있으므로 먼저 전달본을 거둡니다.
+
+- `guard hold`, `guard mute`, `guard box`, `guard circle`, `guard revoke`, `guard exposure`, `guard status`
+- `guard lift`는 보호를 더하는 쪽일 때만. 보호를 푸는 결정이면 기록을 다시 봅니다.
+- `gfx status`, `gfx revoke`, `catalog withdraw`
+- `catalog retire`, `catalog revoke`는 사용자가 자신의 터미널에서 `ID@버전`을 그대로 입력할 때만. 모든 Run에 적용되고 되돌릴 수 없습니다.
+
+나머지 명령은 시작할 때마다 이 기록을 다시 읽습니다. 이미 만든 파일은 지우지 않습니다. 기록을 다시 읽어도 적힌 내용이 사실인지는 알 수 없으므로, 새 역할에 자료를 주기 전에는 사용자가 실제 격리부터 봅니다.
+
+`contract.json`은 Workshop이 처음 한 번 적으며 계약 값과 첫 owner를 봉인합니다. 고치거나 지워서 계약이나 owner를 맞추지 않습니다.
+
+### 요청을 전달하는 방법
+
+세션은 Workshop을 직접 실행하지 않고 번호로 요청합니다. Coordinator는 배정할 때 허용한 동작만 번호로 중계하고, 번호와 상태와 정리된 오류만 돌려줍니다. 자동 전달기는 제공하지 않습니다.
+
+그래픽 요청은 감독이 자기 편집 폴더의 `requests/q07.json`에 한 번 적습니다. Coordinator는 판과 번호만 사용자에게 알리고, 사용자가 `gfx export`와 `gfx accept`를 자신의 터미널에서 실행합니다. 감독에게는 `ready`, `held`, `failed`, `unknown` 상태와 `j07` 같은 번호만 돌아갑니다. 형식은 [Workshop의 그래픽](../workshop/README.md#그래픽)에 있습니다.
+
+### 렌더 VM의 경계
+
+감독의 코드는 네트워크 장치가 없는 일회용 VM에서만 실행합니다. 다음을 지킵니다.
+
+- 옮기는 것은 `private/graphics/j07/bundle`뿐입니다. 사용자가 직접 옮기며, 촬영본, 보호본, 전사, `edit.json`, 이 기기의 홈과 소켓은 연결하지 않습니다. 공유 폴더를 쓴다면 묶음은 읽기 전용으로, 빈 출력 폴더 하나만 쓰기로 연결합니다.
+- 가져오는 것은 `output.mov`와 `receipt.json` 두 개뿐입니다.
+- 렌더러는 VM 표식이 없거나 네트워크가 연결돼 있거나 관리자 계정이면 멈춥니다. 이 확인은 실수를 막을 뿐 격리를 대신하지 않습니다.
+- VM이 없다는 이유로 감독이 만든 코드를 이 기기에서 실행하지 않습니다. 그래픽 없이 편집하거나 준비될 때까지 멈춥니다.
+
+준비와 실행 방법은 [렌더 VM](../workshop/renderer/README.md)에 있습니다.
 
 ## 권한과 자료 수명
 
@@ -57,14 +177,16 @@ output/film-flow/RUN_ID/r01/a01/
 | `pilot/`, `revisions/` | 맡은 세션이 편집 입력을 씁니다. Workshop은 읽기만 하고 결과를 두지 않습니다 | 판마다 보관합니다. 미리보기를 만든 뒤 `edit.json`을 고치지 않습니다 |
 | `private/` | 사용자와 로컬 Workshop만 엽니다 | 결정, 철회, 노출 기록은 보관합니다. `private/cache/`만 다시 생성할 수 있습니다 |
 | `private/renders/` | 로컬 Workshop이 한 판을 폴더째 놓고 Master를 만들 때 읽습니다 | 덮어쓰지 않습니다. `preview.mp4`와 `timeline.json`은 해제한 사본만 나가고 `frames.jsonl`과 `frozen/`은 전달하지 않습니다 |
-| `packets/` | 받는 사람 한 명에게 해제한 사본만 둡니다 | 철회하면 격리 폴더로 옮깁니다 |
+| `private/graphics/` | 사용자가 VM으로 옮길 묶음과 받아들인 결과를 둡니다. 모델 세션에는 열지 않습니다 | 고친 그림은 새 번호로 남깁니다. 동결한 판은 필요한 파일을 따로 보관합니다 |
+| `packets/` | 받는 사람 한 명에게 해제한 사본과 고른 재료만 둡니다 | 철회하면 격리 폴더로 옮깁니다 |
+| `workshop/materials/kept/` | 여러 Run이 함께 쓰는 고정 버전과 템플릿입니다. 사용자만 고칩니다 | 보관한 버전은 고치지 않고 새 버전을 만듭니다. 퇴역과 철회는 되돌리지 않습니다 |
 | `output/film-flow/RUN_ID/` | 새 경로에 출력하고 덮어쓰지 않습니다 | 납품 파일과 시도별 결과를 보관합니다 |
 
 Coordinator를 포함한 모든 모델 세션은 `input/`, `cache/`, `private/`에 닿을 수 없어야 합니다. 도구로 강제할 수 없으면 자료에 접근하기 전에 중단합니다. 폴더 권한이나 지시문만으로는 격리가 되지 않습니다. 세부 쓰기 권한은 저장소의 [작업 지침](../AGENTS.md)을 따릅니다.
 
 `sources.json`은 번호를 보여 주는 목록이고, 경로와 해시와 시간축의 기준은 `private/paths.json`입니다. 목록만 사라졌다면 다음 명령이 되살립니다. `private/paths.json`이 사라졌거나 둘의 내용이 다르면 등록과 제작을 멈추고 백업에서 되살립니다. 새 번호로 다시 등록해 맞추지 않습니다.
 
-캐시는 Run끼리 공유하지 않습니다. 관찰본과 부분 렌더도 `private/cache/`에 있으므로, 비우면 등록된 파일을 다시 만들어야 합니다. `cache/filmvision/`을 비우고 다시 빌드하면 이미 동결한 판은 Master로 출력하지 못할 수 있습니다. 삭제는 사용자가 정합니다. v1.0.0으로 시작한 Run은 `cache/RUN_ID/`를 쓰고, 미리보기와 고정 기록도 원래대로 `pilot/`과 `revisions/` 안에 둡니다.
+캐시는 Run끼리 공유하지 않습니다. 동결한 판은 그래픽, 합성 자료, 글꼴의 사본을 `frozen/`에 따로 두므로 캐시를 비워도 그 파일은 남습니다. 관찰본과 부분 렌더도 `private/cache/`에 있으므로, 비우면 등록된 파일을 다시 만들어야 합니다. `cache/filmvision/`을 비우고 다시 빌드하면 이미 동결한 판은 Master로 출력하지 못할 수 있습니다. 삭제는 사용자가 정합니다. v1.0.0으로 시작한 Run은 `cache/RUN_ID/`를 쓰고, 미리보기와 고정 기록도 원래대로 `pilot/`과 `revisions/` 안에 둡니다.
 
 ## 원본을 보호하는 방법
 
@@ -84,7 +206,7 @@ Coordinator를 포함한 모든 모델 세션은 `input/`, `cache/`, `private/`�
 
 Run의 owner는 처음 만든 Coordinator 세션입니다. 재개할 때는 다음 순서로 확인합니다.
 
-1. owner가 권한, 역할별 격리, Film Flow와 Workshop의 버전, 작업공간을 확인합니다. `run`과 버전 네 개는 바꾸지 않습니다. `director`, `attempts`, `approvals`만 진행에 맞춰 적습니다.
+1. owner가 권한, 역할별 격리, Film Flow와 Workshop의 버전, 작업공간을 확인합니다. v1.2.0 Run이면 사용자가 [실작 허용 기록](#실작-허용-기록)을 다시 확인합니다. v1.0.0과 v1.1.0 Run은 시작한 계약 그대로 이어 갑니다. `run`, 버전 네 개, `owner`는 바꾸지 않습니다. `director`, `attempts`, `approvals`만 진행에 맞춰 적습니다.
 2. `run.json`을 실제 Orca Task/Dispatch와 대조합니다.
 3. 마지막 상태와 중단 원인을 확인합니다.
 4. 이전 작성자가 해제되었는지 확인합니다.

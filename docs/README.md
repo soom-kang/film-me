@@ -32,6 +32,7 @@
 - [작업공간](workspace.md)에서 원본 보호와 폴더 구조를 봅니다.
 - [로컬 스킬](skills.md)에서 단계별로 쓸 스킬을 찾습니다.
 - [Workshop CLI](../workshop/README.md)에서 명령 기준을 확인합니다.
+- [렌더 VM](../workshop/renderer/README.md)에서 감독이 그린 그래픽을 격리해 그리는 방법을 봅니다.
 
 ## 관심별 안내
 
@@ -39,5 +40,7 @@
 | --- | --- |
 | 처음으로 작품 만들기 | [시작하기](getting-started.md) → [제작 흐름](workflow.md) → [승인과 납품](delivery.md) |
 | 감독의 편집 기준 이해하기 | [연출 방향](creative-direction.md) → [편집 재료](materials.md) → [레퍼런스 연구](references.md) |
+| 그래픽과 장면 합성 쓰기 | [연출 방향](creative-direction.md#필요할-때만-그립니다) → [편집 재료](materials.md) → [Workshop의 그래픽](../workshop/README.md#그래픽) → [렌더 VM](../workshop/renderer/README.md) |
+| 실제 제작을 시작할 조건 확인하기 | [실작 허용 기록](workspace.md#실작-허용-기록) → [작업 지침](../AGENTS.md#모든-역할의-접근-경계) |
 | 모델 사용 범위 살피기 | [모델과 역할](models.md) → [제작 흐름](workflow.md) |
 | 중단된 작업 이어 가기 | [작업공간](workspace.md) → [승인과 납품](delivery.md) |

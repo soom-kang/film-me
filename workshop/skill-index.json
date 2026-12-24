@@ -1,0 +1,230 @@
+{
+  "version": "1.2.0",
+  "skills": [
+    {
+      "name": "video-editing", "origin": "lock", "modified": true, "use": "가이드", "engine": "workshop",
+      "tags": ["talk", "reaction", "story", "cut"],
+      "purpose": "사건과 컷의 순서를 정해 편집 입력으로 옮긴다",
+      "guide": [
+        "장면이 끝났을 때 무엇이 달라지는지 한 문장으로 적고, 그 변화를 보여 주는 말과 반응부터 놓는다.",
+        "소리를 먼저 이어 본 다음 화면의 시작과 끝을 따로 정한다.",
+        "컷 하나를 빼 보고 이야기가 그대로면 뺀 채로 둔다."
+      ],
+      "limits": ["목표 길이나 자동 편집 규칙을 두지 않는다."]
+    },
+    {
+      "name": "taste-distillation", "origin": "local", "modified": false, "use": "가이드", "engine": "none",
+      "tags": ["reference", "principle"],
+      "purpose": "참고작에서 본 것과 해석을 나누어 쓸 조건과 뺄 조건을 정리한다",
+      "guide": [
+        "화면과 소리에서 확인한 사실을 먼저 적고 해석은 다른 줄에 둔다.",
+        "다시 쓸 조건마다 쓰지 않을 조건을 짝지어 적는다."
+      ],
+      "limits": ["작품을 새로 수집하지 않는다."]
+    },
+    {
+      "name": "taste-application", "origin": "lock", "modified": false, "use": "가이드", "engine": "none",
+      "tags": ["reference", "color", "rhythm"],
+      "purpose": "카드의 색과 리듬을 이번 컷에 쓸지 정한다",
+      "guide": [
+        "촬영분에서 풀 문제를 먼저 적고 그 문제에 맞는 원리 하나만 가져온다.",
+        "적용한 구간과 적용하지 않은 구간을 이어 보고 표정이 더 잘 보이는 쪽을 고른다."
+      ],
+      "limits": ["외부 생성 서비스로 화면을 만들지 않는다."]
+    },
+    {
+      "name": "taste", "origin": "lock", "modified": false, "use": "선택", "engine": "none",
+      "tags": ["light", "texture"],
+      "purpose": "빛과 질감을 설명할 말이 필요할 때 참고한다",
+      "guide": ["원하는 느낌을 빛의 방향, 대비, 입자처럼 화면에서 확인할 수 있는 말로 바꾼다."],
+      "limits": ["음악영상의 장르나 속도를 여행 장면에 강제하지 않는다."]
+    },
+    {
+      "name": "content-engine", "origin": "lock", "modified": false, "use": "별도 요청", "engine": "none",
+      "tags": ["title", "copy"],
+      "purpose": "제목, 설명, 짧은 영상 기획의 초안을 쓴다",
+      "guide": ["완성본에 실제로 나오는 순간만 문구의 근거로 쓴다."],
+      "limits": ["사용자가 따로 요청할 때만 쓴다.", "게시하지 않는다."]
+    },
+    {
+      "name": "hyperframes", "origin": "lock", "modified": true, "use": "P2", "engine": "hyperframes",
+      "tags": ["mark", "motion", "graphic"],
+      "purpose": "HTML, CSS, SVG가 편한 그래픽 한 조각을 만든다",
+      "guide": [
+        "정지 화면을 먼저 완성하고 움직임은 시작, 머묾, 퇴장으로 나눈다.",
+        "모든 위치를 프레임 번호로 계산해 어느 프레임에서 시작해도 같은 그림이 나오게 한다.",
+        "배경은 투명하게 두고 소리를 넣지 않는다."
+      ],
+      "limits": ["한 조각에 다른 엔진을 섞지 않는다.", "격리된 렌더러가 없으면 쓰지 않는다."]
+    },
+    {
+      "name": "hyperframes-cli", "origin": "lock", "modified": false, "use": "P2", "engine": "hyperframes",
+      "tags": ["render", "graphic"],
+      "purpose": "격리된 렌더러에서 투명 그래픽을 뽑고 형식을 바꾸는 조건을 확인한다",
+      "guide": ["요청에는 그래픽 ID, 크기, 프레임 수만 적고 실행은 격리된 렌더러에 맡긴다."],
+      "limits": ["업로드, 공개 미리보기, 원격 렌더, 사용 기록 전송을 하지 않는다."]
+    },
+    {
+      "name": "hyperframes-registry", "origin": "lock", "modified": false, "use": "P2", "engine": "hyperframes",
+      "tags": ["block", "graphic"],
+      "purpose": "미리 승인한 로컬 블록을 찾아 복사하고 고친다",
+      "guide": ["복사본에는 새 ID를 붙이고 원래 블록은 그대로 둔다.", "맞는 블록이 없으면 빈 파일에서 그린다."],
+      "limits": ["새 블록을 내려받거나 의견을 전송하지 않는다."]
+    },
+    {
+      "name": "media-use", "origin": "lock", "modified": true, "use": "선택", "engine": "workshop",
+      "tags": ["asset", "image", "icon"],
+      "purpose": "사용권을 아는 이미지와 아이콘을 알맞은 자리에 놓는다",
+      "guide": ["출처와 사용 범위를 확인한 소재만 고른다.", "얼굴과 시선이 향하는 쪽을 비워 두고 배치한다."],
+      "limits": ["음악, 음성, 효과음을 만들거나 넣지 않는다.", "소재를 검색하거나 내려받지 않는다."]
+    },
+    {
+      "name": "reverse-any-video", "origin": "lock", "modified": false, "use": "연구", "engine": "none",
+      "tags": ["reference", "rhythm", "layout"],
+      "purpose": "허락받은 참고 구간의 리듬과 배치 원리를 카드로 정리한다",
+      "guide": ["컷 길이, 소리의 이음, 글자가 머무는 시간을 관찰한 구간과 함께 적는다."],
+      "limits": ["완성본을 복제하거나 내려받지 않는다."]
+    },
+    {
+      "name": "style-sampling", "origin": "lock", "modified": false, "use": "선택", "engine": "none",
+      "tags": ["style", "information"],
+      "purpose": "정보를 설명하는 짧은 장면에 맞는 스타일을 고른다",
+      "guide": ["설명이 필요한 구간에만 쓰고 앞뒤 대화 장면의 글자와 색으로 돌아온다."],
+      "limits": ["여행 전체에 한 스타일을 일괄 적용하지 않는다."]
+    },
+    {
+      "name": "ffmpeg-skill", "origin": "lock", "modified": false, "use": "참고", "engine": "none",
+      "tags": ["filter"],
+      "purpose": "Workshop 구현자가 필터와 인자의 뜻을 찾아본다",
+      "guide": ["감독은 원하는 결과를 말로 적고, 처리는 Workshop이 제공하는 값에서 고른다."],
+      "limits": ["딸린 스크립트를 실행하거나 자동 평가에 쓰지 않는다."]
+    },
+    {
+      "name": "ffmpeg", "origin": "local", "modified": false, "use": "가이드", "engine": "workshop",
+      "tags": ["sound", "color", "transition"],
+      "purpose": "대화와 현장음, 색, 컷의 이음매를 Workshop 설정으로 옮긴다",
+      "guide": [
+        "말이 또렷한지 먼저 듣고 음량, 페이드, 저역 완화 순서로 필요한 것만 고친다.",
+        "소리가 튀는 이음매에는 짧은 페이드를 직접 넣는다.",
+        "색은 보정하지 않은 화면에서 시작한다."
+      ],
+      "limits": ["임의 필터나 새 음악, 효과음 트랙을 만들지 않는다."]
+    },
+    {
+      "name": "remotion-best-practices", "origin": "lock", "modified": true, "use": "P1", "engine": "remotion",
+      "tags": ["graphic", "motion"],
+      "purpose": "TSX 그래픽이 필요한지, 필요하면 어떻게 나눌지 정한다",
+      "guide": [
+        "기존 컷이나 기본 자막으로 충분하면 그래픽을 만들지 않는다.",
+        "프레임, 크기, 길이, 고정된 seed만으로 그림이 정해지게 한다.",
+        "현재 시각이나 실행할 때마다 달라지는 난수를 쓰지 않는다."
+      ],
+      "limits": ["같은 이름의 하위 지침이 있으면 최상위에 등록된 것을 따른다."]
+    },
+    {
+      "name": "remotion-markup", "origin": "lock", "modified": true, "use": "P1", "engine": "remotion",
+      "tags": ["graphic", "layout", "frame", "motion"],
+      "purpose": "TSX로 그림의 배치와 프레임별 움직임을 쓴다",
+      "guide": [
+        "가장 오래 보일 프레임을 먼저 완성하고 앞뒤 움직임을 붙인다.",
+        "여백과 글자 크기를 화면 크기의 비율로 적어 시사본과 최종본의 구도를 맞춘다.",
+        "키트의 시간과 배치 도구를 쓰되 맞지 않으면 직접 계산한다."
+      ],
+      "limits": ["원본, 사람의 위치, 바깥 주소를 읽지 않는다."]
+    },
+    {
+      "name": "remotion-captions", "origin": "lock", "modified": true, "use": "P1", "engine": "workshop",
+      "tags": ["caption", "talk"],
+      "purpose": "글자 모양과 읽는 호흡을 설계한다",
+      "guide": [
+        "뜻이 끊기는 곳에서 줄을 나누고 두 줄을 넘기지 않는다.",
+        "첫 프레임부터 읽히게 하고 글자의 움직임은 작게 둔다.",
+        "표정이 아래쪽에 있으면 자막을 위로 옮긴다."
+      ],
+      "limits": ["말의 시작과 끝, 실제 글자는 Workshop이 정한다.", "그림으로 그린 글자가 대사 자막을 대신하지 않는다."]
+    },
+    {
+      "name": "remotion-render", "origin": "lock", "modified": false, "use": "P1", "engine": "remotion",
+      "tags": ["render", "graphic"],
+      "purpose": "투명 그래픽 한 조각의 출력 조건을 확인한다",
+      "guide": ["30fps, 무음, 투명 배경을 기준으로 필요한 길이만큼만 요청한다."],
+      "limits": ["격리된 렌더러에서만 실행한다.", "전편이나 Master를 만들지 않는다."]
+    },
+    {
+      "name": "remotion-studio", "origin": "lock", "modified": false, "use": "선택", "engine": "remotion",
+      "tags": ["preview", "graphic"],
+      "purpose": "사용자가 격리된 환경에서 그래픽만 따로 본다",
+      "guide": ["보고 고칠 점을 적어 감독에게 돌려주고, 감독이 자기 소스를 고친다."],
+      "limits": ["자동 저장으로 편집판을 바꾸지 않는다."]
+    },
+    {
+      "name": "remotion-elements", "origin": "lock", "modified": false, "use": "P1", "engine": "remotion",
+      "tags": ["block", "graphic"],
+      "purpose": "사용권이 확인된 로컬 요소를 꺼내 고친다",
+      "guide": ["가져온 요소에서 이번 장면에 필요 없는 층과 움직임부터 지운다."],
+      "limits": ["외부에서 가져오려면 사용자의 별도 승인이 필요하다."]
+    },
+    {
+      "name": "remotion-maps", "origin": "lock", "modified": false, "use": "P2", "engine": "remotion",
+      "tags": ["map", "place"],
+      "purpose": "허용된 로컬 지도나 직접 그린 개략 경로로 이동을 보여 준다",
+      "guide": ["실제 축척 대신 순서와 방향이 읽히는 단순한 선을 쓴다.", "공개가 확인된 지명만 Workshop 지명으로 붙인다."],
+      "limits": ["실제 좌표를 쓰지 않고 외부 지도 타일을 요청하지 않는다."]
+    },
+    {
+      "name": "remotion-motion-graphics", "origin": "lock", "modified": false, "use": "P1", "engine": "remotion",
+      "tags": ["motion", "graphic", "mark"],
+      "purpose": "완급 곡선과 차례로 나타나는 움직임을 설계한다",
+      "guide": [
+        "말, 동작, 반응 가운데 하나를 움직임의 기준으로 고른다.",
+        "요소가 여럿이면 가장 중요한 것부터 짧은 간격으로 등장시키고 충분히 머물게 한다."
+      ],
+      "limits": ["층을 억지로 늘리거나 화면을 계속 움직이지 않는다."]
+    },
+    {
+      "name": "video-use", "origin": "lock", "modified": false, "use": "가이드", "engine": "none",
+      "tags": ["talk", "graphic", "cut"],
+      "purpose": "대화별 편집과 그래픽 아이디어를 얻는다",
+      "guide": ["대화 한 덩어리마다 남길 말, 남길 표정, 덜어낼 설명을 하나씩 적어 본다."],
+      "limits": ["따로 전사하거나 다른 작업자에게 자동으로 맡기지 않는다."]
+    },
+    {
+      "name": "object-separation", "origin": "local", "modified": false, "use": "P2", "engine": "workshop",
+      "tags": ["behind", "caption", "layout"],
+      "purpose": "사람 주변의 여백과 글자의 앞뒤 관계를 설계한다",
+      "guide": [
+        "사람이 지나갈 때도 꼭 읽혀야 할 글자가 남는 자리를 고른다.",
+        "머리카락이나 손이 글자를 자주 가르면 앞에 두거나 다른 컷을 고른다."
+      ],
+      "limits": ["분리 연산은 Workshop만 한다.", "사람 가림을 줄이거나 대신하지 않는다."]
+    },
+    {
+      "name": "openchatcut", "origin": "local", "modified": false, "use": "선택", "engine": "none",
+      "tags": ["feedback", "cut", "caption"],
+      "purpose": "컷과 자막의 수정 의견을 표로 정리한다",
+      "guide": ["의견마다 편집 시각, 바꿀 것, 이유를 한 줄에 적고 새 판에서 반영한다."],
+      "limits": ["편집 앱이나 외부 서비스에 연결하지 않는다."]
+    },
+    {
+      "name": "watch", "origin": "local", "modified": false, "use": "가이드", "engine": "none",
+      "tags": ["reaction", "viewing"],
+      "purpose": "실제로 보고 들은 범위와 빠진 범위를 기록한다",
+      "guide": ["본 구간과 들은 구간을 따로 적는다.", "전사나 정지 화면으로 알게 된 내용은 시청으로 적지 않는다."],
+      "limits": ["비교 후보와 Audience에게 전달하지 않는다."]
+    },
+    {
+      "name": "yt-chapters", "origin": "local", "modified": false, "use": "별도 요청", "engine": "none",
+      "tags": ["title", "chapter"],
+      "purpose": "승인한 판의 챕터 문구 초안을 쓴다",
+      "guide": ["승인한 완성본의 시각을 쓰고 결말을 미리 알리지 않는 문구를 고른다."],
+      "limits": ["사용자가 따로 요청할 때만 쓴다.", "공개하거나 업로드하지 않는다."]
+    },
+    {
+      "name": "yt-edit", "origin": "local", "modified": false, "use": "가이드", "engine": "none",
+      "tags": ["talk", "cut", "pause"],
+      "purpose": "허가된 전사에서 컷 후보를 찾는다",
+      "guide": ["전사에서 찾은 후보는 해당 영상과 소리를 다시 보고 들은 뒤에만 고른다.", "말이 끝난 뒤의 표정까지 확인하고 끝점을 정한다."],
+      "limits": ["말 없는 구간이나 군말을 자동으로 자르지 않는다."]
+    }
+  ]
+}

@@ -1,20 +1,24 @@
 """edit.json을 읽어 프레임과 샘플 단위 계획으로 바꾼다. 모르는 필드는 오류다."""
 
 import itertools
+import json
 import math
 import re
 import unicodedata
 from fractions import Fraction
 from types import SimpleNamespace
 
-from . import orientation, place
+from . import gfx, lettering, orientation, place
 from .cadence import CADENCES, SPEEDS, pick, pick_asset
-from .core import RATE, WorkshopError, digest, nearest, parse_json, safe_name
+from .core import (
+    RATE, WorkshopError, contract_fields, creative, digest, nearest, parse_json, safe_name,
+)
 from .guard import extent, join_scope, overlap, public_label, scope_item, subtract
 from .library import find, identity, load_book, origin, overlay_ready, source_path
 
 OUTPUT = {"width": 1920, "height": 1080, "fps": "30/1"}
 EASES = ("linear", "smooth", "cut")
+DRAWN = ("remotion", "hyperframes")
 MIN_PEAK = 1.3
 # 단어의 시각은 조금씩 어긋나므로 지운 소리의 앞뒤 0.15초에 걸친 말도 자막으로 내지 않는다.
 MUTE_ROOM = Fraction(150, 1000)
@@ -140,26 +144,31 @@ def audio_clip(raw, entry, where):
     return clip
 
 
-def fixed_output(edit):
-    """v1.1은 계약과 출력 조건을 편집 파일에도 적는다. 빠지거나 다르면 옛 계약으로 읽지 않는다."""
-    need(edit, {"contract", "rev", "sources", "sequences", "music", "output"}, (), "edit")
-    output = edit["output"]
+def fixed_output(run, edit, drawn):
+    """보호 Run은 계약과 출력 조건을 편집 파일에도 적는다. 빠지거나 다르면 옛 계약으로 읽지 않는다."""
+    need(edit, {"contract", "rev", "sources", "sequences", "music", "output"},
+         {"graphics", "composites"} if drawn else (), "edit")
+    output, version = edit["output"], contract_fields(run)["workshop_contract"]
     need(output, OUTPUT, (), "output")
-    if edit["contract"] != "1.1" or any(output[key] != value for key, value in OUTPUT.items()):
-        raise WorkshopError("edit: contract는 \"1.1\", output은 1920, 1080, \"30/1\"이어야 합니다.")
+    if edit["contract"] != version or any(output[key] != value for key, value in OUTPUT.items()):
+        raise WorkshopError(f"edit: contract는 \"{version}\", output은 1920, 1080, \"30/1\"이어야 "
+                            "합니다.")
     if edit["music"] != []:
-        raise WorkshopError("edit: v1.1은 음악을 넣지 않습니다. music은 빈 목록이어야 합니다.")
+        raise WorkshopError(f"edit: v{version}은 음악을 넣지 않습니다. music은 빈 목록이어야 합니다.")
 
 
-def load_plan(run, data, strict=False, guard=None, plain=False, bare=False):
-    """편집 파일을 계획으로 바꾼다. guard가 있으면 v1.1이고 보호, 방향, 실제 프레임까지 확인한다.
+def load_plan(run, data, strict=False, guard=None, plain=False, bare=False, bond_id=None,
+              frozen=None):
+    """편집 파일을 계획으로 바꾼다. guard가 있으면 보호, 방향, 실제 프레임까지 확인한다.
 
     plain은 감독이 정해지지 않은 Pilot이다. 피부 보정을 쓸 수 없다. bare는 자막 시각을 구하는 cue가
-    쓴다. 아직 시각이 맞지 않는 자막과 지명을 묶지 않으므로 이 계획으로는 렌더링하지 않는다.
+    쓴다. 아직 시각이 맞지 않는 자막과 지명, 만들지 않은 그래픽과 그것을 쓰는 합성을 묶지 않으므로 이
+    계획으로는 렌더링하지 않는다. bond_id는 이 판을 맡은 packet의 기록이고, frozen이 있으면 그래픽을
+    거기에서만 읽는다.
     """
-    edit = parse_json(data, "edit.json")
+    edit, drawn = parse_json(data, "edit.json"), bool(guard) and creative(run)
     if guard:
-        fixed_output(edit)
+        fixed_output(run, edit, drawn)
     else:
         need(edit, {"rev", "sources", "sequences", "music"}, {"output"}, "edit")
     output = edit.get("output", {})
@@ -195,37 +204,198 @@ def load_plan(run, data, strict=False, guard=None, plain=False, bare=False):
     plan = SimpleNamespace(
         run=safe_name(run, "RUN_ID"), rev=edit["rev"], digest=digest(data), fps=fps,
         width=width, height=height, paths=paths, cuts=[], clips=[], captions=[], overlays=[],
-        titles=[], places={}, guard=guard, bindings={key: identity(e) for key, e in entries.items()})
+        titles=[], places={}, guard=guard, bindings={key: identity(e) for key, e in entries.items()},
+        creative=drawn, graphics={}, styles={}, decorations=[], jobs={}, effects=[], composed=[],
+        scene=None, fonts={})
+    for raw in listed(edit, "graphics", "edit") if drawn else ():
+        add_graphic(plan, raw, unique)
     for sequence in listed(edit, "sequences", "edit"):
         need(sequence, {"id", "cuts"}, {"change"}, "sequence")
         for raw in listed(sequence, "cuts", "sequence"):
             need(raw, {"id", "source", "transition", "captions", "color", "protection"},
                  {"video", "audio", "crop", "fit", "overlays", *(["titles"] if guard else [])},
                  "cut")
-            add_cut(plan, raw, unique(raw, "cut"), bound)
+            add_cut(plan, raw, unique(raw, "cut"), bound, unique)
     for raw in listed(edit, "music", "edit"):
         need(raw, {"id", "source", "in_pts", "out_pts", "time_base", "place_ms"},
              {"gain_db", "fade_in_ms", "fade_out_ms", "low_boom"}, "music")
         name = unique(raw, "music")
         body = {k: v for k, v in raw.items() if k not in ("id", "source")}
         plan.clips.append(audio_clip(body, bound(raw["source"], name), name))
-    link_dissolves(plan)
     plan.frames = max([c.f1 for c in plan.cuts] +
                       [math.ceil(c.stop * fps) for c in plan.clips], default=0)
     if not plan.frames:
         raise WorkshopError("편집에 컷이 없습니다.")
+    scenes = listed(edit, "composites", "edit") if drawn else []
+    if scenes and not bare:
+        bind_scenes(plan, scenes, unique, bond_id, frozen)
+    link_dissolves(plan)
     if any(item.f1 > plan.frames for item in plan.captions + plan.overlays + plan.titles):
         raise WorkshopError("자막이나 오버레이가 편집 끝을 넘습니다.")
-    refuse_hidden_masks(plan)
+    if not scenes or not bare:
+        # 합성을 묶지 않은 계획에서는 합성으로만 보이는 컷을 가려진 컷과 구별할 수 없다.
+        refuse_hidden_masks(plan)
     if guard:
         settle(plan, guard, plain)
+        if plan.effects:
+            composer().align(plan)
         if not bare:
+            settle_graphics(plan, bond_id, frozen)
             bind_captions(plan)
             bind_titles(plan, guard)
     return plan
 
 
-def add_cut(plan, raw, where, bound):
+def add_graphic(plan, raw, unique):
+    """그래픽 정의 하나. 직접 그린 그림은 plan.graphics에, 글자 스타일은 plan.styles에 둔다."""
+    engine = raw.get("engine") if isinstance(raw, dict) else None
+    if engine == "type":
+        need(raw, {"id", "engine", "preset", "font", "motion"}, lettering.LOOK, "graphics")
+    elif engine in DRAWN:
+        need(raw, {"id", "engine", "entry", "size", "frames"},
+             {"job_id", "materials", "props", "seed"}, "graphics")
+    else:
+        raise WorkshopError(f"graphics: engine은 type, {', '.join(DRAWN)} 가운데 하나입니다.")
+    name = unique(raw, "graphics")
+    if safe_name(name, "그래픽 ID") != name:
+        raise WorkshopError("graphics: ID는 완성형 한글과 영문, 숫자로 적으세요.")
+    if engine == "type":
+        plan.styles[name] = type_style(raw, name)
+    else:
+        plan.graphics[name] = raw
+
+
+def type_style(raw, name):
+    """프리셋에서 시작해 적은 값만 바꾼 글자 모양. 문구와 시각은 여기에 들어오지 않는다."""
+    if not isinstance(raw["preset"], str) or raw["preset"] not in lettering.PRESETS:
+        raise WorkshopError(f"{name}: preset은 {', '.join(lettering.PRESETS)} 중에서 고르세요.")
+    look = dict(lettering.PRESETS[raw["preset"]])
+    look |= {key: number(raw, key, *lettering.LIMITS[key]) for key in lettering.LIMITS if key in raw}
+    look |= {key: raw[key] for key in ("bold", "color", "align") if key in raw}
+    if type(look["bold"]) is not bool:
+        raise WorkshopError(f"{name}: bold는 true나 false입니다.")
+    if not isinstance(look["color"], str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", look["color"]):
+        raise WorkshopError(f"{name}: color는 \"#FFFFFF\" 같은 값이어야 합니다.")
+    if look.get("align", "center") not in tuple(lettering.ALIGNS):
+        raise WorkshopError(f"{name}: align은 {', '.join(lettering.ALIGNS)} 가운데 하나입니다.")
+    family, content = lettering.font(raw["font"])
+    return SimpleNamespace(id=name, font=family, font_sha256=content, look=look,
+                           keys=motion_keys(raw["motion"], name))
+
+
+def motion_keys(raw, name):
+    """글자의 움직임. 이름을 고르거나 첫 프레임부터의 키프레임을 직접 적는다."""
+    if isinstance(raw, str) and raw in lettering.MOTIONS:
+        return lettering.MOTIONS[raw]
+    if not isinstance(raw, list) or not raw:
+        raise WorkshopError(f"{name}: motion은 {', '.join(lettering.MOTIONS)} 중 하나이거나 "
+                            "키프레임 목록이어야 합니다.")
+    keys, drift = [], lettering.DRIFT
+    for item in raw:
+        need(item, {"at_ms"}, {"dx", "dy", "opacity", "scale", "ease"}, "motion")
+        at, ease = number(item, "at_ms", 0, 10000, whole=True), item.get("ease", "smooth")
+        if ease not in EASES or (keys and at <= keys[-1][0]):
+            raise WorkshopError(f"{name}: motion의 시각은 차례로 커지고 ease는 {', '.join(EASES)} "
+                                "가운데 하나여야 합니다.")
+        keys.append((at, number(item, "dx", -drift, drift, 0), number(item, "dy", -drift, drift, 0),
+                     number(item, "opacity", lettering.READABLE, 1, 1),
+                     number(item, "scale", *lettering.SCALE, 1), ease))
+    return tuple(keys)
+
+
+def style_of(plan, raw, where):
+    """style_ref가 없으면 기본 ASS로 그린다. 적었는데 쓸 수 없으면 문구를 빼지 않고 조립을 멈춘다."""
+    if "style_ref" not in raw:
+        return None
+    name = raw["style_ref"]
+    if not isinstance(name, str) or name not in plan.styles:
+        raise WorkshopError(f"{where}: style_ref는 graphics에 적은 type 스타일이어야 합니다. 직접 그린 "
+                            "그림은 자막이나 지명을 대신하지 않습니다.")
+    return plan.styles[name]
+
+
+def add_decoration(plan, raw, cut, where):
+    """직접 그린 그림의 배치. 양 끝을 올림한 프레임에 놓고, 작업은 settle_graphics에서 묶는다."""
+    need(raw, {"graphic", "in_ms", "out_ms", "x", "y", "w"}, (), where)
+    name, (begin, end) = raw["graphic"], window(raw, where)
+    if not isinstance(name, str) or name not in plan.graphics:
+        raise WorkshopError(f"{where}: graphic은 graphics에 적은 그림의 ID여야 합니다. 글자 스타일은 "
+                            "style_ref로 씁니다.")
+    first, last = math.ceil(begin * plan.fps), math.ceil(end * plan.fps)
+    if not cut or not cut.f0 <= first < last <= cut.f1:
+        raise WorkshopError(f"{where}: 그래픽은 이 컷의 화면이 있는 구간 안에만 놓습니다.")
+    plan.decorations.append(SimpleNamespace(
+        cut=where, graphic=name, job=None, f0=first, f1=last, x=number(raw, "x", 0, 1),
+        y=number(raw, "y", 0, 1), w=number(raw, "w", 0.01, 1)))
+
+
+def bind_job(plan, name, bond_id, frozen):
+    """직접 그린 그림 하나를 이 판에서 만든 작업에 묶는다."""
+    if name in plan.jobs:
+        return
+    raw = plan.graphics[name]
+    if not isinstance(raw.get("job_id"), str) or not raw["job_id"]:
+        raise WorkshopError(f"{name}: job_id가 없습니다. gfx로 만든 뒤 받은 번호를 적으세요.")
+    job = gfx.resolve(plan.run, plan.rev, raw, bond_id, frozen)
+    if [job["id"], job["frames"], list(job["size"])] != [raw["job_id"], raw["frames"], raw["size"]]:
+        raise WorkshopError(f"{name}: 작업의 번호, 길이, 크기가 편집과 다릅니다. gfx로 다시 만드세요.")
+    plan.jobs[name] = job
+
+
+def composer():
+    """장면 합성. compose가 편집과 렌더를 읽으므로 쓸 때 불러온다."""
+    from . import compose
+    return compose
+
+
+def bind_scenes(plan, rows, unique, bond_id, frozen):
+    """합성의 뜻은 compose가 읽는다. 여기서는 합성이 쓰는 그림을 먼저 묶고, 동결해 견줄 결정을 남긴다."""
+    for raw in rows:
+        if not isinstance(raw, dict) or "id" not in raw:
+            raise WorkshopError("composites: 항목마다 id가 있는 객체여야 합니다.")
+        unique(raw, "composites")
+        if "graphic" in raw:
+            if not isinstance(raw["graphic"], str) or raw["graphic"] not in plan.graphics:
+                raise WorkshopError("composites: graphic은 graphics에 적은 그림의 ID여야 합니다.")
+            bind_job(plan, raw["graphic"], bond_id, frozen)
+    composer().bind(plan, rows)
+    # compose가 함께 둔 로컬 경로 같은 값은 결정이 아니므로 비운다.
+    plan.composed = json.loads(json.dumps(plan.effects, default=lambda _: None))
+
+
+def acting(plan, low, high):
+    """[low, high)에 걸친 합성. 렌더 조각은 합성의 처음과 끝에서 나뉘므로 조각 전체에 걸친다."""
+    return [effect for effect in plan.effects if effect["f0"] < high and effect["f1"] > low]
+
+
+def scene_edges(plan):
+    """합성 때문에 보이는 층이 바뀔 수 있는 프레임."""
+    return set(composer().edges(plan)) if plan.effects else set()
+
+
+def shown_art(plan, low, high):
+    """[low, high)의 화면에 쓴 직접 그린 그림의 ID. 합성에만 쓴 그림도 센다."""
+    placed = {item.graphic for item in plan.decorations if item.f0 < high and item.f1 > low}
+    acts = acting(plan, low, high)
+    return placed | {effect["graphic"] for effect in acts if effect.get("graphic")}
+
+
+def settle_graphics(plan, bond_id, frozen):
+    """배치한 그림을 이 판에서 만든 작업에 묶는다. 배치하지 않은 정의는 아직 만들지 않아도 된다."""
+    cuts = {cut.id: cut for cut in plan.cuts}
+    for item in plan.decorations:
+        bind_job(plan, item.graphic, bond_id, frozen)
+        item.job = plan.jobs[item.graphic]
+        # 한 장짜리 정지 그림만 놓은 길이만큼 유지한다.
+        if item.job["frames"] not in (1, item.f1 - item.f0):
+            raise WorkshopError(f"{item.cut}: {item.graphic}은 {item.job['frames']}프레임인데 "
+                                f"{item.f1 - item.f0}프레임 구간에 놓았습니다. 길이를 맞추세요.")
+        if not shown_throughout(plan, cuts[item.cut], item.f0, item.f1):
+            raise WorkshopError(f"{item.cut}: {item.graphic}을 놓은 구간의 일부에서 이 컷이 보이지 "
+                                "않습니다. 보이는 구간으로 줄이세요.")
+
+
+def add_cut(plan, raw, where, bound, unique):
     fps, entry = plan.fps, bound(raw["source"], where)
     if raw["transition"] not in ("cut", "dissolve"):
         raise WorkshopError(f"{where}: transition은 cut 또는 dissolve입니다.")
@@ -270,9 +440,10 @@ def add_cut(plan, raw, where, bound):
         plan.clips.append(clip)
     for guard in listed(raw, "protection", where):
         add_guard(guard, cut, clip, fps, where)
+    named = {"id", "style_ref"} if plan.creative else set()
     for caption in listed(raw, "captions", where):
         spoken = {"audio_cut_id", "speech_in_ms", "speech_out_ms"} if plan.guard else set()
-        need(caption, {"text", "in_ms", "out_ms"} | spoken, {"position"}, where)
+        need(caption, {"text", "in_ms", "out_ms"} | spoken, {"position"} | named, where)
         first, last = to_frames(*window(caption, where), fps, where)
         if not isinstance(caption["text"], str) or not caption["text"].strip():
             raise WorkshopError(f"{where}: 자막 글이 비었습니다.")
@@ -281,12 +452,19 @@ def add_cut(plan, raw, where, bound):
         plan.captions.append(SimpleNamespace(
             text=unicodedata.normalize("NFC", caption["text"]), f0=first, f1=last, cut=where,
             top=caption.get("position") == "top", audio=caption.get("audio_cut_id"),
-            speech=[caption.get("speech_in_ms"), caption.get("speech_out_ms")]))
+            speech=[caption.get("speech_in_ms"), caption.get("speech_out_ms")],
+            id=unique(caption, where) if "id" in caption else None,
+            style=style_of(plan, caption, where)))
     for title in listed(raw, "titles", where):
-        need(title, {"place_id", "in_ms", "out_ms"}, (), where)
+        need(title, {"place_id", "in_ms", "out_ms"}, named, where)
         first, last = to_frames(*window(title, where), fps, where)
-        plan.titles.append(SimpleNamespace(place=title["place_id"], text="", f0=first, f1=last))
+        plan.titles.append(SimpleNamespace(
+            place=title["place_id"], text="", f0=first, f1=last,
+            id=unique(title, where) if "id" in title else None, style=style_of(plan, title, where)))
     for overlay in listed(raw, "overlays", where):
+        if plan.creative and isinstance(overlay, dict) and "graphic" in overlay:
+            add_decoration(plan, overlay, cut, where)
+            continue
         need(overlay, {"source", "in_ms", "out_ms", "x", "y", "w"}, (), where)
         first, last = to_frames(*window(overlay, where), fps, where)
         asset = bound(overlay["source"], where)
@@ -387,7 +565,9 @@ def settle(plan, guard, plain):
     for clip in plan.clips:
         sound, zero = in_ms(clip.entry, clip.begin, clip.end), origin(clip.entry)
         scope.append(scope_item(clip.entry, [], [sound]))
-        clip.near = list(clip.mutes)
+        # v1.2는 편집에서 직접 지운 소리에도 같은 여유를 둔다. 실제로 지우는 구간은 늘리지 않는다.
+        room = MUTE_ROOM if plan.creative else 0
+        clip.near = [(first - room, last + room) for first, last in clip.mutes]
         for a, b in guard.mutes(clip.entry):
             shift = clip.place - clip.begin + zero
             first, last = Fraction(a, 1000) + shift, Fraction(b, 1000) + shift
@@ -402,6 +582,7 @@ def settle(plan, guard, plain):
 def picture_scope(plan, low, high):
     """렌더와 같은 층과 출력 프레임을 쓴다. 가려졌다 다시 나타나는 두 구간을 잇지 않는다."""
     edges = {n for item in (*plan.cuts, *plan.overlays) for n in (item.f0, item.f1)}
+    edges |= scene_edges(plan)
     # 마지막에 그리는 전면 mask는 dissolve 두 층과 오버레이까지 모두 덮는다.
     black = [(a, b) for cut in plan.cuts for x, y, w, h, a, b in cut.masks
              if (x, y, w, h) == (0, 0, 1, 1)]
@@ -569,20 +750,28 @@ def link_dissolves(plan):
 
 
 def visible(plan, frame):
-    """그 프레임에 실제로 보이는 컷을 아래부터 준다."""
-    active = [c for c in plan.cuts if c.f0 <= frame < c.f1]
-    if not active:
-        return []
-    top = max(active, key=lambda c: (c.f0, c.order))
-    return [top.under, top] if top.under and frame < top.under.f1 else [top]
+    """그 프레임에 실제로 보이는 컷을 아래부터 준다. 합성이 함께 보여 주는 컷도 모두 든다.
+
+    화면, 가림, 허가 범위, 얼굴 공개, timeline과 프레임 표가 모두 이 목록 하나를 쓴다.
+    """
+    active, base = [c for c in plan.cuts if c.f0 <= frame < c.f1], []
+    if active:
+        top = max(active, key=lambda c: (c.f0, c.order))
+        base = [top.under, top] if top.under and frame < top.under.f1 else [top]
+    return list(composer().layers(plan, frame, base)) if acting(plan, frame, frame + 1) else base
+
+
+def shown_throughout(plan, cut, begin, end):
+    """[begin, end) 내내 이 컷이 화면에 보이는지. 보이는 층은 컷과 합성의 경계에서만 바뀐다."""
+    edges = {f for c in plan.cuts for f in (c.f0, c.f1)} | scene_edges(plan)
+    moments = {begin, *(f for f in edges if begin < f < end)}
+    return all(any(layer is cut for layer in visible(plan, f)) for f in moments)
 
 
 def refuse_hidden_masks(plan):
-    edges = {f for c in plan.cuts for f in (c.f0, c.f1)}
     for cut in plan.cuts:
         for *_, begin, end in cut.masks:
-            moments = {begin, *(f for f in edges if begin < f < end)}
-            if not all(any(layer is cut for layer in visible(plan, f)) for f in moments):
+            if not shown_throughout(plan, cut, begin, end):
                 raise WorkshopError(f"{cut.id}: mask 구간의 일부나 전체에서 이 컷이 보이지 "
                                     "않습니다. 보이는 구간으로 나누어 적으세요.")
 
@@ -601,8 +790,9 @@ def timeline(plan):
     def milliseconds(*values):
         return [round(float(value * 1000), 3) for value in values]
 
-    items = [*plan.cuts, *plan.overlays, *plan.captions, *plan.titles]
-    edges = sorted({0, plan.frames, *(f for item in items for f in (item.f0, item.f1))})
+    items = [*plan.cuts, *plan.overlays, *plan.decorations, *plan.captions, *plan.titles]
+    edges = sorted({0, plan.frames, *(f for item in items for f in (item.f0, item.f1)),
+                    *scene_edges(plan)})
     video = []
     for a, b in itertools.pairwise(edges):
         layers, overlays = [], []
@@ -612,6 +802,10 @@ def timeline(plan):
             layers.append({"cut": cut.id} | reference(cut.entry, *times))
             if plan.guard and cut.entry["kind"] != "still":
                 layers[-1] |= {"speed": str(cut.speed), "cadence": cut.cadence}
+                if acting(plan, a, b):
+                    # pts는 끝을 뺀 계산 범위다. 합성에 든 층에는 실제로 보인 첫 프레임과 마지막 프레임도 적는다.
+                    clock = plan.guard.tracks(cut.entry).pts
+                    layers[-1]["shown_pts"] = [clock[cut.picks[n - cut.f0]] for n in (a, b - 1)]
         for item in (o for o in plan.overlays if o.f0 <= a < o.f1):
             info, zero = item.entry["video"], Fraction(0)
             if item.entry["kind"] != "still":
@@ -624,6 +818,17 @@ def timeline(plan):
                       "captions": [c.text for c in plan.captions if c.f0 <= a < c.f1]})
         if plan.guard:
             video[-1]["titles"] = [t.text for t in plan.titles if t.f0 <= a < t.f1]
+        if plan.creative:
+            video[-1]["graphics"] = [
+                {"cut": d.cut, "graphic": d.graphic, "job": d.job["id"], "x": d.x, "y": d.y, "w": d.w,
+                 "frames": [0, 1] if d.job["frames"] == 1 else [a - d.f0, b - d.f0]}
+                for d in plan.decorations if d.f0 <= a < d.f1]
+            # 찾아낸 사람의 윤곽과 대상의 위치는 private에만 두고 여기에 적지 않는다.
+            video[-1]["composites"] = [
+                {"id": e["id"], "kind": e["kind"], "frames": [a - e["f0"], b - e["f0"]]}
+                | ({"graphic": e["graphic"], "job": plan.jobs[e["graphic"]]["id"]}
+                   if e.get("graphic") else {})
+                for e in acting(plan, a, b)]
     audio = [{"id": c.id, "source": c.entry["id"], "version": c.entry["version"],
               "samples": [c.s0, c.s1], "ms": milliseconds(c.place, c.stop), "pts": c.pts,
               "time_base": c.entry["audio"]["time_base"], "gain_db": c.gain,

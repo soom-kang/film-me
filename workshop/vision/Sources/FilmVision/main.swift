@@ -16,6 +16,12 @@ do {
     case "compose" where arguments.count == 3:
         let done = try Composer(path: arguments[2]).run()
         report(["frames": done.frames, "reads": done.reads])
+    case "matte" where arguments.count == 3:
+        let frames = try Silhouette(path: arguments[2]).run()
+        report(["frames": frames, "reads": frames])
+    case "follow" where arguments.count == 3:
+        let frames = try Follower(path: arguments[2]).run()
+        report(["frames": frames, "reads": frames])
     default:
         throw Failure.usage
     }

@@ -17,21 +17,23 @@ from pathlib import PurePosixPath
 
 from . import orientation, sync
 from .core import (
-    ROOT, WorkshopError, confirm, digest, file_digest, folder, inside, lock, now, numbered,
-    open_regular, parse_json, private_dir, publish, read_bytes, regular, run_dir, safe_name, scratch, study,
-    write_json,
+    ROOT, WorkshopError, confirm, creative, digest, file_digest, folder, inside, lock, making, now,
+    numbered, open_regular, parse_json, private_dir, publish, read_bytes, regular, require_role,
+    run_dir, safe_name, scratch, stable_digest, study, write_json,
 )
 from .library import coverage, find, label, load_book, origin
 
 FILE = "guard.json"
 PLACES = "places.json"
 LETTERS = {"product": "P", "grant": "G", "packet": "K", "release": "R", "delivery": "V",
-           "placed": "L", "withdraw": "W", "exposure": "X"}
+           "placed": "L", "withdraw": "W", "exposure": "X", "graphic": "B", "vetted": "U"}
 DECISIONS = ("exempt", "clear", "hold", "box", "circle", "mute", "lift")
 KINDS = ("proxy", "view", "still", "transcript", "note", "places", "range", "pilot", "preview",
          "timeline", "neutral", "master")
 # 받은 사람이 원본의 화면과 소리를 보게 되는 종류. 편집 결과, 전사, 글로는 원본을 더 쓸 수 없다.
 VIEWS = ("proxy", "view", "still")
+# 원본 화면 위에 글자와 그림을 얹어 조립한 종류. v1.2에서는 화면 범위가 없으면 해제하지 않는다.
+COMPOSED = ("range", "pilot", "preview", "neutral", "master")
 WHO = ("role", "model", "session", "purpose")
 FRONT, FACE, HEAD, FOLLOWED, HELD, EDGE = range(6)
 SURE = (FRONT, FACE, HEAD, FOLLOWED)
@@ -141,7 +143,7 @@ class Guard:
     """
 
     def __init__(self, run, rows=None, analysis=None, lens=None):
-        self.run, self.live_ledger = run, rows is None
+        self.run, self.live_ledger, self.creative = run, rows is None, creative(run)
         self.lens = lens
         self.rows = read_rows(run) if rows is None else rows
         self.study = analysis or study(run)
@@ -161,7 +163,7 @@ class Guard:
         for row in self.rows:
             if row["id"] not in self.lifted:
                 self.kinds[row["type"]].append(row)
-        self.open, self.judged = defaultdict(list), {}
+        self.open, self.judged, self.asked = defaultdict(list), {}, {}
         for row in self.kinds["exempt"]:
             self.open[row["source"], row["track"]].append(row)
 
@@ -526,12 +528,60 @@ class Guard:
         return any(row["type"] == "product" and row["id"] in self.lifted
                    and row["sha256"] == content for row in self.rows)
 
+    def current(self, job):
+        """이 그래픽을 만든 packet과 해제, 재료가 지금도 유효한지. 아니면 (분류, 이유)다.
+
+        job 번호(j)로 거뒀든 장부의 기록 번호(B)로 거뒀든, 내용이 같은 그림은 모두 막는다.
+        """
+        if any(row["type"] == "graphic" and {row["id"], row["job"]["id"]} & self.lifted
+               and row["job"]["sha256"] == job["sha256"] for row in self.rows):
+            return "revoked", "거둔 그래픽이거나 그것과 내용이 같습니다."
+        key = stable_digest(job)
+        if key not in self.asked:
+            from . import gfx  # gfx가 이 모듈을 읽으므로 쓸 때 불러온다.
+            self.asked[key] = "changed", "그래픽의 근거가 서로를 가리킵니다."
+            try:
+                gfx.current(self.run, job, self)
+                self.asked[key] = None
+            except WorkshopError as error:
+                self.asked[key] = "revoked", str(error)
+            except (OSError, KeyError):
+                # 깨진 기록 하나 때문에 철회와 정리가 멈추지 않게 이 그래픽만 막는다.
+                self.asked[key] = "changed", "그래픽의 근거를 읽을 수 없습니다."
+        return self.asked[key]
+
+    def keep(self, job):
+        """쓴 그래픽의 근거와 재료를 한 번만 적고 번호를 준다. 이 기록도 전달 허락이 아니다."""
+        row = next((row for row in self.kinds["graphic"] if row["job"] == job), None)
+        return (row or self.add("graphic", job=job))["id"]
+
+    def makers(self, product):
+        """이 결과물의 편집을 만든 세션. 그대로 옮긴 사본이면 앞선 결과물에서 찾는다."""
+        if product["bond"]:
+            return {self.row(product["bond"], "packet")["session"]}
+        return {name for parent in product["parents"]
+                for name in self.makers(self.row(parent, "product"))}
+
+    def unseen(self, product, session):
+        """직접 그린 그림이 보이는 결과물은 사용자가 본 뒤에만 만든 세션 밖으로 나간다.
+
+        그림으로 그린 이름이나 문구는 알아낼 수 없기 때문이다. 확인은 번호와 해시가 같은 파일에만 통한다.
+        """
+        if not product.get("art") or self.makers(product) == {session}:
+            return None
+        if any((row["product"], row["sha256"]) == (product["id"], product["sha256"])
+               for row in self.kinds["vetted"]):
+            return None
+        return ("직접 그린 그림이 보이는 결과물입니다. 만든 세션이 아닌 곳에 주려면 사용자가 끝까지 본 뒤 "
+                "자신의 터미널에서 해제하며 확인해야 합니다.")
+
     def register(self, kind, path, scope, parents=(), places=(), releases=(), bond=None,
-                 facts=None, *, rendered_digest=None):
+                 facts=None, *, rendered_digest=None, jobs=(), art=()):
         """로컬 결과물 하나를 해시로 등록한다. 등록은 전달 허락이 아니다.
 
         releases와 bond는 이 결과물을 만드는 데 쓴 전달과 만든 packet이다. 앞선 결과물을 그대로 옮긴
-        것이면 그 facts를 물려받는다.
+        것이면 그 facts를 물려받는다. jobs는 편집에 쓴 그래픽의 기록 번호, art는 그 가운데 이 결과물의
+        화면에 보이는 것이다.
         """
         # Master는 잠금 밖에서 읽은 임시 파일을 같은 inode로 발행한다.
         content = rendered_digest if rendered_digest is not None else file_digest(path)
@@ -540,8 +590,11 @@ class Guard:
         fields = {"kind": kind, "file": path.relative_to(ROOT).as_posix(), "sha256": content,
                   "scope": scope, "facts": facts or self.facts(scope, places),
                   "parents": sorted(set(parents)), "releases": sorted(set(releases)), "bond": bond}
+        # 그래픽이 없는 결과물의 기록은 앞선 계약과 같은 모양으로 남긴다.
+        drawn = {"jobs": sorted(set(jobs)), "art": sorted(set(art))}
+        fields |= {key: value for key, value in drawn.items() if value}
         for row in self.kinds["product"]:
-            if all(row[key] == value for key, value in fields.items()):
+            if all(row.get(key) == fields.get(key) for key in (*fields, *drawn)):
                 return row
         return self.add("product", **fields, analysis=self.study.version)
 
@@ -555,7 +608,7 @@ class Guard:
         return self.judged[name]
 
     def judge(self, product):
-        """앞선 결과물, 만든 packet, 근거가 된 해제와 그 전달본, 지금의 보호까지 거슬러 올라간다."""
+        """앞선 결과물, 만든 packet, 근거가 된 해제와 전달본, 그래픽, 지금의 보호까지 거슬러 올라간다."""
         if product["id"] in self.lifted or self.refused(product["sha256"]):
             return "revoked", "철회한 파일이거나 그 파일과 내용이 같습니다."
         if product["bond"] in self.lifted:
@@ -571,6 +624,9 @@ class Guard:
                        else ("revoked", "전달본이 없습니다."))
             if why:
                 return why[0], f"근거가 된 해제를 더 쓸 수 없습니다. {why[1]}"
+        for name in product.get("jobs", ()):
+            if why := self.current(self.row(name, "graphic")["job"]):
+                return why[0], f"화면에 쓴 그래픽을 더 쓸 수 없습니다. {why[1]}"
         return self.conflict(product["scope"], product["facts"])
 
     def product_path(self, product):
@@ -583,6 +639,11 @@ class Guard:
         """이 해제에 묶은 허락들만으로 모자라면 이유를 준다. 이름만 같은 다른 허락은 세지 않는다."""
         if not product["scope"]:
             return "어느 원본에서 왔는지 알 수 없는 결과물은 해제할 수 없습니다."
+        if (self.creative and product["kind"] in COMPOSED
+                and not any(item["picture"] for item in product["scope"])):
+            # L컷의 소리만 남은 구간에도 글자와 그림은 보인다. 소리 허락으로 그 화면을 내보내지 않는다.
+            return ("쓰인 원본 화면이 없는 편집 결과라 해제를 보류합니다. 원본 화면이 보이는 구간으로 다시 "
+                    "만드세요.")
         if any(row["id"] in self.lifted for row in grants):
             return "근거가 된 허락이 철회되었습니다."
         grants = [row for row in grants if product["kind"] in row["kinds"]]
@@ -592,6 +653,8 @@ class Guard:
             grants = [row for row in grants if (row.get("product"), row.get("sha256")) == exact]
         if not grants:
             return "이 파일을 받을 허락이 없습니다."
+        if why := self.unseen(product, grants[0]["session"]):
+            return why
         for item in product["scope"]:
             name = item["source"].split("/")[0]
             # 화면과 소리가 비어 있어도 그 원본을 적은 허락이 있어야 한다.
@@ -620,9 +683,14 @@ class Guard:
         return ("revoked", reason) if reason else None
 
     def bond(self, packet):
-        """이 packet을 받기로 사용자가 확인한 대상. 정하지 않았거나 거뒀으면 멈춘다."""
+        """이 packet을 받기로 사용자가 확인한 대상. 정하지 않았거나 거뒀으면 멈춘다.
+
+        v1.2에서는 실작 허용 기록에서 빠진 역할, 모델, 세션도 쓸 수 없다. 철회, 정리, 상태 확인은 이 함수를
+        지나지 않으므로 그 뒤에도 할 수 있다.
+        """
         for row in self.kinds["packet"]:
             if row["packet"] == packet:
+                present(self.run, row)
                 return row
         raise WorkshopError("받는 사람을 정하지 않았거나 거둔 packet입니다. 사용자가 guard packet으로 "
                             "먼저 정해야 합니다.")
@@ -701,6 +769,11 @@ class Guard:
         return moved
 
 
+def present(run, row):
+    """v1.2에서 받는 사람의 격리가 실작 허용 기록에 지금도 그대로 있는지. 쓸 때마다 다시 읽는다."""
+    require_role(run, row["role"], row["model"], row["session"])
+
+
 def public_label(row):
     """지금 화면에 써도 되는 지명. 확인하지 않았거나 공개하지 않기로 했으면 None이다."""
     return row["label"].strip() if row and row["public"] and row["state"] == "confirmed" else None
@@ -726,6 +799,11 @@ def scope_item(entry, picture, sound, face_spans=()):
     spans = merge(face_spans)
     return {"source": label(entry), "sha256": entry["sha256"], "picture": merge(picture),
             "sound": merge(sound), "faces": bool(spans), "face_spans": spans}
+
+
+def job_record(job):
+    """그래픽 작업에서 이 기기의 경로만 뺀 기록. 장부와 동결본에 같은 모양으로 남긴다."""
+    return json.loads(json.dumps({key: value for key, value in job.items() if key != "path"}))
 
 
 def join_scope(items):
@@ -775,7 +853,8 @@ def exempt(run, source_id, version, names, begin, end, skin):
 
 
 def same_study(run, before):
-    """확인하는 사이에 추적이 바뀌었으면 보지 않은 내용을 허락하게 되므로 멈춘다."""
+    """확인하는 사이에 추적이나 실작 허용이 바뀌었으면 보지 않은 내용을 허락하게 되므로 멈춘다."""
+    making(run)
     guard = Guard(run)
     if guard.study.version != before.study.version:
         raise WorkshopError("확인하는 동안 분석이 바뀌었습니다. guard review부터 다시 하세요.")
@@ -906,12 +985,16 @@ def circle(run, source_id, version, keys, reason):
 
 
 def lift(run, name, reason):
-    """앞선 결정 하나를 거둔다. 가림이나 보류를 푸는 쪽이면 사용자 확인이 필요하다."""
+    """앞선 결정 하나를 거둔다. 가림이나 보류를 푸는 쪽이면 실작 허용과 사용자 확인이 필요하다."""
     row = Guard(run).row(name, *DECISIONS[:-1])
-    if row["type"] not in ("exempt", "clear"):
+    looser = row["type"] not in ("exempt", "clear")
+    if looser:
+        making(run)
         confirm(f"{row['source'].split('/')[0]} {row['in_ms']}~{row['out_ms']}ms의 "
                 f"{row['type']} 결정을 거둡니다. 이미 거둔 해제는 되살아나지 않습니다.", name)
     with lock(run_dir(run)):
+        if looser:
+            making(run)
         guard = Guard(run)
         added = guard.add("lift", ref=name, reason=reason)
         moved = guard.sweep()
@@ -927,6 +1010,7 @@ def grant(run, role, model, session, purpose, kinds, sources, begin, end, media,
           product=None):
     """받는 사람 한 명에게 무엇까지 보여 줄 수 있는지 사용자가 정한다."""
     named(role, model, session, purpose)
+    require_role(run, role, model, session)
     guard, bound, exact = Guard(run), {}, ""
     if ("master" in kinds) != bool(product) or (product and set(kinds) != {"master"}):
         raise WorkshopError("master는 다른 종류와 섞지 않고 --product로 파일 하나를 정해 허락합니다.")
@@ -957,6 +1041,7 @@ def grant(run, role, model, session, purpose, kinds, sources, begin, end, media,
             f"줄 수 있습니다. {exact}{'소리를 포함합니다. ' if 'sound' in media else ''}"
             f"{'예외로 정한 주인공 얼굴이 보입니다.' if faces else '모든 얼굴을 가립니다.'}", role)
     with lock(run_dir(run)):
+        require_role(run, role, model, session)
         row = Guard(run).add("grant", role=role, model=model, session=session, purpose=purpose,
                              kinds=sorted(set(kinds)), scope=scope, faces=bool(faces), **bound)
     return {"grant": row["id"]}
@@ -988,14 +1073,31 @@ def assign(run, packet, role, model, session, purpose, boundary, outputs):
     """첫 전달 전에 packet 하나를 받는 사람 한 명에게 묶는다. 바꾸지 못하고 거두기만 한다.
 
     이 기록이 격리를 만들지는 않는다. 실행 환경이 이미 강제한 경계를 사용자가 확인해 적는 것이다.
+    v1.2는 packet 하나에 출력 폴더를 하나까지만 맡기고, 본편은 run.json에 정한 감독에게만 맡긴다.
     """
     named(role, model, session, purpose, boundary)
     packet, outputs = safe_name(packet, "packet 이름"), sorted({duty(text) for text in outputs or ()})
+
+    def narrow():
+        if not outputs or not creative(run):
+            return
+        if len(outputs) > 1 or outputs == ["revisions"]:
+            raise WorkshopError("--output에는 지금 맡길 출력 폴더 하나만 적습니다. Pilot과 본편을 함께 맡기거나 "
+                                "revisions 전체를 맡기지 말고 pilot/A나 revisions/r01처럼 하나를 정하세요.")
+        if outputs[0].startswith("revisions/"):
+            record = parse_json(read_bytes(run_dir(run) / "run.json", "run.json"), "run.json")
+            if role != "director" or record.get("director") != session:
+                raise WorkshopError("본편 폴더는 run.json의 director에 적힌 세션에 director 역할로만 맡깁니다.")
+
+    require_role(run, role, model, session)
+    narrow()
     confirm(f"{packet} packet을 {role} ({model}, 세션 {session})에게만 줍니다. 목적은 {purpose}입니다. "
             f"맡은 출력 폴더는 {', '.join(outputs) or '없음'}입니다.\n"
             f"이 세션이 packet과 맡은 폴더 밖을 열지 못하도록 실행 환경에서 이미 막았습니다. "
             f"막은 방법은 다음과 같습니다. {boundary}", packet)
     with lock(run_dir(run)):
+        require_role(run, role, model, session)
+        narrow()
         guard, who = Guard(run), {"role": role, "model": model, "session": session}
         if any(row["packet"].casefold() == packet.casefold() for row in guard.rows
                if row["type"] in ("packet", "delivery")):
@@ -1005,14 +1107,31 @@ def assign(run, packet, role, model, session, purpose, boundary, outputs):
                          for own in outputs for other in row["outputs"])
             if shared and any(row[key] != value for key, value in who.items()):
                 raise WorkshopError("다른 받는 사람이 맡고 있는 출력 폴더입니다. 먼저 그 packet을 거두세요.")
+            if shared and guard.creative:
+                raise WorkshopError("이 세션의 다른 packet이 이미 맡고 있는 출력 폴더입니다. 그 packet을 이어 "
+                                    "쓰거나 새 폴더를 맡기세요.")
         folder(f"work/film-flow/{guard.run}/packets/{packet}")
         row = guard.add("packet", packet=packet, **who, purpose=purpose, boundary=boundary,
                         outputs=outputs)
     return {"packet": row["id"], "name": packet, "outputs": outputs}
 
 
+def vouch(run, product_name, grant_name):
+    """직접 그린 그림을 만든 세션 밖으로 해제할 때만 사용자에게 묻는다. 확인한 파일의 해시를 돌려준다."""
+    guard = Guard(run)
+    product, given = guard.row(product_name, "product"), guard.row(grant_name, "grant")
+    present(run, given)
+    if not guard.unseen(product, given["session"]):
+        return None
+    confirm(f"{product['id']}를 play로 처음부터 끝까지 보았습니다. 그린 그림 안에 개인정보, 허락받지 않은 "
+            "인용이나 닮은꼴, 확인하지 않은 대사와 지명이 없습니다. 이 확인은 이 파일 하나에만 쓰며 전달 "
+            "허락을 대신하지 않습니다.", product["sha256"][:12])
+    return product["sha256"]
+
+
 def release(run, product_name, grant_names):
     """허락한 범위 안에서 파일 하나, 받는 사람 하나에 묶인 해제를 만든다."""
+    watched = vouch(run, product_name, grant_names[0])
     with lock(run_dir(run)):
         guard = Guard(run)
         product = guard.row(product_name, "product")
@@ -1021,9 +1140,12 @@ def release(run, product_name, grant_names):
             raise WorkshopError("받는 사람이나 목적이 다른 허락은 함께 쓸 수 없습니다.")
         if any(product["kind"] not in row["kinds"] for row in given):
             raise WorkshopError("이 종류의 파일을 허락하지 않은 grant가 섞여 있습니다.")
+        present(run, given[0])
         guard.product_path(product)
         if why := guard.authority(product):
             raise WorkshopError(why[1])
+        if watched and watched == product["sha256"]:
+            guard.add("vetted", product=product["id"], sha256=watched)
         if reason := guard.covered(product, given):
             raise WorkshopError(f"{reason} 허락이 여럿이면 --grant를 모두 적으세요.")
         row = guard.add("release", product=product["id"], sha256=product["sha256"],
@@ -1060,6 +1182,8 @@ def deliver(run, release_name, packet):
             if file_digest(copy) != row["sha256"]:
                 raise WorkshopError("복사한 파일의 해시가 해제한 값과 다릅니다.")
             copy.chmod(0o444)
+            # 큰 파일을 옮기는 동안 격리가 바뀌었을 수 있으므로 보이기 직전에 다시 읽는다.
+            present(run, bond)
             added = guard.add("delivery", release=row["id"], packet=packet, bond=bond["id"],
                               file=place, sha256=row["sha256"])
             try:
@@ -1072,12 +1196,12 @@ def deliver(run, release_name, packet):
 
 
 def revoke(run, name, reason):
-    """해제, 결과물, 허락, packet 가운데 하나를 철회한다. 철회는 승인과 캐시보다 앞선다."""
+    """해제, 결과물, 허락, packet, 그래픽, 그림 확인 가운데 하나를 철회한다. 승인과 캐시보다 앞선다."""
     if not reason.strip():
         raise WorkshopError("철회 이유를 적어야 합니다.")
     with lock(run_dir(run), wait=True):
         guard = Guard(run)
-        guard.row(name, "release", "product", "grant", "packet")
+        guard.row(name, "release", "product", "grant", "packet", "graphic", "vetted")
         before = set(guard.closed)
         added = guard.add("revoke", ref=name, reason=reason)
         moved = guard.sweep()
