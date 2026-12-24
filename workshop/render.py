@@ -1,4 +1,8 @@
-"""계획을 짧은 화면 조각과 하나의 소리 타임라인으로 렌더링한다."""
+"""계획을 짧은 화면 조각과 하나의 소리 타임라인으로 렌더링한다.
+
+여기의 명령은 v1.0 Run을 기존과 똑같이 처리한다. 조각을 잇고 소리를 섞는 부분과 자막은 v1.1도 함께
+쓴다. v1.1의 가림과 동결은 protected.py에 있다.
+"""
 
 import itertools
 import math
@@ -7,19 +11,18 @@ import secrets
 from fractions import Fraction
 
 from .core import (
-    CLEAN, ENGINE, RATE, WorkshopError, cache_dir, cache_key, ffmpeg, file_digest, folder,
-    inside, lock, numbered, parse_json, publish, read_bytes, ready, regular, run_dir, safe_name,
-    scratch, write_json,
+    CLEAN, ENGINES, RATE, WorkshopError, cache_dir, cache_key, ffmpeg, file_digest, folder,
+    inside, legacy_only, lock, numbered, parse_json, publish, read_bytes, ready, regular, run_dir,
+    safe_name, scratch, write_json,
 )
 from .edit import load_plan, timeline, visible
-from .library import audio_chain, identity, source_input, source_path, tone
+from .library import (
+    BLOCK, FRAME_BYTES, TAGS, TO_709, clip_audio, identity, source_input, source_path, tone,
+)
 
-BLOCK = RATE * 60
-FRAME_BYTES = 8
+ENGINE = ENGINES["1.0"]
 QUALITY = {"preview": ["-preset", "veryfast", "-crf", "21"],
            "master": ["-preset", "slow", "-crf", "16"]}
-TAGS = "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv"
-TO_709 = "scale=out_color_matrix=bt709:out_range=tv"
 FROZEN = ("edit.snapshot.json", "timeline.json", "preview.mp4", "binding.json")
 
 
@@ -61,14 +64,47 @@ def look(cut, width, height):
     mode = "increase" if cut.fit == "cover" else "decrease"
     parts.append(f"scale={width}:{height}:force_original_aspect_ratio={mode}:"
                  "force_divisible_by=2:out_color_matrix=bt709:out_range=tv,setsar=1")
-    values = dict(cut.grade)
+    return ",".join([*parts, *tint(cut.grade), "format=yuv420p"])
+
+
+def tint(values):
+    """전역 색. 값이 없으면 아무것도 하지 않는다."""
+    values, parts = dict(values), []
     if warmth := values.pop("temperature", 0):
         amount = round(warmth * 0.12, 4)
         parts.append(f"format=gbrp,colorbalance=rs={amount}:bs={-amount}:rm={amount}:"
                      f"bm={-amount},{TO_709},format=yuv444p")
     if values:
         parts.append("eq=" + ":".join(f"{k}={v}" for k, v in sorted(values.items())))
-    return ",".join([*parts, "format=yuv420p"])
+    return parts
+
+
+def fading(cut, offset, count, fps):
+    fades, length = "", cut.f1 - cut.f0
+    if cut.fade_in > offset:
+        fades += f",fade=t=in:st=0:d={float(cut.fade_in / fps):.6f}"
+    if cut.fade_out and length - cut.fade_out < offset + count:
+        start = max(0, length - cut.fade_out)
+        fades += (f",fade=t=out:st={float(start / fps):.6f}:"
+                  f"d={float((length - start) / fps):.6f}")
+    return f",setpts=PTS+{offset}{fades},setpts=PTS-{offset}" if fades else ""
+
+
+def covers(layers, low, high, width, height, fps):
+    """자막과 오버레이보다 위에 놓이는 검은 면."""
+    for x, y, w, h, begin, end in (m for cut in layers for m in cut.masks):
+        if begin < high and end > low:
+            left, top = 2 * math.floor(x * width / 2), 2 * math.floor(y * height / 2)
+            right, bottom = 2 * math.ceil((x + w) * width / 2), 2 * math.ceil((y + h) * height / 2)
+            yield (f"drawbox=x={left}:y={top}:w={right - left}:h={bottom - top}:"
+                   f"color=black:t=fill{during(begin - low, end - low, high - low, fps)}")
+
+
+def encoding(quality, fps, count):
+    return ["-frames:v", str(count), "-r", str(fps), "-c:v", "libx264", "-profile:v", "high",
+            *QUALITY[quality], "-bf", "0", "-g", str(round(fps * 2)),
+            "-x264-params", "stitchable=1", "-video_track_timescale", timescale(fps),
+            *CLEAN, "-an"]
 
 
 def during(begin, end, count, fps):
@@ -84,19 +120,22 @@ def subtitles(plan, low, high, width, height):
         value = max(0, round((frame - Fraction(1, 2)) / plan.fps * 100))
         return f"0:{value // 6000:02d}:{value // 100 % 60:02d}.{value % 100:02d}"
 
-    events = []
-    for item in plan.captions:
+    events, place_style = [], []
+    for item in [*plan.captions, *plan.titles]:
         if item.f0 < high and item.f1 > low:
             text = item.text.replace("\\", "\\\u2060").replace("{", "\\{").replace("}", "\\}")
             text = "\\N".join(text.splitlines())
             end = min(item.f1, high + int(plan.fps)) - low
+            style = "Place" if item in plan.titles else "Top" if item.top else "Bottom"
             events.append(f"Dialogue: 0,{stamp(max(0, item.f0 - low))},{stamp(end)},"
-                          f"{'Top' if item.top else 'Bottom'},,0,0,0,,{text}")
+                          f"{style},,0,0,0,,{text}")
     if not events:
         return ""
     scale = 1080 / min(width, height)
     look_line = ("Apple SD Gothic Neo,54,&H00FFFFFF,&H00FFFFFF,&H00202020,&H80000000,-1,0,0,0,"
                  "100,100,0,0,1,3,0")
+    if plan.titles:
+        place_style = [f"Style: Place,{look_line.replace(',54,', ',48,', 1)},7,72,80,60,1"]
     return "\n".join([
         "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {round(width * scale)}",
         f"PlayResY: {round(height * scale)}", "WrapStyle: 0", "ScaledBorderAndShadow: yes", "",
@@ -104,8 +143,8 @@ def subtitles(plan, low, high, width, height):
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, "
         "BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, "
         "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-        f"Style: Bottom,{look_line},2,80,80,64,1", f"Style: Top,{look_line},8,80,80,64,1", "",
-        "[Events]",
+        f"Style: Bottom,{look_line},2,80,80,64,1", f"Style: Top,{look_line},8,80,80,64,1",
+        *place_style, "", "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
         *events, ""])
 
@@ -133,17 +172,8 @@ def segment(plan, low, high, width, height, quality):
         canvas(f"b{number}")
         graph.append(f"{picture(index, cut.entry, cut.begin, cut.end, cut.f0, low, fps)},"
                      f"{look(cut, width, height)}[l{number}]")
-        fades, length = "", cut.f1 - cut.f0
-        if cut.fade_in > offset:
-            fades += f",fade=t=in:st=0:d={float(cut.fade_in / fps):.6f}"
-        if cut.fade_out and length - cut.fade_out < offset + count:
-            start = max(0, length - cut.fade_out)
-            fades += (f",fade=t=out:st={float(start / fps):.6f}:"
-                      f"d={float((length - start) / fps):.6f}")
-        if fades:
-            fades = f",setpts=PTS+{offset}{fades},setpts=PTS-{offset}"
         graph.append(f"[b{number}][l{number}]overlay=x=(W-w)/2:y=(H-h)/2:eof_action=repeat,"
-                     f"settb={1 / fps}{fades}[v{number}]")
+                     f"settb={1 / fps}{fading(cut, offset, count, fps)}[v{number}]")
     if not layers:
         canvas("v0")
     current = "v0"
@@ -167,19 +197,11 @@ def segment(plan, low, high, width, height, quality):
                      f"{during(item.f0 - low, item.f1 - low, count, fps)}[o{number}]")
         current = f"o{number}"
     script = subtitles(plan, low, high, width, height)
-    finish = ["ass=filename=captions.ass"] if script else []
-    for x, y, w, h, begin, end in (m for cut in layers for m in cut.masks):
-        if begin < high and end > low:
-            left, top_edge = 2 * math.floor(x * width / 2), 2 * math.floor(y * height / 2)
-            right, bottom = 2 * math.ceil((x + w) * width / 2), 2 * math.ceil((y + h) * height / 2)
-            finish.append(f"drawbox=x={left}:y={top_edge}:w={right - left}:h={bottom - top_edge}:"
-                          f"color=black:t=fill{during(begin - low, end - low, count, fps)}")
-    finish += ["format=yuv420p", TAGS, f"settb={1 / fps}"]
+    finish = [*(["ass=filename=captions.ass"] if script else []),
+              *covers(layers, low, high, width, height, fps),
+              "format=yuv420p", TAGS, f"settb={1 / fps}"]
     graph.append(f"[{current}]{','.join(finish)}[out]")
-    encode = ["-frames:v", str(count), "-r", str(fps), "-c:v", "libx264", "-profile:v", "high",
-              *QUALITY[quality], "-bf", "0", "-g", str(round(fps * 2)),
-              "-x264-params", "stitchable=1", "-video_track_timescale", timescale(fps),
-              *CLEAN, "-an"]
+    encode = encoding(quality, fps, count)
     key = cache_key(plan.run, "segment", used, graph, script, encode)
     target = cache_dir(plan.run, "segments") / f"{key}.mp4"
     if not ready(target):
@@ -197,47 +219,10 @@ def timescale(fps):
     return str(fps.numerator * (1 if fps.numerator >= 1000 else 1000))
 
 
-def clip_audio(plan, clip):
-    """소리 클립 하나를 정확한 샘플 수의 PCM으로 만든다."""
-    count, entry = clip.s1 - clip.s0, clip.entry
-    chain = [audio_chain(clip.begin, clip.end)]
-    if clip.mild:
-        chain.append("highpass=f=70:poles=2,equalizer=f=150:t=q:w=1:g=-2")
-    if clip.gain:
-        chain.append(f"volume={clip.gain}dB")
-    if clip.fade_in:
-        chain.append(f"afade=t=in:ss=0:ns={min(clip.fade_in, count)}")
-    if clip.fade_out:
-        size = min(clip.fade_out, count)
-        chain.append(f"afade=t=out:ss={count - size}:ns={size}")
-    chain.append(f"apad=whole_len={count},atrim=end_sample={count}")
-    guard, mutes = RATE // 100, []
-    for begin, end in clip.mutes:
-        a = max(0, math.floor(begin * RATE) - clip.s0 - guard)
-        b = min(count, math.ceil(end * RATE) - clip.s0 + guard)
-        mutes.append([a, b])
-    graph = f"[0:{entry['audio']['stream']}]{','.join(chain)}[a]"
-    source = source_input(plan.paths[entry["id"]], entry, clip.begin)
-    key = cache_key(plan.run, "audio", identity(entry), source[:-1], graph, mutes)
-    target = cache_dir(plan.run, "audio") / f"{key}.f32"
-    if not ready(target):
-        with scratch(plan.run) as room:
-            result = room / "out.f32"
-            ffmpeg("-copyts", *source, "-filter_complex", graph, "-map", "[a]",
-                   "-f", "f32le", result)
-            source_path(plan.run, entry)
-            with open(result, "r+b") as handle:
-                for a, b in mutes:
-                    handle.seek(a * FRAME_BYTES)
-                    for start in range(a, b, BLOCK):
-                        handle.write(bytes(min(BLOCK, b - start) * FRAME_BYTES))
-            os.replace(result, target)
-    return target
-
-
 def mix_audio(plan, low, total, target):
     """1분 블록으로 섞어 이어 붙인다. 블록 경계는 샘플 단위로 맞는다."""
-    clips = [(c, clip_audio(plan, c)) for c in plan.clips if c.s0 < low + total and c.s1 > low]
+    clips = [(c, clip_audio(plan.run, plan.paths[c.entry["id"]], c)) for c in plan.clips
+             if c.s0 < low + total and c.s1 > low]
     with open(target, "ab") as sink:
         for start in range(0, total, BLOCK):
             size, base = min(BLOCK, total - start), low + start
@@ -269,11 +254,11 @@ def frame_size(plan, quality):
     return width, height
 
 
-def assemble(plan, low, high, quality, target):
-    width, height = frame_size(plan, quality)
+def assemble(plan, low, high, quality, target, make=segment, size=None):
+    width, height = size or frame_size(plan, quality)
     pieces = []
     for a, b in spans(plan, low, high):
-        pieces.append(segment(plan, a, b, width, height, quality))
+        pieces.append(make(plan, a, b, width, height, quality))
         print(f"화면 {b - low}/{high - low} 프레임", flush=True)
     first, last = round(low / plan.fps * RATE), round(high / plan.fps * RATE)
     total, step = last - first, 1 / plan.fps
@@ -290,7 +275,7 @@ def assemble(plan, low, high, quality, target):
                    "-af", f"alimiter=level=0:limit=0.891:latency=1,apad=whole_len={total},"
                           f"atrim=end_sample={total}",
                    "-c:a", "aac", "-b:a", "320k" if quality == "master" else "192k",
-                   *CLEAN, target)
+                   *CLEAN, target, lasting=None if make is segment else Fraction(total, RATE))
     finally:
         order.unlink(missing_ok=True)
 
@@ -306,6 +291,7 @@ def edit_folder(run, kind, name):
 
 def preview(run, kind, name):
     """편집 전체를 렌더링하고, 그때의 편집, 엔진, 원본 내용, 결과를 함께 고정한다."""
+    legacy_only(run)
     directory = edit_folder(run, kind, name)
     with lock(run_dir(run)):
         if any((directory / n).exists() or (directory / n).is_symlink() for n in FROZEN):
@@ -331,6 +317,7 @@ def preview(run, kind, name):
 
 
 def render_range(run, kind, name, start_ms, end_ms):
+    legacy_only(run)
     directory = edit_folder(run, kind, name)
     with lock(run_dir(run)):
         plan = load_plan(run, read_bytes(directory / "edit.json", "edit.json"), strict=True)
@@ -389,6 +376,7 @@ def approved(run, directory, attempt, place):
 
 def master(run, rev, attempt):
     """Coordinator가 적은 승인과 실행 기록에 묶인 편집본만 원본에서 출력한다."""
+    legacy_only(run)
     run, attempt = safe_name(run, "RUN_ID"), numbered(attempt, "a")
     directory = edit_folder(run, "revisions", rev)
     place = f"output/film-flow/{run}/{directory.name}/{attempt}"
@@ -413,6 +401,7 @@ def master(run, rev, attempt):
 
 def neutral(run, packet, names):
     """두 후보의 이름과 메타데이터를 지운 같은 규격의 사본을 무작위 순서로 만든다."""
+    legacy_only(run)
     run, packet = safe_name(run, "RUN_ID"), safe_name(packet, "packet 이름")
     if len(names) != 2:
         raise WorkshopError("후보는 정확히 둘이어야 합니다.")

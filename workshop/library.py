@@ -8,13 +8,15 @@ import json
 import math
 import os
 import re
+import struct
 from datetime import datetime
 from fractions import Fraction
 from pathlib import Path, PurePosixPath
 
 from .core import (
     CLEAN, RATE, ROOT, WorkshopError, cache_dir, cache_key, execute, ffmpeg, file_digest, inside,
-    lock, nearest, parse_json, read_bytes, ready, run_dir, safe_name, scratch, tool, write_json,
+    legacy_only, lock, modern, nearest, parse_json, private_dir, read_bytes, ready, run_dir,
+    safe_name, scratch, tool, write_json,
 )
 
 DEMUXERS = {
@@ -35,6 +37,18 @@ PROXY = {
     "audio": ["-c:a", "aac", "-b:a", "160k"],
 }
 ALPHA = re.compile(r"yuva|gbrap|rgba|bgra|argb|abgr|ya8|ya16|pal8")
+TAGS = "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv"
+TO_709 = "scale=out_color_matrix=bt709:out_range=tv"
+BLOCK = RATE * 60
+FRAME_BYTES = 8
+MARKS = ("size", "mtime_ns", "ctime_ns")
+LOCAL = ("path", *MARKS)
+LOCKED = ("id", "version", "sha256", "kind", "demuxer", "video", "audio")
+
+
+def label(entry):
+    """원본 하나를 가리키는 안전한 이름. 파일 이름과 관계가 없다."""
+    return f"{entry['id']}/{entry['version']}"
 
 
 def identity(entry):
@@ -50,8 +64,11 @@ def overlay_ready(run, entry):
             and path.suffix.lower() in (".png", ".mov") and video and video["alpha"])
 
 
-def trusted(entry):
-    """sources.json의 값은 경로와 명령 인자가 되므로 형식을 모두 확인한 뒤에만 쓴다."""
+def trusted(entry, stored=False):
+    """sources.json의 값은 경로와 명령 인자가 되므로 형식을 모두 확인한 뒤에만 쓴다.
+
+    stored는 v1.1의 항목이다. 크기는 회전 전 저장 픽셀이고 방향이 분명하지 않아도 등록한다.
+    """
     try:
         still, video, audio = entry["kind"] == "still", entry["video"], entry["audio"]
         demuxer = DEMUXERS[PurePosixPath(entry["path"]).suffix.lower()]
@@ -67,6 +84,10 @@ def trusted(entry):
             and (not video or (isinstance(video["transfer"], str)
                                and type(video["alpha"]) is bool
                                and video["rotation"] in (0, 90, 180, 270)))
+            and (not video or not stored
+                 or (type(video["settled"]) is bool and isinstance(video["matrix"], str)
+                     and all(type(video[key]) is int and 2 <= video[key] <= 16384
+                             for key in ("width", "height"))))
         )
         for info in (video, audio):
             if info is None:
@@ -84,17 +105,87 @@ def trusted(entry):
 
 
 def load_book(run):
-    path = run_dir(run) / "sources.json"
-    if not path.exists() and not path.is_symlink():
-        return {"sources": [], "failures": []}
-    book = parse_json(read_bytes(path, "sources.json"), "sources.json")
+    path, stored = run_dir(run) / "sources.json", modern(run)
+    book = {}
+    if path.exists() or path.is_symlink():
+        book = parse_json(read_bytes(path, "sources.json"), "sources.json")
     for key in ("sources", "failures"):
         rows = book.setdefault(key, [])
         if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
             raise WorkshopError(f"sources.json의 {key}는 객체 목록이어야 합니다.")
+    if stored:
+        attach_records(run, book)
     for entry in book["sources"]:
-        trusted(entry)
+        trusted(entry, stored)
     return book
+
+
+def read_records(run):
+    """등록할 때 private에 적은 원본 기록. 아직 없으면 None이다."""
+    path = private_dir(run) / "paths.json"
+    if not path.exists() and not path.is_symlink():
+        return None
+    table = parse_json(read_bytes(path, "로컬 원본 기록"), "로컬 원본 기록")
+    for key in ("sources", "failures"):
+        rows = table.get(key)
+        if not isinstance(rows, dict) or not all(isinstance(row, dict) for row in rows.values()):
+            raise WorkshopError("로컬 원본 기록의 형식이 잘못되었습니다. 등록을 멈춥니다.")
+    return table
+
+
+def attach_records(run, book):
+    """v1.1의 원본 사실은 private의 기록이 기준이고 sources.json은 번호를 보여 주는 목록이다.
+
+    목록이 사라졌거나 일부만 남았으면 기록에서 되살린다. 기록과 다르거나 기록에 없는 항목은 믿지
+    않고 멈춘다. 그래서 번호를 S001부터 다시 매기거나 다른 원본에 옛 번호를 붙이는 일이 없다.
+    """
+    table = read_records(run)
+    if table is None:
+        if book["sources"] or book["failures"]:
+            raise WorkshopError("로컬 원본 기록이 없습니다. 번호를 새로 매기지 않고 멈춥니다. "
+                                "private/paths.json을 되살리세요.")
+        return
+    shown = {}
+    for entry in book["sources"]:
+        name = f"{entry.get('id')}/{entry.get('version')}"
+        row = table["sources"].get(name)
+        if (row is None or name in shown or any(key in entry for key in LOCAL)
+                or any(entry.get(key) != row.get(key) for key in LOCKED)):
+            raise WorkshopError("sources.json이 등록할 때의 로컬 원본 기록과 다릅니다. "
+                                "sources.json을 고치지 말고 owner가 확인하세요.")
+        shown[name] = entry
+    if any(row.get("id") not in table["failures"] for row in book["failures"]):
+        raise WorkshopError("sources.json에 로컬 기록에 없는 등록 실패가 있습니다.")
+    for name, row in table["sources"].items():
+        if name != f"{row.get('id')}/{row.get('version')}":
+            raise WorkshopError("로컬 원본 기록의 번호와 내용이 맞지 않습니다.")
+    book["sources"] = [row | {"proxy": shown.get(name, {}).get("proxy")}
+                       for name, row in table["sources"].items()]
+    book["failures"] = [dict(row) for row in table["failures"].values()]
+
+
+def save_book(run, book):
+    directory = run_dir(run)
+    if not modern(run):
+        write_json(directory / "sources.json", book)
+        return
+    path = private_dir(run) / "paths.json"
+    table = read_records(run) or {"sources": {}, "failures": {}}
+    for entry in book["sources"]:
+        row, past = {key: entry[key] for key in (*LOCKED, *LOCAL)}, table["sources"].get(label(entry))
+        if past is not None and past != row:
+            raise WorkshopError(f"{entry['id']}: 이미 등록한 버전의 기록은 바꾸지 않습니다.")
+        table["sources"][label(entry)] = row
+    for row in book["failures"]:
+        table["failures"].setdefault(row["id"], row)
+
+    def public(row):
+        return {key: value for key, value in row.items() if key not in LOCAL}
+
+    # 로컬 기록을 먼저 쓴다. 여기서 끊기면 다음에 읽을 때 기록에서 목록을 되살린다.
+    write_json(path, table, mode=0o600)
+    write_json(directory / "sources.json", {"sources": [public(e) for e in book["sources"]],
+                                            "failures": [public(r) for r in book["failures"]]})
 
 
 def find(book, source_id, version=None):
@@ -115,12 +206,12 @@ def marks(stat):
 def source_path(run, entry, strict=False):
     """등록한 버전과 같은 파일일 때만 경로를 준다. strict는 항상 내용을 다시 읽는다."""
     path = locate(run, entry["path"])
-    label = f"{entry['id']} / {entry['version']}"
+    name = f"{entry['id']} / {entry['version']}"
     if not path.is_file():
-        raise WorkshopError(f"원본이 없습니다: {label}")
+        raise WorkshopError(f"원본이 없습니다: {name}")
     same = all(entry[key] == value for key, value in marks(path.stat()).items())
     if (strict or not same) and file_digest(path) != entry["sha256"]:
-        raise WorkshopError(f"원본 내용이 등록한 버전과 다릅니다: {label}")
+        raise WorkshopError(f"원본 내용이 등록한 버전과 다릅니다: {name}")
     return path
 
 
@@ -161,7 +252,73 @@ def rotation(stream):
     return turn
 
 
-def describe(path):
+def turn_hint(stream, orientation):
+    """파일에 적힌 회전과 그 정보가 분명한지. v1.1은 충돌하거나 비스듬해도 미확정으로 등록한다."""
+    rows = [row["rotation"] for row in stream.get("side_data_list", []) if "rotation" in row]
+    tag = stream.get("tags", {}).get("rotate")
+    try:
+        exact = round(-float(rows[0])) % 360 if rows else None
+        named = round(float(tag)) % 360 if tag is not None else None
+    except ValueError:
+        return 0, False
+    known = {value for value in (exact, named, orientation) if value is not None}
+    turn = next((v for v in (exact, named, orientation) if v is not None), 0)
+    return 90 * nearest(Fraction(turn, 90)) % 360, len(known) < 2 and turn % 90 == 0
+
+
+def exif(path):
+    """JPEG의 방향, 촬영 시각, GPS만 읽는다. 읽을 수 없으면 빈 값이다."""
+    found = {}
+    if path.suffix.lower() not in (".jpg", ".jpeg"):
+        return found
+    with open(path, "rb") as handle:
+        data = handle.read(1 << 18)
+    at = data.find(b"Exif\0\0", 0, 1 << 17)
+    if at < 0:
+        return found
+    body = data[at + 6:]
+    order = {b"II": "<", b"MM": ">"}.get(body[:2])
+    sizes = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8}
+
+    def table(start):
+        rows = {}
+        for index in range(struct.unpack_from(order + "H", body, start)[0]):
+            tag, kind, count = struct.unpack_from(order + "HHI", body, start + 2 + index * 12)
+            size, place = sizes.get(kind, 0) * count, start + 10 + index * 12
+            if not size or size > 4096:
+                continue
+            if size > 4:
+                place = struct.unpack_from(order + "I", body, place)[0]
+            raw = body[place: place + size]
+            if len(raw) < size:
+                continue
+            if kind == 2:
+                rows[tag] = raw.split(b"\0")[0].decode("ascii", "replace")
+            elif kind in (3, 4):
+                rows[tag] = struct.unpack(f"{order}{count}{'H' if kind == 3 else 'I'}", raw)
+            elif kind == 5:
+                pairs = struct.unpack(f"{order}{count * 2}I", raw)
+                rows[tag] = [a / b if b else 0.0 for a, b in zip(pairs[::2], pairs[1::2])]
+        return rows
+
+    try:
+        main = table(struct.unpack_from(order + "I", body, 4)[0])
+        found["turn"] = {1: 0, 3: 180, 6: 90, 8: 270}.get(main.get(0x0112, (None,))[0])
+        detail = table(main[0x8769][0]) if 0x8769 in main else {}
+        if 0x9003 in detail:
+            found["taken_at"] = detail[0x9003] + detail.get(0x9011, "")
+        place = table(main[0x8825][0]) if 0x8825 in main else {}
+        if {1, 2, 3, 4} <= place.keys():
+            degrees = [sum(v / 60 ** n for n, v in enumerate(place[key])) for key in (2, 4)]
+            found["point"] = [degrees[0] * (-1 if place[1][:1] == "S" else 1),
+                              degrees[1] * (-1 if place[3][:1] == "W" else 1)]
+    except (struct.error, TypeError, IndexError, KeyError):
+        # 깨진 표에서 일부만 읽은 값은 근거로 쓰지 않는다.
+        return {}
+    return found
+
+
+def describe(path, stored=False):
     demuxer = DEMUXERS.get(path.suffix.lower())
     if not demuxer:
         raise WorkshopError("지원하지 않는 파일 형식입니다.")
@@ -174,11 +331,17 @@ def describe(path):
         if kind == "video" and not video and not cover:
             if stream.get("sample_aspect_ratio", "1:1") not in ("1:1", "0:1"):
                 raise WorkshopError("정사각 픽셀이 아닌 영상은 지원하지 않습니다.")
-            turn, size = rotation(stream), [stream["width"], stream["height"]]
-            width, height = reversed(size) if turn in (90, 270) else size
+            size = [stream["width"], stream["height"]]
+            if stored:
+                (turn, settled), (width, height) = turn_hint(stream, exif(path).get("turn")), size
+            else:
+                turn = rotation(stream)
+                width, height = reversed(size) if turn in (90, 270) else size
             video = {"stream": stream["index"], "width": width, "height": height,
                      "rotation": turn, "transfer": stream.get("color_transfer", ""),
                      "alpha": bool(ALPHA.match(stream.get("pix_fmt", "")))}
+            if stored:
+                video |= {"settled": settled, "matrix": stream.get("color_space", "")}
             if not still:
                 video |= clock(path, demuxer, stream)
         elif kind == "audio" and not audio:
@@ -225,22 +388,25 @@ def expand(run, values, single):
 
 
 def register(run, book, value, version, source_id):
-    path = locate(run, value)
-    label = path.relative_to(ROOT).as_posix()
+    path, stored = locate(run, value), modern(run)
+    place = path.relative_to(ROOT).as_posix()
     if not path.is_file():
         raise WorkshopError("파일이 없습니다.")
-    facts = describe(path)
-    known = [e for e in book["sources"] if e["path"] == label]
+    facts = describe(path, stored)
+    known = [e for e in book["sources"] if e["path"] == place]
     numbers = [int(m[1]) for e in book["sources"] if (m := re.fullmatch(r"S([0-9]+)", e["id"]))]
     chosen = source_id or (known[-1]["id"] if known else f"S{max(numbers, default=0) + 1:03d}")
     siblings = [e for e in book["sources"] if e["id"] == chosen]
     for entry in siblings:
-        if entry["path"] == label and entry["sha256"] == facts["sha256"]:
+        if entry["path"] == place and entry["sha256"] == facts["sha256"]:
             return f"{chosen}: 이미 등록한 내용입니다 ({entry['version']})"
     if any(e["version"] == version for e in siblings):
         raise WorkshopError(f"{chosen}에서 이미 쓴 버전 이름입니다.")
-    book["sources"].append(trusted({"id": chosen, "path": label, "version": version} | facts))
-    return f"{chosen}: {facts['kind']} 등록 ({version})"
+    book["sources"].append(
+        trusted({"id": chosen, "path": place, "version": version} | facts, stored))
+    unsettled = stored and facts["video"] and not facts["video"]["settled"]
+    return (f"{chosen}: {facts['kind']} 등록 ({version})"
+            f"{'. 방향 정보가 분명하지 않아 미확정으로 둡니다' if unsettled else ''}")
 
 
 def ingest(run, version, values, source_id=None):
@@ -253,22 +419,22 @@ def ingest(run, version, values, source_id=None):
     directory, seen, failed = run_dir(run), 0, 0
     with lock(directory):
         book = load_book(run)
-        for label, problem in expand(run, values, bool(source_id)):
+        for place, problem in expand(run, values, bool(source_id)):
             seen += 1
             try:
                 if problem:
                     raise WorkshopError(problem)
-                print(register(run, book, label, version, source_id))
+                print(register(run, book, place, version, source_id))
             except (WorkshopError, OSError, KeyError, ValueError, TypeError) as error:
                 failed += 1
                 known = isinstance(error, WorkshopError)
                 reason = str(error) if known else "파일을 읽거나 해석할 수 없습니다."
                 number = f"F{len(book['failures']) + 1:03d}"
                 book["failures"].append({
-                    "id": number, "path": label, "version": version, "reason": reason,
+                    "id": number, "path": place, "version": version, "reason": reason,
                     "at": datetime.now().astimezone().isoformat(timespec="seconds")})
                 print(f"{number}: 등록 실패. {reason}")
-            write_json(directory / "sources.json", book)
+            save_book(run, book)
     if not seen:
         raise WorkshopError("등록할 파일이 없습니다.")
     if failed:
@@ -346,6 +512,18 @@ def tone(entry):
             "zscale=t=bt709:m=bt709:r=tv,format=yuv420p,")
 
 
+def develop(entry):
+    """v1.1의 색 준비. 자동회전하지 않은 원본을 SDR 709 RGB로 한 번만 바꾼다."""
+    video, exact = entry["video"], "flags=bicubic+accurate_rnd+full_chroma_int"
+    if video["transfer"] in ("arib-std-b67", "smpte2084"):
+        return ("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,"
+                "zscale=t=bt709:m=bt709:r=tv,format=yuv444p10le,"
+                f"scale=in_color_matrix=bt709:in_range=tv:{exact}")
+    known = {"bt709": "bt709", "smpte170m": "smpte170m", "bt470bg": "bt470", "bt2020nc": "bt2020"}
+    guess = "bt709" if entry["kind"] == "video" and video["height"] >= 720 else "auto"
+    return f"scale=in_color_matrix={known.get(video['matrix'], guess)}:{exact}"
+
+
 def excerpt(run, entry, target, start, end=None):
     """원본 ms [start, end)를 보기용 파일로 만든다. 영상과 소리의 PTS는 따로 유지한다."""
     path, video, audio = source_path(run, entry), entry["video"], entry["audio"]
@@ -380,6 +558,7 @@ def excerpt(run, entry, target, start, end=None):
 
 
 def proxy(run, source_id, version=None):
+    legacy_only(run)
     directory = run_dir(run)
     with lock(directory):
         book = load_book(run)
@@ -415,6 +594,7 @@ def sound_note(entry, start, end):
 
 
 def view(run, source_id, version, start_ms, end_ms):
+    legacy_only(run)
     with lock(run_dir(run)):
         entry = find(load_book(run), source_id, version)
         low, high = limits(entry)
@@ -433,8 +613,10 @@ def view(run, source_id, version, start_ms, end_ms):
 
 
 def play(path):
-    execute([tool("ffplay"), "-v", "error", "-autoexit", "-protocol_whitelist", "file",
-             "-f", "mov", str(path)])
+    """영상은 끝나면 닫히고, 사진은 사용자가 창을 닫을 때까지 보여 준다."""
+    photo = path.suffix == ".jpg"
+    execute([tool("ffplay"), "-v", "error", *([] if photo else ["-autoexit"]),
+             "-protocol_whitelist", "file", "-f", "jpeg_pipe" if photo else "mov", str(path)])
 
 
 def to_pts(run, source_id, version, milliseconds):
@@ -452,22 +634,65 @@ def to_pts(run, source_id, version, milliseconds):
 
 
 def transcribe(run, source_id, version=None):
+    legacy_only(run)
     with lock(run_dir(run)):
-        entry = find(load_book(run), source_id, version)
-        if not entry["audio"]:
-            raise WorkshopError("소리 스트림이 없는 원본은 전사할 수 없습니다.")
-        settings = {"path_or_hf_repo": MODEL, "language": "ko", "word_timestamps": True,
-                    "condition_on_previous_text": False}
-        span = coverage(entry, "audio")
-        source_path(run, entry, strict=True)
-        key = cache_key(run, "transcript", identity(entry), settings, span)
-        target = cache_dir(run, "transcripts") / f"{entry['id']}-{key}.json"
-        if not ready(target):
-            result = listen(run, entry, span[0], settings)
-            write_json(target, {
-                "source": entry["id"], "version": entry["version"], "sha256": entry["sha256"],
-                "settings": settings, "offset_ms": span[0], "audio_ms": span,
-                "segments": result}, new=True)
+        return hear(run, find(load_book(run), source_id, version))
+
+
+def hear(run, entry):
+    """원본 소리 전체의 전사를 캐시에 만든다. v1.1에서는 가리기 전 자료라 private 안에만 있다."""
+    if not entry["audio"]:
+        raise WorkshopError("소리 스트림이 없는 원본은 전사할 수 없습니다.")
+    settings = {"path_or_hf_repo": MODEL, "language": "ko", "word_timestamps": True,
+                "condition_on_previous_text": False}
+    span = coverage(entry, "audio")
+    source_path(run, entry, strict=True)
+    key = cache_key(run, "transcript", identity(entry), settings, span)
+    target = cache_dir(run, "transcripts") / f"{entry['id']}-{key}.json"
+    if not ready(target):
+        result = listen(run, entry, span[0], settings)
+        write_json(target, {
+            "source": entry["id"], "version": entry["version"], "sha256": entry["sha256"],
+            "settings": settings, "offset_ms": span[0], "audio_ms": span,
+            "segments": result}, new=True)
+    return target
+
+
+def clip_audio(run, path, clip):
+    """소리 클립 하나를 정확한 샘플 수의 PCM으로 만든다."""
+    count, entry = clip.s1 - clip.s0, clip.entry
+    chain = [audio_chain(clip.begin, clip.end)]
+    if clip.mild:
+        chain.append("highpass=f=70:poles=2,equalizer=f=150:t=q:w=1:g=-2")
+    if clip.gain:
+        chain.append(f"volume={clip.gain}dB")
+    if clip.fade_in:
+        chain.append(f"afade=t=in:ss=0:ns={min(clip.fade_in, count)}")
+    if clip.fade_out:
+        size = min(clip.fade_out, count)
+        chain.append(f"afade=t=out:ss={count - size}:ns={size}")
+    chain.append(f"apad=whole_len={count},atrim=end_sample={count}")
+    guard, mutes = RATE // 100, []
+    for begin, end in clip.mutes:
+        a = max(0, math.floor(begin * RATE) - clip.s0 - guard)
+        b = min(count, math.ceil(end * RATE) - clip.s0 + guard)
+        mutes.append([a, b])
+    graph = f"[0:{entry['audio']['stream']}]{','.join(chain)}[a]"
+    source = source_input(path, entry, clip.begin)
+    key = cache_key(run, "audio", identity(entry), source[:-1], graph, mutes)
+    target = cache_dir(run, "audio") / f"{key}.f32"
+    if not ready(target):
+        with scratch(run) as room:
+            result = room / "out.f32"
+            ffmpeg("-copyts", *source, "-filter_complex", graph, "-map", "[a]",
+                   "-f", "f32le", result)
+            source_path(run, entry)
+            with open(result, "r+b") as handle:
+                for a, b in mutes:
+                    handle.seek(a * FRAME_BYTES)
+                    for start in range(a, b, BLOCK):
+                        handle.write(bytes(min(BLOCK, b - start) * FRAME_BYTES))
+            os.replace(result, target)
     return target
 
 

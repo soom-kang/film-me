@@ -6,7 +6,15 @@ Film Me는 여행과 일상에서 직접 찍은 영상과 사진을 한국어 �
 
 ## 현재 상태
 
-**[Film Me v1.0.0](https://github.com/soom-kang/film-me/releases/tag/v1.0.0)**은 전역 스킬 **Film Flow v1.0.0**의 제작 절차인 workflow v7을 따릅니다. 실제 작품을 Run 하나로 끝까지 납품한 기록은 아직 없습니다.
+**[Film Me v1.1.0](https://github.com/soom-kang/film-me/releases/tag/v1.1.0)**은 전역 스킬 **[Film Flow v1.1.0](https://github.com/soom-kang/film-flow/releases/tag/v1.1.0)**의 workflow v7을 따릅니다. 두 버전은 함께 써야 합니다. v1.0.0으로 시작한 Run은 [예전 방식](workshop/README.md#v100-run-이어-가기)으로 이어 갑니다. 실제 작품을 Run 하나로 끝까지 납품한 기록은 아직 없습니다.
+
+v1.1.0에는 다음 기능이 있습니다.
+
+- 사용자가 고른 주인공 외의 사람을 따라가며 둥글게 가립니다. 확인하기 전에는 모두 가리고 보류합니다.
+- 모델에게는 원본 대신 사용자가 허락한 보호본만 파일별로 전달합니다.
+- 영상과 사진의 방향을 화면 근거로 정하고 한 번만 적용합니다.
+- 30fps 한 편 안에서 24·25·30의 리듬, 절반 속도, 확대, 지명, 약한 피부 보정을 장면에 맞게 고를 수 있습니다.
+- 승인한 미리보기의 판단을 동결해 같은 내용으로 Master를 만듭니다.
 
 [첫 작품 시작하기](docs/getting-started.md) · [문서 목록](docs/README.md) · [제작 9단계](docs/workflow.md) · [작업 권한](AGENTS.md)
 
@@ -18,7 +26,7 @@ Orca는 에이전트를 실행하고, Film Flow는 다음 단계로 넘어갈 �
 
 ## 빠른 시작
 
-macOS Apple Silicon에서 Python 3.12.x, uv, ffmpeg-full, ffplay를 준비한 뒤 저장소 루트에서 실행합니다.
+macOS Apple Silicon에서 Python 3.12.x, uv, ffmpeg-full, ffplay, Swift 도구를 준비한 뒤 저장소 루트에서 실행합니다.
 
 ```bash
 uv sync --offline --frozen
@@ -37,7 +45,7 @@ uv sync --offline --frozen
 
 1. **방향 승인**에서는 Pilot을 보고 감독과 작품 방향을 정합니다.
 2. **편집 승인**에서는 전체 미리보기를 소리와 함께 보고 편집본, 소스 버전, 출력 조건을 고정합니다.
-3. **납품 승인**에서는 완성된 `master.mp4`를 처음부터 끝까지 보고 듣고 수락합니다.
+3. **납품 승인**에서는 사용자가 완성된 바로 그 `master.mp4`를 처음부터 끝까지 보고 들은 뒤 수락합니다.
 
 ## 문서 바로가기
 
@@ -56,7 +64,9 @@ uv sync --offline --frozen
 
 ## 알려진 한계
 
-- Orca에서 모델이 영상과 소리에 실제로 접근할 수 있는지 확인하지 못했습니다.
+- FilmVision의 Swift Release 빌드는 성공했습니다. Python CLI와 실제 영상 편집은 실행하지 않았습니다.
+- 자동 추적은 반사, 뒷모습, 먼 얼굴, 군중을 놓칠 수 있습니다. 사용자의 로컬 확인이 필요합니다.
+- Orca에서 모델이 영상과 소리에 실제로 접근할 수 있는지, 역할별 격리를 강제할 수 있는지 확인하지 못했습니다.
 - 작품별 비용과 소요 시간은 측정하지 않았습니다.
 - 영상, 사진, 전사, 연출 자료는 Git에서 제외됩니다. 저장소만 받으면 일부 로컬 자료가 보이지 않습니다.
 - 외부 모델 전송, 건별 비용, 작품 공개는 각각 명시적인 승인이 필요합니다.

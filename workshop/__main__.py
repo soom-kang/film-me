@@ -1,58 +1,298 @@
-"""명령행 진입점: .venv/bin/python -m workshop"""
+"""명령행 진입점: .venv/bin/python -m workshop
+
+모든 명령은 run.json의 계약부터 읽는다. v1.0 Run은 기존 동작과 출력을 그대로 쓰고, v1.1 Run은 파일
+경로 대신 결과물 번호를 돌려준다.
+"""
 
 import argparse
 import json
+import re
 import sys
 
-from . import library, render
-from .core import ROOT, WorkshopError
+from . import adopt, guard, library, place, protected, render, sight
+from .core import ROOT, WorkshopError, modern, only_user
+
+MEDIA = ("picture", "sound")
+# 전달을 정리하지 않고 시작하는 명령. 앞은 원본 목록만 다루고, 뒤는 결정부터 기록한 뒤 스스로 정리한다.
+PLAIN = ("ingest", "list", "pts")
+SWEEPING = ("hold", "mute", "box", "circle", "lift", "revoke", "status")
+# argparse의 문구 가운데 이 자리에는 Workshop이 정한 옵션 이름만 온다. 나머지에는 입력값이 섞인다.
+MISSING = re.compile(r"the following arguments are required: (.+)|"
+                     r"one of the arguments (.+) is required")
+WRONG = re.compile(r"argument ([^:]+):")
+
+
+class Parser(argparse.ArgumentParser):
+    """잘못 적은 값을 되풀이하지 않는다. 값에는 경로나 가린 말이 들어 있을 수 있다."""
+
+    def error(self, message):
+        if found := MISSING.fullmatch(message):
+            what = f"빠진 옵션이 있습니다. {found[1] or found[2]}."
+        elif found := WRONG.match(message):
+            what = f"{found[1]}의 값이나 쓰임이 잘못되었습니다."
+        else:
+            what = "모르는 옵션이나 남는 값이 있습니다."
+        self.exit(2, f"중단: {what} {self.prog} --help로 확인하세요.\n")
 
 
 def parser():
-    root = argparse.ArgumentParser(prog=".venv/bin/python -m workshop")
+    root = Parser(prog=".venv/bin/python -m workshop")
     commands = root.add_subparsers(dest="command", required=True)
 
-    def command(name, text, source=False, span=False, player=False):
-        item = commands.add_parser(name, help=text)
+    def command(name, text, source=False, span=False, player=False, home=commands):
+        item = home.add_parser(name, help=text)
         item.add_argument("--run", required=True)
         if source:
-            item.add_argument("--source", required=True)
+            item.add_argument("--source", required=source == "must")
             item.add_argument("--version")
         if span:
-            item.add_argument("--from-ms", type=int, required=True)
-            item.add_argument("--to-ms", type=int, required=True)
+            item.add_argument("--from-ms", type=int, required=span == "must")
+            item.add_argument("--to-ms", type=int, required=span == "must")
         if player:
             item.add_argument("--play", action="store_true")
         return item
 
+    def watching(item):
+        # v1.0 Run은 가리지 않으므로 hidden이라고 적은 것도 받지 않아야 한다. 빼면 None이다.
+        item.add_argument("--faces", choices=("hidden", "protagonist"),
+                          help="v1.1. 예외로 정한 주인공 얼굴을 보일지. 빼면 모두 가림")
+        item.add_argument("--silent", action="store_true", help="v1.1. 소리를 넣지 않음")
+
+    def bound(item):
+        item.add_argument("--packet", help="v1.1. 이 packet의 대상이 받은 범위로만 만듦. 빼도 폴더를 맡은 "
+                                           "packet이 하나 있으면 그것을 씀")
+
     item = command("ingest", "허용한 파일과 폴더를 등록")
     item.add_argument("--version", required=True)
     item.add_argument("--id")
-    item.add_argument("paths", nargs="+")
+    item.add_argument("paths", nargs="*", help="v1.1에서 생략하면 input 전체")
     command("list", "등록한 버전, 현재 상태, 등록 실패")
-    command("proxy", "프록시 만들기", source=True)
-    command("view", "원본 구간 보기", source=True, span=True, player=True)
-    command("pts", "순간 메모의 ms를 PTS로 변환", source=True).add_argument(
+    watching(command("proxy", "프록시 만들기", source="must"))
+    watching(command("view", "원본 구간 보기", source="must", span="must", player=True))
+    command("pts", "순간 메모의 ms를 PTS로 변환", source="must").add_argument(
         "--ms", type=int, required=True)
-    command("transcribe", "오프라인 한국어 전사", source=True)
-    command("pilot", "Pilot 미리보기").add_argument("--candidate", required=True)
-    command("preview", "revision 전체 미리보기").add_argument("--rev", required=True)
-    group = command("range", "편집 구간만 렌더링", span=True, player=True)
-    choice = group.add_mutually_exclusive_group(required=True)
-    choice.add_argument("--rev")
-    choice.add_argument("--candidate")
+    command("transcribe", "오프라인 한국어 전사", source="must")
+    command("orient", "v1.1. 관찰자의 orientation.json 발행").add_argument("--file", required=True)
+    command("place", "v1.1. 촬영 위치 후보를 읽거나 places.json 발행", source=True).add_argument(
+        "--file")
+    item = command("clock", "v1.1. clock.json 발행이나 같은 순간 찾기", source=True)
+    item.add_argument("--file")
+    item.add_argument("--ms", type=int)
+    item = command("note", "v1.1. 사용자. 관찰 노트나 이야기를 읽고 결과물로 등록")
+    item.add_argument("--file", required=True)
+    item.add_argument("--packet", required=True, help="글을 쓴 세션의 packet")
+    item.add_argument("--release", action="append", required=True)
+    item = command("pilot", "Pilot 미리보기")
+    item.add_argument("--candidate", required=True)
+    bound(item)
+    item = command("preview", "revision 전체 미리보기")
+    item.add_argument("--rev", required=True)
+    bound(item)
+    edits = [command("range", "편집 구간만 렌더링", span="must", player=True),
+             command("cue", "v1.1. 발화의 원본 ms를 자막의 편집 ms로 계산", span="must")]
+    for item in edits:
+        bound(item)
+        choice = item.add_mutually_exclusive_group(required=True)
+        choice.add_argument("--rev")
+        choice.add_argument("--candidate")
+    edits[0].add_argument("--full", action="store_true", help="v1.1. 1080p 크기로 만듦")
+    edits[1].add_argument("--cut", required=True)
     item = command("neutral", "이름을 가린 Pilot 사본 두 개")
     item.add_argument("--packet", required=True)
     item.add_argument("candidates", nargs=2)
     item = command("master", "승인한 revision을 원본에서 출력. Coordinator 전용")
     item.add_argument("--rev", required=True)
     item.add_argument("--attempt", required=True)
+    command("play", "v1.1. 사용자가 결과물을 이 기기에서 재생").add_argument("--product", required=True)
+    guard_commands(commands, command)
     return root
 
 
-def dispatch(args):
+def guard_commands(commands, command):
+    top = commands.add_parser("guard", help="v1.1. 사람 보호와 해제")
+    home = top.add_subparsers(dest="action", required=True)
+
+    def add(name, text, source="must", span=False, reason=False):
+        item = command(name, text, source=source, span=span, home=home)
+        if reason:
+            item.add_argument("--reason", required=True)
+        return item
+
+    def media(item):
+        item.add_argument("--media", action="append", choices=MEDIA)
+
+    def receiver(item):
+        for name in ("role", "model", "session", "purpose"):
+            item.add_argument(f"--{name}", required=True)
+
+    item = add("scan", "사람을 찾고 로컬 전사를 준비", source=True, span=True)
+    item.add_argument("--again", action="store_true", help="앞선 기록에 보호를 더해 다시 찾음")
+    item.add_argument("--no-speech", action="store_true")
+    item.add_argument("--fine", action="store_true",
+                      help="--source의 고른 구간을 줄이지 않은 원본 해상도로 다시 찾음")
+    item = add("review", "사용자. 원본에 사람 번호를 얹어 재생", span=True)
+    item.add_argument("--veiled", action="store_true", help="가린 결과로 재생")
+    item.add_argument("--full", action="store_true", help="줄이지 않은 원본 크기로 재생")
+    add("speech", "사용자. 가리지 않은 전사를 터미널에 표시")
+    add("tracks", "사람 번호와 나타나는 시각")
+    item = add("exempt", "사용자. 주인공의 얼굴을 가리지 않음", span=True)
+    item.add_argument("--track", action="append", required=True)
+    item.add_argument("--skin", action="store_true", help="피부 보정도 허락")
+    media(add("clear", "사용자. 확인을 마친 구간의 보류를 풂", span=True))
+    media(add("hold", "구간을 보류", span=True, reason=True))
+    add("mute", "원본의 민감한 소리를 모든 쓰임에서 지움", span="must", reason=True)
+    item = add("box", "문서나 화면 같은 영역을 검게 가림", span=True, reason=True)
+    item.add_argument("--area", nargs=4, required=True, metavar=("X", "Y", "W", "H"))
+    add("circle", "놓친 사람에게 원을 직접 놓음", reason=True).add_argument(
+        "--key", action="append", required=True, metavar="MS,X,Y,R")
+    add("lift", "앞선 결정 하나를 거둠", source=False, reason=True).add_argument(
+        "--decision", required=True)
+    item = add("packet", "사용자. 첫 전달 전에 packet을 받는 사람 한 명에게 묶음", source=False)
+    item.add_argument("--name", required=True)
+    receiver(item)
+    item.add_argument("--boundary", required=True, help="실행 환경에서 이미 막아 둔 방법")
+    item.add_argument("--output", action="append", metavar="FOLDER",
+                      help="맡은 출력 폴더. pilot/A, revisions, revisions/r01")
+    item = add("grant", "사용자. 받는 사람에게 줄 수 있는 범위를 정함", source=False, span=True)
+    receiver(item)
+    item.add_argument("--product", help="master 결과물의 번호. --kind master에만 쓰며 꼭 필요함")
+    item.add_argument("--kind", action="append", choices=guard.KINDS, required=True)
+    item.add_argument("--source", action="append", required=True, metavar="ID",
+                      help="S001이나 S001@버전, 모두면 all")
+    item.add_argument("--media", action="append", choices=MEDIA, required=True)
+    item.add_argument("--faces", choices=("hidden", "protagonist"), default="hidden")
+    item = add("release", "결과물 하나를 받는 사람 하나에게 해제", source=False)
+    item.add_argument("--product", required=True)
+    item.add_argument("--grant", action="append", required=True,
+                      help="근거가 되는 허락. 여럿이면 모두 적음")
+    item = add("deliver", "해제한 사본을 packet에 놓음", source=False)
+    item.add_argument("--release", required=True)
+    item.add_argument("--packet", required=True)
+    add("revoke", "해제, 결과물, 허락, packet을 철회하고 전달본을 격리", source=False,
+        reason=True).add_argument("--id", required=True)
+    item = add("exposure", "노출 기록에 확인한 범위를 덧붙임", source=False)
+    item.add_argument("--id", required=True)
+    item.add_argument("--checked", required=True)
+    add("status", "원본마다 남은 확인과 해제 상태", source=False)
+
+
+def chosen(args):
+    return ("revisions", args.rev) if args.rev else ("pilot", args.candidate)
+
+
+def guarded(args):
     run = args.run
+    span = (getattr(args, "from_ms", None), getattr(args, "to_ms", None))
+    where = (getattr(args, "source", None), getattr(args, "version", None))
+    match args.action:
+        case "scan" if args.fine:
+            if not args.source or args.again or args.no_speech:
+                raise WorkshopError("--fine은 --source와 구간에만 쓰고 --again, --no-speech와 섞지 "
+                                    "않습니다.")
+            return sight.inspect(run, *where, *span)
+        case "scan":
+            if span != (None, None):
+                raise WorkshopError("구간을 고르려면 --source와 --fine을 함께 적으세요.")
+            return sight.scan(run, *where, args.again, not args.no_speech)
+        case "review":
+            return sight.review(run, *where, *span, args.veiled, args.full)
+        case "speech":
+            return sight.speech(run, *where)
+        case "tracks":
+            return guard.listing(run, *where)
+        case "exempt":
+            return guard.exempt(run, *where, args.track, *span, args.skin)
+        case "clear":
+            return guard.clear(run, *where, *span, args.media)
+        case "hold":
+            return guard.hold(run, *where, *span, args.media, args.reason)
+        case "mute":
+            return guard.mute(run, *where, *span, args.reason)
+        case "box":
+            return guard.box(run, *where, *span, args.area, args.reason)
+        case "circle":
+            return guard.circle(run, *where, args.key, args.reason)
+        case "lift":
+            return guard.lift(run, args.decision, args.reason)
+        case "packet":
+            return guard.assign(run, args.name, args.role, args.model, args.session, args.purpose,
+                                args.boundary, args.output)
+        case "grant":
+            return guard.grant(run, args.role, args.model, args.session, args.purpose, args.kind,
+                               args.source, *span, args.media, args.faces == "protagonist",
+                               args.product)
+        case "release":
+            return guard.release(run, args.product, args.grant)
+        case "deliver":
+            return guard.deliver(run, args.release, args.packet)
+        case "revoke":
+            return guard.revoke(run, args.id, args.reason)
+        case "exposure":
+            return guard.note_exposure(run, args.id, args.checked)
+        case "status":
+            return guard.status(run)
+
+
+def current(args):
+    """v1.1 Run의 명령. 파일 경로가 아니라 번호와 상태를 돌려준다."""
+    run = args.run
+    if args.command not in PLAIN and getattr(args, "action", None) not in SWEEPING:
+        guard.recover(run)
     match args.command:
+        case "guard":
+            return guarded(args)
+        case "ingest":
+            return library.ingest(run, args.version, args.paths or ["input"], args.id)
+        case "list":
+            return library.listing(run)
+        case "proxy" | "view":
+            span = (args.from_ms, args.to_ms) if args.command == "view" else (None, None)
+            return sight.observe(run, args.command, args.source, args.version, *span,
+                                 args.faces == "protagonist", not args.silent)
+        case "pts":
+            return library.to_pts(run, args.source, args.version, args.ms)
+        case "transcribe":
+            return sight.transcript(run, args.source, args.version)
+        case "orient":
+            return adopt.turns(run, args.file)
+        case "place":
+            return (adopt.places(run, args.file) if args.file
+                    else place.scan(run, args.source, args.version))
+        case "clock":
+            if args.file:
+                return adopt.clock(run, args.file)
+            if not args.source or args.ms is None:
+                raise WorkshopError("--file이나 --source와 --ms가 필요합니다.")
+            return adopt.same_moment(run, args.source, args.version, args.ms)
+        case "note":
+            return adopt.note(run, args.file, args.release, args.packet)
+        case "pilot":
+            return protected.preview(run, "pilot", args.candidate, args.packet)
+        case "preview":
+            return protected.preview(run, "revisions", args.rev, args.packet)
+        case "range":
+            return protected.render_range(run, *chosen(args), args.from_ms, args.to_ms, args.full,
+                                          args.packet)
+        case "cue":
+            return protected.caption_time(run, *chosen(args), args.cut,
+                                          (args.from_ms, args.to_ms), args.packet)
+        case "neutral":
+            return protected.neutral(run, args.packet, args.candidates)
+        case "master":
+            return protected.master(run, args.rev, args.attempt)
+        case "play":
+            return sight.show(run, args.product)
+
+
+def legacy(args):
+    """v1.0.0으로 확인된 Run의 명령. 새 옵션은 받지 않는다."""
+    run = args.run
+    if (any(getattr(args, name, None) for name in ("faces", "silent", "full"))
+            or (args.command != "neutral" and getattr(args, "packet", None))):
+        raise WorkshopError("v1.0.0 Run에는 없는 옵션입니다. 이 Run의 파일은 사람을 가리지 않습니다.")
+    match args.command:
+        case "ingest" if not args.paths:
+            raise WorkshopError("등록할 파일이나 폴더를 적어야 합니다.")
         case "ingest":
             return library.ingest(run, args.version, args.paths, args.id)
         case "list":
@@ -70,21 +310,26 @@ def dispatch(args):
         case "preview":
             return render.preview(run, "revisions", args.rev)
         case "range":
-            kind = "revisions" if args.rev else "pilot"
-            name = args.rev or args.candidate
-            return render.render_range(run, kind, name, args.from_ms, args.to_ms)
+            return render.render_range(run, *chosen(args), args.from_ms, args.to_ms)
         case "neutral":
             return render.neutral(run, args.packet, args.candidates)
         case "master":
             return render.master(run, args.rev, args.attempt)
+        case _:
+            raise WorkshopError("이 명령은 v1.1 Run에서만 씁니다.")
 
 
 def main():
     args = parser().parse_args()
     try:
-        result = dispatch(args)
+        fresh = modern(args.run)
+        if fresh and getattr(args, "play", False):
+            only_user()
+        result = current(args) if fresh else legacy(args)
         if isinstance(result, dict):
             print(json.dumps(result, ensure_ascii=False, indent=2))
+            if getattr(args, "play", False):
+                sight.show(args.run, result["product"])
         elif result:
             print(result.relative_to(ROOT))
             if getattr(args, "play", False):
