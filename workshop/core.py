@@ -20,14 +20,14 @@ from fractions import Fraction
 from pathlib import Path, PurePosixPath
 
 ROOT = Path.cwd().resolve()
-ENGINES = {"1.0": "3", "1.1": "4", "1.2": "5"}
+ENGINES = {"1.0": "3", "1.1": "4", "1.2": "5", "1.3": "5"}
 CONTRACTS = {number: {"skill_version": f"{number}.0", "workflow": "v7", "workshop_contract": number,
-                      "engine": ENGINES[number]} for number in ("1.1", "1.2")}
+                      "engine": ENGINES[number]} for number in ("1.1", "1.2", "1.3")}
 # v1.1 동결본에 봉인한 값. Run마다 다른 값은 contract_fields(run)로 읽는다.
 CONTRACT = CONTRACTS["1.1"]
 # private에서 사용자가 적는 실작 허용 기록과, 그 기록을 확인한 뒤 Workshop이 남기는 v1.2 계약 표시.
 BOUNDARY, SEAL = "boundary.json", "contract.json"
-BY_HAND = (BOUNDARY, "gazetteer.tsv")
+PERSONAL = "personal.json"
 RUN_CHECKS = ("permission", "workshop", "tools")
 ROLE_CHECKS = ("files", "network", "continuity")
 RATE = 48000
@@ -109,54 +109,70 @@ def run_record(run):
     return directory, record
 
 
-def contract(run):
-    """run.json이 정한 Workshop 계약. 편집 파일이 없어도 모든 명령이 이 값부터 읽는다.
-
-    v1.1과 v1.2는 다섯 값이 모두 한 계약과 맞아야 하고, v1.0은 기록으로 확인된 Run만 받는다. 어느
-    쪽도 아니면 추측하지 않는다. private 폴더는 v1.1부터 만들고 v1.2는 그 안에 계약 표시를 남기므로,
-    run.json만 고쳐 계약을 낮추거나 올린 Run을 알아낼 수 있다.
-    """
+def declared(run):
+    """시작 전에도 읽을 수 있는 선언. 구 계약에는 mode를 추가할 수 없다."""
     directory, record = run_record(run)
+    number = record.get("workshop_contract")
+    if number != "1.3" and "mode" in record:
+        raise WorkshopError("기존 Run의 제작 모드는 바꿀 수 없습니다.")
     if record.get("skill_version") == "1.0.0":
         plain = ("workshop_contract" not in record and record.get("workflow") in (None, "v7")
                  and record.get("engine") in (None, ENGINES["1.0"]))
         if not plain or os.path.lexists(directory / "private"):
             raise WorkshopError("v1.0.0과 보호 계약의 기록이 섞인 Run입니다. 계약을 낮추지 않습니다.")
-        return "1.0"
-    fields = next((row for row in CONTRACTS.values() if any(
-        record.get(key) == row[key] for key in ("workshop_contract", "skill_version"))),
-        CONTRACTS["1.2"])
+        return {"workshop_contract": "1.0"}
+    if not isinstance(number, str) or number not in CONTRACTS:
+        raise WorkshopError("run.json의 Workshop 계약이 없거나 다릅니다.")
+    fields = dict(CONTRACTS[number])
+    if number == "1.3":
+        if record.get("mode") not in ("protected", "personal"):
+            raise WorkshopError("제작 모드가 없거나 다릅니다. 새 Run에는 protected 또는 personal을 적습니다.")
+        fields["mode"] = record["mode"]
     wrong = sorted(key for key, value in fields.items() if record.get(key) != value)
     if wrong:
         raise WorkshopError(f"run.json의 계약 값이 없거나 다릅니다: {', '.join(wrong)}")
+    return fields
+
+
+def verified_fields(run):
+    """최초 계약과 일치하는 값만 동결한다. 구 계약의 직렬화는 유지한다."""
+    fields = declared(run)
     number = fields["workshop_contract"]
-    if number == "1.2":
-        keep_contract(directory.name, fields)
-    elif any(os.path.lexists(directory / "private" / name) for name in (BOUNDARY, SEAL)):
-        raise WorkshopError("v1.1.0과 v1.2.0 기록이 섞인 Run입니다. 계약을 낮추지 않습니다.")
-    return number
+    if number in ("1.2", "1.3"):
+        keep_contract(run, fields)
+    elif number == "1.1" and any(os.path.lexists(run_dir(run) / "private" / name)
+                                 for name in (BOUNDARY, SEAL, PERSONAL)):
+        raise WorkshopError("서로 다른 계약의 기록이 섞인 Run입니다. 계약을 낮추지 않습니다.")
+    return fields
+
+
+def contract(run):
+    return verified_fields(run)["workshop_contract"]
+
+
+def contract_fields(run):
+    fields = verified_fields(run)
+    if fields["workshop_contract"] not in CONTRACTS:
+        raise WorkshopError("v1.0.0 Run에는 보호 계약 값이 없습니다.")
+    return fields
+
+
+def is_personal(run):
+    return verified_fields(run).get("mode") == "personal"
 
 
 def modern(run):
-    """보호를 거치는 계약인지. v1.1과 v1.2가 모두 해당한다."""
+    """보호 및 해제 절차가 있는 계약인지."""
     return contract(run) in CONTRACTS
 
 
 def creative(run):
-    """v1.2에서만 여는 제작 기능을 쓸 수 있는 Run인지."""
-    return contract(run) == "1.2"
-
-
-def contract_fields(run):
-    """이 Run의 계약 값 네 개. 동결본에는 그 Run이 시작한 계약의 값을 봉인한다."""
-    number = contract(run)
-    if number not in CONTRACTS:
-        raise WorkshopError("v1.0.0 Run에는 보호 계약 값이 없습니다.")
-    return dict(CONTRACTS[number])
+    """감독 그래픽과 동결 기능을 지원하는 계약인지."""
+    return contract(run) in ("1.2", "1.3")
 
 
 def keep_contract(run, fields):
-    """v1.2 Run을 처음 열 때 계약을 private에 표시하고, 그 뒤에는 표시와 맞춰 본다.
+    """v1.2 이후 Run을 처음 열 때 계약을 private에 표시하고, 그 뒤에는 표시와 맞춰 본다.
 
     처음에는 실작 허용 기록이 모두 갖춰져야 표시를 남긴다. 그래서 ingest를 포함한 어떤 명령도 그 전에는
     시작하지 않는다. 표시 없이 다른 자료가 있으면 다른 계약에서 옮겨 온 Run으로 보고 기록을 요구하기 전에
@@ -166,17 +182,24 @@ def keep_contract(run, fields):
     철회와 상태 확인은 할 수 있다.
     """
     home, value = inside(f"work/film-flow/{run}/private", "work/film-flow"), {"run": run, **fields}
+    personal = fields.get("mode") == "personal"
+    if os.path.lexists(home / (BOUNDARY if personal else PERSONAL)):
+        raise WorkshopError("두 제작 모드의 허용 기록이 섞여 있습니다. 기존 Run의 모드를 바꾸지 마세요.")
     if os.path.lexists(home / SEAL):
         sealed = parse_json(read_bytes(home / SEAL, "계약 표시"), "계약 표시")
         if not worded(sealed.pop("owner", None)) or sealed != value:
             raise WorkshopError("계약 표시가 run.json과 다릅니다. 기록을 고쳐 맞추지 말고 owner가 확인하세요.")
         return
-    if home.is_dir() and any(name not in BY_HAND and not name.startswith(".")
+    allowed = (PERSONAL if personal else BOUNDARY, "gazetteer.tsv")
+    if home.is_dir() and any(name not in allowed and not name.startswith(".")
                              for name in os.listdir(home)):
-        raise WorkshopError("v1.2.0 계약 표시가 없는 private 자료가 있습니다. 다른 계약으로 시작한 Run을 "
+        raise WorkshopError("계약 표시가 없는 private 자료가 있습니다. 다른 계약으로 시작한 Run을 "
                             "올리지 않습니다. 새 Run을 만드세요.")
-    lead = next(row for row in boundary(run)["roles"] if row["role"] == "coordinator")
-    write_json(private_dir(run) / SEAL, value | {"owner": lead["session"]}, new=True, mode=0o400)
+    if personal:
+        personal_consent(run)
+    else:
+        boundary(run)
+    write_json(private_dir(run) / SEAL, value | {"owner": owner(run)}, new=True, mode=0o400)
 
 
 def owner(run):
@@ -241,8 +264,10 @@ def boundary(run):
                                 "600으로 바꾸세요.")
         record = parse_json(file.read(), BOUNDARY)
     exact(record, ("run", "workshop_contract", "checks", "roles"), "최상위")
-    if record["run"] != run or record["workshop_contract"] != "1.2":
-        raise WorkshopError("boundary.json이 이 Run이나 v1.2 계약의 기록이 아닙니다.")
+    fields = declared(run)
+    if (fields.get("mode") == "personal" or record["run"] != run
+            or record["workshop_contract"] != fields["workshop_contract"]):
+        raise WorkshopError("boundary.json이 이 Run의 Protected 계약과 다릅니다.")
     all_allowed(record["checks"], RUN_CHECKS, "checks")
     if not isinstance(record["roles"], list):
         raise WorkshopError("boundary.json의 roles는 목록이어야 합니다.")
@@ -262,8 +287,36 @@ def boundary(run):
     return record
 
 
-def require_role(run, role, model, session):
-    """v1.2에서 packet을 묶기 직전, 그 역할과 모델과 세션이 실작 허용 기록에 그대로 있는지 본다."""
+def personal_consent(run):
+    """개인 모드의 로컬 처리 허락. 자료 전송 허락은 장부에서 따로 확인한다."""
+    directory, record = run_record(run)
+    path = inside(f"work/film-flow/{run}/private/{PERSONAL}", "work/film-flow")
+    if not os.path.lexists(path):
+        raise WorkshopError("사용자가 먼저 자신의 터미널에서 personal start로 공유 환경 사용을 허락하세요.")
+    with open_regular(path, PERSONAL) as file:
+        state = os.fstat(file.fileno())
+        if state.st_uid != os.getuid() or state.st_mode & 0o077:
+            raise WorkshopError("Personal 허용 기록은 사용자만 열 수 있어야 합니다.")
+        consent = parse_json(file.read(), PERSONAL)
+    if (not already(consent.pop("at", None)) or consent != {
+            "run": run, "owner": owner(run), "workshop_contract": "1.3",
+            "mode": "personal", "shared_workspace": "accepted"}):
+        raise WorkshopError("Personal 허락의 내용, 시각 또는 owner가 다릅니다.")
+    approvals = record.get("approvals")
+    if not isinstance(approvals, list) or not all(isinstance(row, dict) for row in approvals):
+        raise WorkshopError("run.json에 approvals 목록이 필요합니다.")
+    if (os.path.lexists(directory / "private" / "stopped.json")
+            or any(row.get("approval") == 3 for row in approvals)):
+        raise WorkshopError("종료된 Personal Run입니다. 상태와 철회만 확인하세요.")
+
+
+def require_role(run, role, model, session, *, allow=None):
+    """실제 허락과 세션을 전달과 재사용 직전에 다시 확인한다."""
+    if is_personal(run):
+        from .personal import require_recipient
+        personal_consent(run)
+        require_recipient(run, role, model, session, allow)
+        return
     who = [role, model, session]
     if creative(run) and not any([row["role"], row["model"], row["session"]] == who
                                  for row in boundary(run)["roles"]):
@@ -276,8 +329,11 @@ def making(run):
 
     보류, 음소거, 철회, 상태 확인은 여기를 지나지 않으므로 기록이 막힌 뒤에도 할 수 있다.
     """
-    number = contract(run)
-    if number == "1.2":
+    fields = verified_fields(run)
+    number = fields["workshop_contract"]
+    if fields.get("mode") == "personal":
+        personal_consent(run)
+    elif number in ("1.2", "1.3"):
         boundary(run)
     return number in CONTRACTS
 

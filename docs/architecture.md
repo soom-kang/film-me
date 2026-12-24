@@ -19,18 +19,18 @@ New TSX or HTML artwork needs one additional environment, an offline **render VM
 
 ## How Film Flow connects to Film Me
 
-Open the Film Me project in Orca and invoke `$film-flow`. The Coordinator follows the globally installed skill from the separate Film Flow repository. A Director chooses the shots and cuts in a separate session, even when both roles use the same model.
+Open the Film Me project in Orca and invoke `$film-flow`. The Coordinator follows the selected skill from the separate Film Flow repository. A Director chooses the shots and cuts in a separate session, even when both roles use the same model.
 
 **The harness is the workspace Film Me gives the Director.** The Director can use a material you share, adapt it, draw something new or leave the shot alone. Cuts go in `edit.json` and drawings in `gfx/`. Workshop processes the request. The Director watches the permitted result and revises the edit. Even a [guide search](skills.md#send-a-guide-to-the-director) reaches only the material you sent.
 
 | Responsibility | Location | Details |
 | --- | --- | --- |
-| Roles, stages, approvals | Global `film-flow` v1.2.0 | [Skill](https://github.com/soom-kang/film-flow/blob/v1.2.0/skills/film-flow/SKILL.md) · [Stages](https://github.com/soom-kang/film-flow/blob/v1.2.0/skills/film-flow/references/stages.md) · [Handoff](https://github.com/soom-kang/film-flow/blob/v1.2.0/skills/film-flow/references/handoff.md) |
-| Coordinator, Director and Audience | Isolated Orca sessions | [Roles](models.md) |
+| Roles, stages, approvals | Selected `film-flow` v1.3.0 | [Skill](https://github.com/soom-kang/film-flow/blob/v1.3.0/skills/film-flow/SKILL.md) · [Stages](https://github.com/soom-kang/film-flow/blob/v1.3.0/skills/film-flow/references/stages.md) · [Handoff](https://github.com/soom-kang/film-flow/blob/v1.3.0/skills/film-flow/references/handoff.md) |
+| Coordinator, Director and Audience | Separate Orca sessions | [Roles](models.md) |
 | Ingest, protection, editing, export | Local `workshop/` | [CLI](../workshop/README.md) · [Entry point](../workshop/__main__.py) |
 | Write permissions | Project rules | [AGENTS.md](../AGENTS.md) |
 
-A **Run** is the work and record for one film. New Runs require skill `1.2.0`, workflow `v7`, Workshop contract `1.2` and engine `5`. Workshop compares `run.json` with [core.py](../workshop/core.py).
+A **Run** is the work and record for one film. New Runs require skill `1.3.0`, workflow `v7`, Workshop contract `1.3`, engine `5` and a fixed mode. The isolation and handoff examples cover Protected. In [Personal](../workshop/README.md#personal), shared access requires risk acceptance, explicit local inputs and batch approval before scoped delivery. Workshop compares `run.json` with [core.py](../workshop/core.py).
 
 ### Where the files live
 
@@ -127,8 +127,8 @@ Python handles contracts, timing, grants, revocation and caches. FFmpeg decodes,
 ## Access boundaries
 
 - Only you and local Workshop handle originals, tracking coordinates, location data and original filenames.
-- Each model, including the Coordinator, needs enforced isolation and sees only its own released copies. Stop before access if isolation fails.
-- Record the [boundary](workspace.md#boundary-record) before any Workshop action on a v1.2.0 Run. Never execute the Director's code on the host.
+- In Protected each model, including the Coordinator, needs enforced isolation and sees only its own released copies. Stop before access if isolation fails.
+- Record the [boundary](workspace.md#boundary-record) before any Workshop action on a v1.2.0 or v1.3.0 Protected Run. Never execute the Director's code on the host.
 - Approve transfers separately by model and material. Charges and publication each require their own approval.
 
 See the [protection contract](../workshop/README.md#protection-contract). Actual Orca picture and sound access remains unconfirmed. If either is unavailable during real work, stop that task and its dependents. Do not stage a trial Run.

@@ -23,7 +23,7 @@ from .core import (
     only_user, parse_json, read_bytes, ready, run_dir, scratch, upcoming, write_json,
 )
 from .guard import (
-    DECISIONS, EDGE, FACE, FOLLOWED, FRONT, HEAD, HELD, TRACKING, Guard, Tracks, extent, merge,
+    EDGE, FACE, FOLLOWED, FRONT, HEAD, HELD, TRACKING, Guard, Tracks, extent, frozen_rows, merge,
     overlap, pick_source, scope_item, span_of, subtract, track_file, turn_parts,
 )
 from .library import (
@@ -407,7 +407,8 @@ def scan(run, source_id=None, version=None, again=False, speech=True):
                 hear(run, entry)
             done.append(entry["id"])
     return {"scanned": done, "analysis": guard.study.version, "withdrawn": moved,
-            "next": "사용자가 guard review로 확인해야 쓸 수 있습니다."}
+            "next": ("사용자가 personal approve로 목록을 승인하고 남은 보류는 따로 확인하세요."
+                     if guard.personal else "사용자가 guard review로 확인해야 쓸 수 있습니다.")}
 
 
 def sharpen(run, guard, wanted):
@@ -622,11 +623,23 @@ def photo(run, guard, entry, faces, target, side=WATCH_SIDE):
 
 
 def decisions(guard):
-    rows = [row for row in guard.rows if row["type"] in DECISIONS]
+    rows = frozen_rows(guard)
     return digest(json.dumps([TRACKING, rows], ensure_ascii=False, sort_keys=True).encode())
 
 
-def observe(run, kind, source_id, version, begin=None, end=None, faces=False, sound=True):
+def scope_for(guard, slot, entry, kind, faces=False):
+    """역할별로 다른 구간을 허락한 경우에도 해당 수신자의 허락만으로 사본을 만든다."""
+    bond = guard.bond(slot)
+    grant = next(row for row in guard.kinds["grant"] if row["allow"] == bond["allow"])
+    if kind not in grant["kinds"] or (faces and not grant["faces"]):
+        raise WorkshopError("슬롯이 허용한 결과물 종류와 얼굴 설정을 확인하세요.")
+    for part in grant["scope"]:
+        if part["source"] == label(entry) and part["sha256"] == entry["sha256"]:
+            return part
+    raise WorkshopError("이 슬롯에 허락한 원본 판이 아닙니다.")
+
+
+def observe(run, kind, source_id, version, begin=None, end=None, faces=False, sound=True, *, slot=None):
     """프록시나 구간 보기를 가린 상태로 만들고 결과물로 등록한다. 전달은 따로 해제해야 한다."""
     with lock(run_dir(run)):
         guard = Guard(run)
@@ -636,7 +649,13 @@ def observe(run, kind, source_id, version, begin=None, end=None, faces=False, so
         source_path(run, entry, strict=True)
         picture = guard.allowed(entry, "picture", begin, end)
         voice = guard.allowed(entry, "sound", begin, end) if sound else []
+        if slot is not None:
+            limits = scope_for(guard, slot, entry, "still" if still else kind, faces)
+            picture = overlap(picture, limits["picture"])
+            voice = overlap(voice, limits["sound"])
         if not picture and not voice:
+            if guard.personal:
+                raise WorkshopError("보여 줄 수 있는 구간이 없습니다. 승인 목록과 guard status의 보류를 확인하세요.")
             raise WorkshopError(f"{entry['id']}: 아직 보여 줄 수 있는 구간이 없습니다. "
                                 "사용자가 guard review와 guard clear로 먼저 확인해야 합니다.")
         # 요청 옵션이 같아도 화면이 보류되면 소리만 담아야 한다. 등록할 범위 자체를 캐시에 묶는다.
@@ -670,18 +689,21 @@ def observe(run, kind, source_id, version, begin=None, end=None, faces=False, so
             if "sound" in whole and sound else []}
 
 
-def transcript(run, source_id, version):
+def transcript(run, source_id, version, *, slot=None):
     """지울 말과 보류 구간의 단어를 뺀 전사. 가리기 전 전사는 private에만 남는다."""
     with lock(run_dir(run)):
         guard = Guard(run)
         entry = pick_source(guard, source_id, version)
         if not entry["audio"]:
             raise WorkshopError(f"{entry['id']}: 소리 스트림이 없는 원본은 전사할 수 없습니다.")
-        voice = guard.allowed(entry, "sound", *extent(entry, "sound"))
+        whole = extent(entry, "sound")
+        voice = guard.allowed(entry, "sound", *whole)
+        if slot is not None:
+            voice = overlap(voice, scope_for(guard, slot, entry, "transcript")["sound"])
         if not voice:
             raise WorkshopError(f"{entry['id']}: 소리가 모두 보류 상태입니다. 사용자의 확인이 필요합니다.")
         closed = [[a - WORD_ROOM, b + WORD_ROOM]
-                  for a, b in [*guard.mutes(entry), *guard.held(entry, "sound")]]
+                  for a, b in [*guard.mutes(entry), *subtract([whole], voice)]]
         raw = parse_json(read_bytes(hear(run, entry), "전사"), "전사")
         lines = [line for part in raw["segments"] if (line := redact(part, closed))]
         body = {"source": entry["id"], "version": entry["version"], "offset_ms": 0,

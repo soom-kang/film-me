@@ -18,10 +18,12 @@ work/film-flow/RUN_ID/
 ├── sources.json                # IDs and versions without source paths
 ├── moments.md
 ├── run.json
+├── personal.json               # Personal proposal only
 ├── packets/                    # Released copies per recipient and Director catalog deliveries such as C0001/
 ├── receipts/
 ├── private/                    # User and local Workshop only
-│   ├── boundary.json           # User-written boundary record
+│   ├── boundary.json           # Protected and 1.2 only
+│   ├── personal.json           # Personal start record only
 │   ├── contract.json           # Contract sealed by Workshop
 │   ├── paths.json
 │   ├── guard.json
@@ -60,17 +62,25 @@ workshop/materials/             # Local materials excluded from Git
 
 `r01` identifies the first edit revision. Extending the pause on the pier changes the revision. A new output attempt for exactly the same edit changes `a01` instead.
 
+## Personal workspace
+
+Use `mode: personal` only for an explicitly chosen new 1.3 Run on a trusted machine. Same-account processes may reach private files or other roles’ work. Network separation and blind review cannot be guaranteed. Choose Protected if isolation is essential.
+
+The user runs [start, ingest and approve](../workshop/README.md#personal) in a terminal. Workshop records consent in `private/personal.json`. The Coordinator writes only the proposal in `work/film-flow/RUN_ID/personal.json`, with IDs instead of paths. Never copy either file over the other or create `boundary.json`. The Coordinator may invoke approved local operations and bind verified Orca sessions to approved slots. Each slot names its packet. After approval 1, bind the selected session to a separate Director slot for the revision. Never broaden the Pilot assignment.
+
+Check `guard status` before resuming or changing roles. Recheck versions, owner, consent, actual session, model, purpose, slot and revocations. Withdraw affected approvals before replacement. Approval 3 or `personal stop` closes production and sharing. Status and withdrawal remain available. Keep prior records and deliveries. Copies already sent may persist.
+
 <a name="실작-허용-기록"></a>
 
 ## Boundary record
 
-Before creating a Run, confirm that isolation works. After creation, the user records the actual settings and consent in `private/boundary.json`. For v1.2.0 even `ingest` cannot start without that record and all required permissions. Runs under v1.0.0 and v1.1.0 retain their original requirements.
+For Protected and existing 1.2 Runs, check actual isolation for each role before Run creation. After creation, the user records the settings and consent in `private/boundary.json`. Even `ingest` cannot start without that record and all required permissions. Runs under v1.0.0 and v1.1.0 retain their original requirements.
 
 The record attests to existing isolation. Workshop cannot establish the truth of the entries. **Whether Orca can enforce this separation remains unconfirmed.** Neither `--worktree current` nor user consent alone justifies `allowed`.
 
 ### Create the record
 
-1. The Coordinator creates `run.json` under the [protection contract](../workshop/README.md#protection-contract) with `skill_version` `1.2.0`, `workflow` `v7`, `workshop_contract` `1.2` and `engine` `5`.
+1. The Coordinator creates `run.json` under the [protection contract](../workshop/README.md#protection-contract) with `skill_version` `1.3.0`, `workflow` `v7`, `workshop_contract` `1.3`, `engine` `5` and `mode` `protected` (default). Existing 1.2 Runs retain `1.2.0`, `1.2` and no `mode`.
 2. Recheck actual mounts, permissions, network policy and session continuity with the operator.
 3. In your own terminal create the directory and write the file yourself. Models must never read or write it. Replace `jeju`, session details, decision IDs and timestamps with the actual values.
 
@@ -83,7 +93,7 @@ chmod 600 work/film-flow/jeju/private/boundary.json
 ```json
 {
   "run": "jeju",
-  "workshop_contract": "1.2",
+  "workshop_contract": "1.3",
   "checks": {
     "permission": { "state": "allowed", "basis": "DECISION-01", "at": "2026-12-24T10:00:00+09:00" },
     "workshop":   { "state": "allowed", "basis": "HOST-POLICY-01", "at": "2026-12-24T10:05:00+09:00" },
@@ -129,10 +139,10 @@ The updated row cannot start new work on the candidate packet. Never assign the 
 
 | Condition | Stop |
 | --- | --- |
-| At first open, record missing or any check other than `allowed` | All Workshop commands |
+| At first open, record missing or any check other than `allowed` | All Run commands |
 | Record lost or a check fails after opening | All but the limited actions below, including a stop on registration, observation, grants, releases, delivery, graphics, catalog, preview and Master |
 | Missing owner or mismatch with Coordinator or sealed owner | All commands initially. Only the limited actions below remain after opening |
-| Contract differs from `contract.json` or a 1.2 Run is relabeled 1.0 or 1.1 | All Workshop commands |
+| Contract differs from `contract.json` or the sealed mode or version changes | All Run commands |
 | Contract 1.2 added to a 1.1 private directory | All commands. Start a new Run |
 
 If isolation fails or becomes uncertain, mark the entry `denied` or `unknown` and stop that role. Recover delivered copies first. Once the contract has been established, these limited protective and status actions remain available during a boundary failure.
@@ -146,7 +156,7 @@ Other commands read the record at each start and preserve existing files. Check 
 
 ### Relay requests
 
-Model sessions never run Workshop directly. They request work by ID. The Coordinator relays only assigned actions and returns IDs, status and sanitized errors. The user supplies the [two approval hashes](../workshop/README.md#approval-and-output) separately. There is no automatic relay.
+Under Protected, model sessions never run Workshop directly. They request work by ID. The Coordinator relays only assigned actions and returns IDs, status and sanitized errors. The user supplies the [two approval hashes](../workshop/README.md#approval-and-output) separately. There is no automatic relay.
 
 For [graphics](../workshop/README.md#graphics), the Director writes `requests/q07.json` once under the assigned edit directory. The Coordinator passes only revision and request ID. You run `gfx export` and `gfx accept` from your terminal. The Director receives a job ID such as `j01` and `ready`, `held`, `failed` or `unknown`. See [job states](../workshop/README.md#new-artwork).
 
@@ -170,7 +180,7 @@ The worker stops on a missing VM marker, a network connection or an administrato
 | `workshop/materials/kept/` | User-managed versions and templates across Runs. Create a new version for changes. Retirement and revocation are permanent |
 | `output/film-flow/RUN_ID/` | Fresh paths only. Keep delivery and attempt records |
 
-Block all model sessions, including the Coordinator, from originals, caches and private files. Stop before access if tools cannot enforce this. Folder conventions and instructions alone are insufficient. See [write permissions](../AGENTS.md).
+No model, including the Coordinator, may open originals, caches or private files. Protected requires enforcement before access. Personal relies on adherence to these rules. Folder conventions and instructions alone cannot enforce isolation. See [write permissions](../AGENTS.md).
 
 `sources.json` is an ID list. `private/paths.json` is authoritative for paths, hashes and timelines. If only the list is missing, the next command restores it. If the private record is lost or the files disagree, stop registration and production and restore from backup. Preserve IDs.
 
@@ -190,7 +200,7 @@ Git excludes footage, photos, transcripts and personal direction material.
 
 ## Resume a Run
 
-1. The original Coordinator confirms permissions, isolation, versions and workspace. The user personally revisits the [boundary record](#boundary-record) for v1.2.0. Keep older contracts unchanged. Preserve `run`, all four versions and `owner`. Update only `director`, `attempts` and `approvals` as work proceeds.
+1. The original Coordinator verifies permissions, actual settings, versions and workspace. Preserve `run`, versions, `owner` and the required 1.3 `mode`. Keep 1.0–1.2 unchanged. Recheck isolation and the applicable [boundary record](#boundary-record) for Protected or follow [Personal](#personal-workspace).
 2. Compare `run.json` with the actual Orca Task or Dispatch.
 3. Identify the last state and reason for stopping.
 4. Confirm that the previous writer is no longer active.

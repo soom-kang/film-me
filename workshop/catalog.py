@@ -1,4 +1,4 @@
-"""감독이 고를 재료, 키트, 스킬 지침, 참고 카드의 로컬 목록. v1.2 Run에서만 연다.
+"""감독이 고를 재료, 키트, 스킬 지침, 참고 카드의 로컬 목록. v1.2 이후 Run에서 연다.
 
 사용자가 자신의 터미널에서 항목을 고르면 감독의 packet 하나에 그 항목만 놓는다. 자동으로 나가는 자료는
 없고, 감독의 검색도 이미 받은 항목 안에서만 한다. 개인 재료와 참고 카드는 없어도 되는 로컬 자료다.
@@ -603,7 +603,7 @@ def recipient(guard, packet):
     bond, session = guard.bond(safe_name(packet, "packet 이름")), director(guard.run)
     if not session or bond["role"] != "director" or bond["session"] != session:
         raise WorkshopError(CLOSED)
-    require_role(guard.run, bond["role"], bond["model"], bond["session"])
+    require_role(guard.run, bond["role"], bond["model"], bond["session"], allow=bond.get("allow"))
     return bond
 
 
@@ -889,7 +889,7 @@ def add_commands(command):
 
 def dispatch(args):
     if not creative(args.run):
-        raise WorkshopError("v1.2.0 Run에서만 쓰는 명령입니다.")
+        raise WorkshopError("v1.2 이후 Run에서만 쓰는 명령입니다.")
     from . import kept as shelf
     match args.action:
         case "browse":

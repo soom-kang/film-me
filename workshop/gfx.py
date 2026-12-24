@@ -81,7 +81,7 @@ POINTERS = re.compile(r"""(?i)(?<![\w-])(?:src|srcset|href|poster|action|formact
 
 def opened(run):
     if not creative(run):
-        raise WorkshopError("새 그래픽은 v1.2 Run에서만 씁니다.")
+        raise WorkshopError("새 그래픽은 v1.2 이후 Run에서만 씁니다.")
 
 
 def alike(first, second):
@@ -224,7 +224,7 @@ def gather(run, kind, name, request_id, packet):
     if kind == "pilot" and re.fullmatch(r"r[0-9]+", directory.name):
         raise WorkshopError("r01처럼 revision과 같은 이름의 후보에서는 그래픽을 만들지 않습니다.")
     bond = owner(guard, f"{kind}/{directory.name}", packet, True)
-    require_role(run, bond["role"], bond["model"], bond["session"])
+    require_role(run, bond["role"], bond["model"], bond["session"], allow=bond.get("allow"))
     request_id = numbered(request_id, "q")
     request = parse_json(take(directory / "requests" / f"{request_id}.json", "요청", NOTE_LIMIT), "요청")
     graphic = request.get("graphic")

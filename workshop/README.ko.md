@@ -4,7 +4,7 @@
 
 ## 개요
 
-Workshop은 원본 등록, 인물 보호, 전사, 장면 합성, 미리보기, Master 출력을 맡는 Film Me의 로컬 제작 엔진입니다. 감독이 `edit.json`에 장면의 순서와 길이를 적으면 Workshop이 이를 영상으로 만듭니다. 이 문서는 v1.2.0을 기준으로 하며, 앞선 버전으로 시작한 작품은 [앞선 계약의 Run 이어 가기](#앞선-계약의-run-이어-가기)를 따릅니다.
+Workshop은 원본 등록, 인물 보호, 전사, 장면 합성, 미리보기, Master 출력을 맡는 Film Me의 로컬 제작 엔진입니다. 감독이 `edit.json`에 장면의 순서와 길이를 적으면 Workshop이 이를 영상으로 만듭니다. 이 문서는 v1.3.0을 기준으로 하며, 앞선 버전으로 시작한 작품은 [앞선 계약의 Run 이어 가기](#앞선-계약의-run-이어-가기)를 따릅니다.
 
 ![원본과 편집 데이터에서 미리보기와 Master를 만드는 엔진 구조](../docs/figures/engine.ko.svg)
 
@@ -20,14 +20,15 @@ Workshop은 원본 등록, 인물 보호, 전사, 장면 합성, 미리보기, M
 
 ## 보호 계약
 
-Film Me는 보호 프로젝트입니다. 새 Run은 첫 Workshop 명령 전에 `run.json`을 아래처럼 만듭니다.
+Coordinator는 새 Run의 첫 작업 전에 Orca가 발급한 ID로 `run.json`을 만듭니다. 아래는 Workshop 관련 필드입니다. 기본은 `protected`입니다. 새 Run에서 사용자가 공유 위험을 수락하고 [Personal](#personal)을 직접 선택한 경우에만 `personal`을 적습니다. 계약 1.3에서 모드 누락, 알 수 없는 값, 다른 모드의 기록이 섞이면 중단합니다.
 
 ```json
 {
   "run": "jeju",
-  "skill_version": "1.2.0",
+  "skill_version": "1.3.0",
   "workflow": "v7",
-  "workshop_contract": "1.2",
+  "workshop_contract": "1.3",
+  "mode": "protected",
   "engine": "5",
   "owner": "Coordinator 세션",
   "director": "",
@@ -36,13 +37,17 @@ Film Me는 보호 프로젝트입니다. 새 Run은 첫 Workshop 명령 전에 `
 }
 ```
 
-끝까지 바꾸지 않는 값은 `run`과 버전 네 개(`skill_version`, `workflow`, `workshop_contract`, `engine`), 그리고 `owner`입니다. `owner`에는 이 Run을 만든 Coordinator의 실제 세션 ID를 적습니다. Workshop은 이 값이 실작 허용 기록의 `coordinator` 세션과 같은지 보고 처음 한 번 `contract.json`에 봉인합니다. `director`, `attempts`, `approvals`는 진행하면서 owner가 채웁니다. 감독은 지정했을 때나 승인 1에서 고른 뒤에 실제 세션 ID로 적습니다. 그래픽, 글자 스타일, 장면 합성, 재료 전달은 이 세션에만 열립니다.
+끝까지 바꾸지 않는 값은 `run`과 버전 네 개(`skill_version`, `workflow`, `workshop_contract`, `engine`), `mode`, `owner`입니다. `owner`에는 이 Run을 만든 Coordinator의 실제 세션 ID를 적습니다. Workshop은 모드별 기록을 확인하고 최초 owner와 계약, 모드를 `private/contract.json`에 봉인합니다. `director`, `attempts`, `approvals`는 진행하면서 owner가 채웁니다. 감독은 지정했을 때나 승인 1에서 고른 뒤에 실제 세션 ID로 적습니다. 그래픽, 글자 스타일, 장면 합성, 재료 전달은 이 세션에만 열립니다.
 
-모든 명령이 `run`과 버전 네 개부터 읽습니다. 하나라도 없거나 다르면 멈추고, 계약을 낮추거나 올려 진행하지 않습니다. 앞선 버전으로 시작한 Run은 [원래 계약](#앞선-계약의-run-이어-가기)으로만 이어 갑니다.
+Run 명령은 `run`과 버전 네 개부터 읽습니다. 하나라도 없거나 다르면 멈추고, 계약을 낮추거나 올려 진행하지 않습니다. 앞선 버전으로 시작한 Run은 [원래 계약](#앞선-계약의-run-이어-가기)으로만 이어 갑니다.
+
+### 세션 확인
+
+새 Run 전에 Orca의 현재 채팅, 프로젝트, 실제 Coordinator 설정 `gpt-6.3-astra xhigh`를 확인합니다. 값이 비었을 때만 해당 세션의 권한 있는 호스트에서 `.venv/bin/python -m workshop session`을 실행합니다. 인자나 Run 없이 현재 Codex 스레드의 열린 턴만 조회합니다. Orca 세션과 Codex 스레드 ID를 구분하고 출처, 프로젝트, 턴, 모델과 effort를 대조합니다. 충돌하거나 확인할 수 없으면 멈춥니다. 요청값이나 이전 턴으로 채우지 않습니다. 모델에 홈 접근 권한을 주거나 다른 역할을 이 결과로 증명하지 않습니다.
 
 ### 실작 허용 기록부터 적습니다
 
-v1.2.0에서는 Run을 만들기 전에 역할마다 실제 격리를 확인합니다. Run을 만든 뒤에는 사용자가 `private/boundary.json`을 직접 적어야 첫 Workshop 작업을 시작할 수 있습니다. 형식, 적을 수 있는 때, 멈추는 조건은 [작업공간](../docs/workspace.ko.md#실작-허용-기록)에 있습니다. 거절, 미결정, 확인 불가는 모두 중단입니다. 보호를 더하거나 거두거나 상태를 보는 명령을 뺀 모든 명령이 시작할 때마다 이 기록을 다시 읽습니다. 기록은 격리를 만들지 않으며, Orca가 역할별 격리를 강제할 수 있는지는 아직 확인하지 못했습니다.
+Protected와 계약 1.2에서는 Run을 만들기 전에 역할마다 실제 격리를 확인합니다. Run을 만든 뒤에는 사용자가 `private/boundary.json`을 직접 적어야 첫 Run 작업을 시작할 수 있습니다. 형식, 적을 수 있는 때, 멈추는 조건은 [작업공간](../docs/workspace.ko.md#실작-허용-기록)에 있습니다. 거절, 미결정, 확인 불가는 모두 중단입니다. 보호를 더하거나 거두거나 상태를 보는 명령을 뺀 모든 명령이 시작할 때마다 이 기록을 다시 읽습니다. 기록은 격리를 만들지 않으며, Orca가 역할별 격리를 강제할 수 있는지는 아직 확인하지 못했습니다.
 
 [기록 예시](../docs/workspace.ko.md#만드는-순서)를 기준으로 실제 세션마다 한 줄씩 적습니다. Coordinator는 owner와 같아야 합니다. Run에는 `permission`, `workshop`, `tools`를, 역할마다 `files`, `network`, `continuity`를 기록합니다. 각 항목에는 상태(`state`), 근거(`basis`), 확인 시각(`at`)이 필요합니다. 입력 읽기 전용, 맡은 폴더에만 쓰기, 비공개 자료 차단, 허가된 모델 연결, 같은 세션의 재개 여부를 실제 설정에서 확인합니다. 모든 항목이 `allowed`여야 합니다. 사용자가 소유한 파일의 권한은 600으로 둡니다.
 
@@ -56,18 +61,18 @@ v1.2.0에서는 Run을 만들기 전에 역할마다 실제 격리를 확인합�
 
 `pilot/`과 `revisions/`는 모델 세션이 고칠 수 있는 폴더이므로 믿지 않습니다. Workshop은 거기에서 입력만 읽고 **결과는 하나도 쓰지 않습니다.** 만든 파일은 모두 `private/`에 두며, 그 가운데 해제하고 전달한 사본만 packet으로 나갑니다. 감독 자신이 만든 미리보기도 같습니다.
 
-이 경계는 세션을 실행하는 환경이 강제해야 합니다. Workshop은 모델 세션이 직접 닿을 수 없는 곳에서 실행하고, 일반 요청에는 번호와 상태, 정리된 오류만 돌려줍니다. [승인에 필요한 정보](#승인과-출력)는 사용자가 별도로 전합니다. 강제할 수 없는 역할이 있으면 미디어를 열기 전에 멈춥니다. 사용자의 허락이 격리를 대신하지 않습니다. `guard packet`도 이미 막아 둔 방법을 사용자가 확인해 적는 기록이며 격리를 만들지 않습니다.
+Protected에서는 세션을 실행하는 환경이 이 경계를 강제해야 합니다. Workshop은 모델 세션이 직접 닿을 수 없는 곳에서 실행하고, 일반 요청에는 번호와 상태, 정리된 오류만 돌려줍니다. [승인에 필요한 정보](#승인과-출력)는 사용자가 별도로 전합니다. 강제할 수 없는 역할이 있으면 미디어를 열기 전에 멈춥니다. 사용자의 허락이 격리를 대신하지 않습니다. `guard packet`도 이미 막아 둔 방법을 사용자가 확인해 적는 기록이며 격리를 만들지 않습니다.
 
 ### 명령을 실행하는 사람
 
 | 실행 | 명령 |
 |---|---|
-| 사용자가 자신의 터미널에서 직접 | `guard review`, `guard speech`, `guard exempt`, `guard clear`, `guard packet`, `guard grant`, `note`, `play`, `--play`, `gfx export`, `gfx accept`, `catalog browse`, `catalog give`, `catalog draft`, `catalog keep`, `catalog retire`, `catalog revoke` |
+| 사용자가 자신의 터미널에서 직접 | Personal의 `personal start`, `ingest`, `personal approve`, `personal stop`과 공통 `guard review`, `guard speech`, `guard exempt`, `guard clear`, `guard packet`, `guard grant`, `note`, `play`, `--play`, `gfx export`, `gfx accept`, `catalog browse`, `catalog give`, `catalog draft`, `catalog keep`, `catalog retire`, `catalog revoke` |
 | 푸는 쪽일 때만 사용자 확인 | `guard lift` |
-| 직접 그린 그림을 만든 세션 밖에 줄 때만 사용자 확인 | `guard release` |
+| 직접 그린 그림을 만든 세션 밖에 줄 때만 사용자 확인 | Protected의 `guard release`, Personal의 `personal share` |
 | 역할의 요청을 받은 로컬 Workshop | 나머지 전부. `master`는 Coordinator의 요청만 받음 |
 
-사용자 명령은 터미널이 아니면 거절하고, 화면에 나온 값을 그대로 입력해야 확정합니다. 이 확인은 실수를 막는 장치입니다. 모델 세션을 막는 일은 위의 격리가 맡습니다.
+확인 문구는 사용자만 자기 터미널에서 입력합니다. Personal에서 Coordinator는 아래 [승인 범위의 로컬 명령](#personal)만 호출합니다. 응답은 번호, 상태와 정리된 오류로 제한합니다. 계약 1.3에서 수동 `guard packet`, `grant`, `release`, `deliver` 절차는 Protected 전용입니다.
 
 ## 준비
 
@@ -87,13 +92,16 @@ input/                                  원본. 읽기만 합니다
 cache/filmvision/                       이 기기에서 빌드한 도구
 work/film-flow/RUN_ID/
   run.json  sources.json  brief.md  moments.md
+  personal.json                         Personal의 허용 제안
   assets/                               따로 등록할 투명 PNG, MOV
   packets/PACKET/                       받는 사람 한 명의 해제본 (R0001.mp4), 재료 목록 (C0001/)
   receipts/                             Coordinator만 보는 기록
   pilot/CANDIDATE/  revisions/r01/      맡은 세션의 편집 입력만
     story.md  edit.json  gfx/lamp/index.tsx  requests/q07.json
   private/                              사용자와 로컬 Workshop 전용
-    boundary.json  contract.json        실작 허용 기록과 계약 표시
+    boundary.json                       Protected의 실작 허용 기록
+    personal.json                       Personal의 시작 기록
+    contract.json                       봉인한 계약
     graphics/j07/                       record.json  bundle/  return/  result/
     catalog/ledger.json                 재료 목록을 전달한 기록
     paths.json                          원본의 번호, 경로, 해시, 시간축. 등록의 기준
@@ -118,8 +126,8 @@ workshop/materials/kept/                여러 Run이 함께 쓰는 고정 버�
 
 | 단계 | Workshop에서 하는 일 | 넘어가는 조건 |
 |---|---|---|
-| 1. Brief | 없음. 미디어를 열지 않음 | 범위, 주인공, 음성, 모델별 허락, 격리, 필수·선택 효과를 합의하고 사용자가 실작 허용 기록을 적음 |
-| 2. Ingest | `ingest`, `list`, `guard scan`, 사용자의 `guard review` | 등록 실패를 처리하고 사용자가 확인을 마침 |
+| 1. Brief | 없음. 미디어를 열지 않음 | 범위, 주인공, 음성, 모델별 허락, 모드, 필수·선택 효과를 합의하고 모드별 시작 조건을 확인함 |
+| 2. Ingest | `ingest`, `list`, `guard scan`, 직접 검토 또는 Personal 목록 승인 | 등록 실패를 처리하고 사용자가 확인을 마침 |
 | 3. Discover | `proxy`, `view`, `transcribe`, `place`, `orient`, `clock`, `note` | 맡은 해제본을 실제로 보고 들음 |
 | 4. Story | `note`로 이야기 등록 | Pilot으로 만들 방향을 정함 |
 | 5. Pilot | `pilot`, 비교할 때 `neutral`. 지정한 감독은 `catalog`, `gfx`도 | 승인 1 |
@@ -127,6 +135,66 @@ workshop/materials/kept/                여러 Run이 함께 쓰는 고정 버�
 | 7. Polish | 새 revision에서 `range`, `gfx`, `preview` | 감독이 전체 해제본을 보고 들음 |
 | 8. Review | 해제하고 전달한 미리보기 | 승인 2 |
 | 9. Master | `master`, 사용자의 `play` | 사용자가 그 파일을 끝까지 본 뒤 승인 3 |
+
+### Personal
+
+**계약 1.3, `mode`가 `personal`인 새 Run 전용입니다.** 본인이 촬영한 자료를 신뢰하는 기기에서 다룰 때 선택합니다. 같은 계정의 다른 프로세스가 원본, 비공개 파일과 다른 역할의 작업에 닿을 수 있습니다. 통신 목적지 제한, 완전한 블라인드, 이미 보낸 자료 회수는 보장할 수 없습니다. 격리가 필요하면 Protected로 시작합니다. 모드는 바꾸지 않습니다.
+
+**사용자**가 자신의 터미널에서 Run과 owner, 공유 위험을 확인하고 허락한 경로만 명시해 등록합니다. `private/personal.json`에 시작 기록이 남습니다. `boundary.json`을 만들지 않습니다. 아직 모델 전송은 허용되지 않습니다.
+
+```bash
+workshop personal start --run jeju
+workshop ingest --run jeju --version v1 input/day1
+```
+
+**Coordinator**는 `workshop guard scan --run jeju --no-speech`로 전사 없이 추적합니다. [등록과 첫 확인](#등록과-첫-확인)의 실패·정밀 추적 규칙도 적용합니다. 실제 번호와 버전으로 `work/film-flow/jeju/personal.json`에 제안을 씁니다. 아래는 후보 한 명의 범위만 보입니다.
+
+```json
+{"roles":[{"slot":"one","role":"candidate","model":"gpt-6.3-astra xhigh",
+ "purpose":"pilot","output":"pilot/A","kinds":["view","pilot"],
+ "sources":[{"source":"S001","version":"v1","picture":[[0,12000]],"sound":[[3000,5000]]}]}]}
+```
+
+- 첫 제안에 필요한 역할을 모읍니다. 이후에는 새 slot만 제안합니다. 이미 쓴 이름은 철회 뒤에도 다시 쓰지 않습니다. `slot`이 packet 이름입니다. `model`에는 Film Flow의 모델 ID와 명명된 effort 사이에 공백을 둡니다.
+- `role`별 `kinds`는 아래 표에서 고릅니다. `output`은 후보와 감독만 한 폴더씩 지정합니다. 후보는 `pilot/A`처럼 Pilot 하나, 감독은 Pilot 하나 또는 `revisions/r01` 같은 한 판을 맡습니다.
+- `sources`는 원본 판마다 한 항목입니다. `picture`와 `sound`는 각각 생략하거나 `[]`면 허용 없음, `"all"`이면 그 판의 해당 스트림 전체, 구간 목록이면 시작 포함·끝 제외 정수 ms입니다. 한 스트림 이상을 허용합니다. `faces` 기본은 `hidden`입니다. `protagonist`도 사용자가 터미널에서 별도로 `guard exempt`로 정한 예외만 허용합니다.
+
+| `role` | `kinds` |
+| --- | --- |
+| `coordinator` | `proxy`, `view`, `still`, `transcript`, `note`, `places`, `neutral` |
+| `scout` | `proxy`, `view`, `still`, `transcript` |
+| `close_look` | `view`, `still` |
+| `candidate` | `view`, `still`, `pilot`, `range` |
+| `director` | `proxy`, `view`, `still`, `transcript`, `note`, `places`, `range`, `pilot`, `preview`, `timeline` |
+| `audience` | `preview` |
+
+**사용자**는 터미널에서 `workshop personal approve --run jeju`로 실제 모델 전송 목록을 검토합니다. Workshop은 원본 버전과 해시를 고정합니다. 검토 중 바뀌면 다시 확인합니다. 승인하면 정상적으로 추적해 가린 화면과 지정한 소리만 열립니다. 미추적·불확실한 화면, 보류, 수동 가림과 음소거는 유지합니다. 자동 처리는 얼굴, 문서와 민감한 말을 놓칠 수 있습니다. 전체 시청으로 기록하지 않습니다. 직접 검토는 `guard review`와 `guard clear`로 합니다. 메모, 재료, 그림, 템플릿 보관도 별도 사용자 확인이 필요합니다.
+
+**Coordinator**는 중립적인 대기 요청으로 시작합니다. 실제 Orca 세션, Dispatch와 적용된 모델·effort를 대조한 뒤 한 slot에 한 세션만 연결합니다. Workshop은 입력한 값의 일관성만 확인합니다. Coordinator 자신은 owner 세션으로 `--dispatch` 없이 연결합니다. 담당 감독은 `run.json`의 `director` 세션이어야 합니다. 승인 1 뒤 그 세션에 본편용 별도 감독 slot을 연결합니다. 다음은 후보에게 12초를 무음으로 주는 예입니다. 실제 ID로 바꾸세요. 소리를 포함하면 3000~5000ms 구간만 따로 요청합니다.
+
+```bash
+workshop personal bind --run jeju --slot one --session SID --dispatch DID --model 'gpt-6.3-astra xhigh'
+workshop view --run jeju --source S001 --version v1 --from-ms 0 --to-ms 12000 --slot one --silent
+workshop personal share --run jeju --slot one --product P0001
+```
+
+Personal에서 역할마다 범위가 다르면 `proxy`, `view`, `transcribe`에 `--slot`을 붙입니다. 위 예시에서 `--silent`만 빼면 같은 12초 구간 중 허용한 3~5초의 소리만 담습니다. `--slot`을 빼면 로컬에서 열 수 있는 전체 범위로 만들며 해당 역할의 허락을 벗어난 파일은 전달이 거절됩니다.
+
+**감독 선택과 교체** · 승인 1은 `approvals`에 정수 `approval` 1, 선택한 원래 Pilot 결과물 번호 `pilot`, 사용자의 `text`와 시간대가 있는 `at`으로 적습니다. 중립 사본을 비교했다면 대응표에서 선택한 원래 번호를 찾습니다. 본편은 해당 Pilot 제작자와 같은 세션에 배정합니다. 다른 세션으로 교체할 때는 기존 허락을 먼저 철회하고 새 허락을 받습니다. `transfers`에는 `role`을 `director`로, `pilot`을 해당 번호로, `from`과 `to`를 전후 세션으로 적고 교체를 허락한 `text`, `at`과 방향 결정 `direction`을 남깁니다. `keep`이면 새 판에서 승인 2를 다시 받습니다. `restart`이면 새 Pilot에서 승인 1부터 받습니다. 승인과 교체 기록을 지우거나 덮어쓰지 않습니다.
+
+**관객** · 감독이 전체를 보고 Review에 올릴 때 새 세션에 배정합니다. 이때 감독에게 전달한 최신 전체 시사본 한 판이 고정됩니다. 다시 시청시키려면 별도 호출 승인과 새 세션, 해당 `preview` 결과물 번호를 포함한 새 관객 slot 승인이 필요합니다.
+
+확인한 전달만 사용합니다. 파생물은 해당 slot의 종류와 모든 기여 원본의 판, 해시, 구간, 화면·소리와 얼굴 허락을 만족해야 합니다. Audience에는 첫 안전한 전체 시사본 한 판만 줍니다. 새 그림이 보여 확인이 필요하면 사용자가 끝까지 본 뒤 터미널에서 같은 `personal share`를 실행합니다. Master는 자동 전달하지 않습니다. Personal에서는 `guard packet`, `guard grant`, `guard release`, `guard deliver`를 쓰지 않습니다.
+
+**재개와 철회** · 상태에서 실제 승인 ID를 확인합니다. 두 번째 명령은 사용자가 해당 허락을 철회할 때만, 마지막은 작품 전체를 끝낼 때만 씁니다.
+
+```bash
+workshop guard status --run jeju
+workshop guard revoke --run jeju --id A0001 --reason withdrawn
+workshop personal stop --run jeju
+```
+
+`slots`의 `approval`이 철회할 번호입니다. `active`와 해당 전달의 `reusable`이 모두 참이고 현재 Orca 배정이 일치할 때만 `placed`에 표시한 전달 `L`을 재사용합니다. 종료하면 원본 해시를 다시 읽지 않습니다. 해제 `R`만 확인되면 같은 `share`로 이어 갑니다. 복사 `V`만 남으면 상태 조회에서 격리합니다. 불확실한 상태, 노출, 해시 변경, 철회는 재시도하지 말고 번호와 이유를 보고합니다. 수신자 교체 전 기존 허락을 철회하고, 범위 변경은 새 slot으로 승인받습니다. 철회한 허락과 그 파생물은 되살리지 않습니다. 중단이나 승인 3 뒤에는 제작과 전달을 닫고 상태 조회와 철회를 유지합니다. 기존 납품물은 보존합니다.
 
 ### 등록과 첫 확인
 
@@ -137,7 +205,7 @@ workshop guard scan --run jeju
 workshop guard status --run jeju
 ```
 
-- `ingest`에서 경로를 빼면 `input/` 전체를 등록합니다. 파일을 교체했다면 새 버전 이름을 쓰고, 경로까지 바뀌었다면 `--id S001`을 붙입니다.
+- Protected에서 `ingest` 경로를 빼면 `input/` 전체를 등록합니다. 파일을 교체했다면 새 버전 이름을 쓰고, 경로까지 바뀌었다면 `--id S001`을 붙입니다.
 - 하나라도 실패하면 명령은 실패로 끝납니다. 성공한 파일은 등록되고, 실패는 `F001` 같은 번호와 이유로 남습니다. 실제 경로는 `private/paths.json`에만 있습니다.
 - 회전 정보가 서로 다르거나 비스듬하면 미확정 상태로 등록합니다.
 - 스트림의 시작이나 끝 시각을 알 수 없으면 추정하지 않고 등록을 보류합니다.
@@ -198,7 +266,7 @@ workshop pts --run jeju --source S001 --ms 123000
 
 ### 허락, 해제, 전달
 
-파일을 만드는 일과 보여 주는 일은 다릅니다. 모델이 파일을 받으려면 네 단계를 모두 거칩니다.
+다음 명령과 승인 1 뒤의 갱신 예시는 Protected용입니다. [Personal](#personal)은 `bind`와 `share`를 씁니다. 모델이 파일을 받으려면 네 단계를 모두 거칩니다.
 
 ```bash
 workshop guard packet --run jeju --name director1 --role director --model "Opus 5.6 xhigh" \
@@ -219,7 +287,7 @@ workshop guard deliver --run jeju --release R0001 --packet director1
 3. **해제**는 허락 범위 안에서 파일 하나를 받는 사람 하나에 묶는 일입니다. 파일의 해시와 분석 버전도 함께 묶습니다. 허락 여러 개를 합쳐야 범위를 채우면 `--grant`를 모두 적습니다. 적지 않은 허락은 이름이 같아도 근거로 세지 않습니다. 파일에 쓰인 모든 원본이 허락에 있어야 하며, 화면과 소리가 없는 지명 요약도 같습니다.
 4. **전달**은 해시를 다시 확인한 사본을 `packets/PACKET/R0001.확장자`에 놓는 일입니다. 해제의 역할, 모델, 세션, 목적이 packet과 모두 같아야 합니다. 해제 하나는 한 번만 전달합니다.
 
-v1.2 Run의 `guard packet`은 누가 어느 판을 쓰는지 모호해지지 않도록 `--output`을 좁게만 받습니다.
+계약 1.2와 1.3 Protected의 `guard packet`은 누가 어느 판을 쓰는지 모호해지지 않도록 `--output`을 좁게만 받습니다.
 
 | 적은 값 | 결과 |
 |---|---|
@@ -273,9 +341,9 @@ workshop catalog --run jeju give --packet director2 --item ID@VERSION --detail
 
 드러나는 얼굴이 하나도 없는 Pilot과 미리보기는 얼굴 허락(`--faces protagonist`)이 없는 사람에게도 해제할 수 있습니다.
 
-**직접 그린 그림이 보이는 결과물**은 명령의 출력에 `user_check`가 붙습니다. 그 그림을 만든 세션 밖(예: Audience)에 주려면 사용자가 `play`로 끝까지 본 뒤 자신의 터미널에서 `guard release`를 실행하고, 그림 안에 개인정보, 허락받지 않은 인용, 확인하지 않은 대사와 지명이 없음을 확인합니다. 그림으로 그린 글자는 Workshop이 알아낼 수 없기 때문입니다. 확인은 번호와 해시가 같은 파일 하나에만 통하며 허락을 대신하지 않습니다.
+**직접 그린 그림이 보이는 결과물**은 명령의 출력에 `user_check`가 붙습니다. 그 그림을 만든 세션 밖(예: Audience)에 주려면 사용자가 `play`로 끝까지 본 뒤 자신의 터미널에서 `guard release`(Personal은 같은 `personal share`)를 실행하고, 그림 안에 개인정보, 허락받지 않은 인용, 확인하지 않은 대사와 지명이 없음을 확인합니다. 그림으로 그린 글자는 Workshop이 알아낼 수 없기 때문입니다. 확인은 번호와 해시가 같은 파일 하나에만 통하며 허락을 대신하지 않습니다.
 
-**모델이나 세션이 바뀌면** 다음 순서로 합니다. 앞선 허락은 이어지지 않습니다.
+**Protected에서 모델이나 세션이 바뀌면** 다음 순서로 합니다. 앞선 허락은 이어지지 않습니다.
 
 1. 바뀐 역할의 작업을 멈춥니다.
 2. `guard revoke`로 그 packet `K`와 이전 허락 `G`를 거둡니다. 전달본도 함께 격리되고, 그 세션이 만든 Pilot, `range`, 미리보기도 더 쓸 수 없습니다.
@@ -405,7 +473,7 @@ workshop orient --run jeju --file work/film-flow/jeju/packets/director1/orientat
 
 ```json
 {
-  "contract": "1.2",
+  "contract": "1.3",
   "rev": "r01",
   "output": { "width": 1920, "height": 1080, "fps": "30/1" },
   "sources": { "S001": "card copy 1", "S002": "card copy 1" },
@@ -678,7 +746,7 @@ workshop catalog --run jeju find --packet director2 --word quiet
 
 ## Pilot과 가린 비교
 
-감독을 이미 정했다면 [권한 예시](#허락-해제-전달)처럼 `pilot/A`만 배정하고 필요한 자료를 전달합니다. `workshop pilot --run jeju --candidate A --packet director1`으로 Pilot 하나를 만들어 승인 1을 받은 뒤, 같은 세션에 [본편 권한](#승인-1-뒤에-본편-권한을-새로-줍니다)을 새로 줍니다. 아래 비교 예시와는 별개의 진행 방식입니다.
+Protected에서 감독을 이미 정했다면 [권한 예시](#허락-해제-전달)처럼 `pilot/A`만 배정하고 필요한 자료를 전달합니다. `workshop pilot --run jeju --candidate A --packet director1`으로 Pilot 하나를 만들어 승인 1을 받은 뒤, 같은 세션에 [본편 권한](#승인-1-뒤에-본편-권한을-새로-줍니다)을 새로 줍니다. 아래 비교 예시와는 별개의 진행 방식입니다.
 
 비교한다면 같은 사건을 다룬 두 후보를 60~90초로 만들고, 촬영분이 짧으면 둘 다 똑같이 줄입니다. 감독이 정해지기 전에는 `run.json`의 `director`를 비워 둡니다. 이때는 그래픽, 글자 스타일, 장면 합성, 피부 보정, 재료 목록을 쓰지 않고 두 후보가 같은 기본 기능으로 만듭니다.
 
@@ -688,7 +756,7 @@ workshop catalog --run jeju find --packet director2 --word quiet
 
 두 후보에게 가린 사본만 주었다면 두 Pilot 모두 주인공까지 가려진 채로 나옵니다. 그대로 비교하고 해제할 수 있습니다. 후보는 자기 `preview.mp4`를 폴더에서 열 수 없으므로, 스스로 볼 Pilot과 `range`도 `--kind pilot`, `--kind range` 허락으로 해제해 전달합니다.
 
-아래는 비교 절차의 일부입니다. 두 packet을 만든 뒤 `range`를 요청하기 전에 [허락과 해제, 전달](#허락-해제-전달)을 각각 마치세요. 예시의 번호는 실제로 받은 값으로 바꿉니다.
+아래는 Protected의 비교 절차입니다. Personal은 [slot 연결과 전달](#personal)을 사용합니다. 두 packet을 만든 뒤 `range`를 요청하기 전에 [허락과 해제, 전달](#허락-해제-전달)을 각각 마치세요. 예시의 번호는 실제로 받은 값으로 바꿉니다.
 
 ```bash
 workshop guard packet --run jeju --name cand1 --role candidate --model "Astra 6.3 xhigh" \
@@ -704,7 +772,7 @@ workshop play --run jeju --product P0031
 
 `neutral`은 서로 다른 두 세션이 각자의 packet으로 만든 Pilot만 받아, 순서를 섞고 메타데이터를 지운 `pilot-a.mp4`, `pilot-b.mp4`의 결과물 번호를 돌려줍니다. 두 파일은 `private/neutral/PACKET/`에만 있습니다. 사용자는 `play`로 봅니다. 대응표는 `receipts/neutral-map-PACKET.json`에 있으며 선택 전에는 Coordinator만 보관합니다.
 
-Audience에게는 첫 번째 안전한 전체 `preview.mp4`의 해제본과 짧은 대상 관객 설명만 줍니다. 해제본은 사용자가 보는 파일과 해시가 같습니다. Audience에게 허락한 얼굴이나 소리 범위가 그 파일보다 좁으면 다른 판으로 대신하지 않고 Review를 보류합니다.
+Audience에게는 첫 번째 안전한 전체 `preview.mp4`의 해제본과 짧은 대상 관객 설명만 줍니다. 해제본은 사용자가 보는 파일과 해시가 같습니다. Personal에서 후보와 Audience는 별도 세션을 쓰지만 강제 격리된 블라인드로 보고하지 않습니다. Audience에게 허락한 얼굴이나 소리 범위가 그 파일보다 좁으면 다른 판으로 대신하지 않고 Review를 보류합니다.
 
 ## 승인과 출력
 
@@ -726,10 +794,10 @@ workshop preview --run jeju --rev r01 --packet director2
 | `edit.snapshot.json` | 렌더링한 편집 그대로 |
 | `timeline.json` | 컷 배치, 보이는 층, 소리의 위치 |
 | `frames.jsonl` | 출력 프레임마다 실제로 쓴 원본 프레임과 구도. 로컬 전용 |
-| `frozen/` | 추적, 방향, 시각, 지명, 보호 결정, 피부 보정 자리, 만든 packet이 받은 범위(`limits.json`)의 사본. 그래픽의 소스와 결과(`graphics/`), 합성 자료(`scene/`), 글꼴(`fonts/`), 배치와 스타일(`graphics.json`)도 포함. 위치 좌표와 허락 기록은 없음. 로컬 전용 |
+| `frozen/` | 추적, 방향, 시각, 지명, 보호 결정, 피부 보정 자리, 만든 packet이 받은 범위(`limits.json`)의 사본. 그래픽의 소스와 결과(`graphics/`), 합성 자료(`scene/`), 글꼴(`fonts/`), 배치와 스타일(`graphics.json`)도 포함. Personal은 판단에 쓴 목록 승인 번호와 원본 구간만 포함. 촬영 좌표와 수신자 정보는 제외. 로컬 전용 |
 | `binding.json` | 위 파일의 해시, 원본 버전, 보호 상태, 근거가 된 해제와 packet, 화면에 쓴 지명, 출력 조건, 도구의 버전과 실행 파일 해시 |
 
-모두 `private/`에 있으므로 모델 세션은 어느 파일도 직접 열지 못합니다. `preview.mp4`와 `timeline.json`만 결과물로 등록되어 해제하고 전달할 수 있습니다. 사용자가 로컬 `preview` 명령의 JSON에서 `rev`, `product`, `binding_sha256`, `preview_sha256`을 확인합니다. 시청한 결과물 번호를 대조한 뒤 승인할 때 판 번호와 두 해시를 그대로 Coordinator에게 알려 줍니다. 비공개 파일과 전체 로그는 전달하지 않습니다. 시청한 판과 해시가 일치하는지 불분명하거나 권한상 전달할 수 없으면 승인을 보류합니다. Coordinator가 `private/`를 직접 열어 찾지 않습니다.
+모두 `private/`에 있으므로 모델 세션은 어느 파일도 직접 열지 않습니다. `preview.mp4`와 `timeline.json`만 결과물로 등록되어 해제하고 전달할 수 있습니다. 사용자가 로컬 `preview` 명령의 JSON에서 `rev`, `product`, `binding_sha256`, `preview_sha256`을 확인합니다. 시청한 결과물 번호를 대조한 뒤 승인할 때 판 번호와 두 해시를 그대로 Coordinator에게 알려 줍니다. 비공개 파일과 전체 로그는 전달하지 않습니다. 시청한 판과 해시가 일치하는지 불분명하거나 권한상 전달할 수 없으면 승인을 보류합니다. Coordinator가 `private/`를 직접 열어 찾지 않습니다.
 
 사용자는 `workshop play --run jeju --product P…`로 전체를 보고 듣습니다. 승인한 뒤 Coordinator가 `preview`의 출력값을 승인 2에 옮기고, 출력 직전에 실행 기록을 적습니다.
 
@@ -752,7 +820,7 @@ workshop play --run jeju --product P0052
 
 ### 승인마다 남길 기록
 
-[Film Flow 인수인계 규칙](https://github.com/soom-kang/film-flow/blob/v1.2.0/skills/film-flow/references/handoff.md)에 따라 `run.json`에 사용자의 승인 문장과 시각을 그대로 남깁니다. 아래는 승인마다 필요한 정보입니다. 위 예시에서 Workshop의 두 해시를 쓰는 것은 승인 2입니다.
+선택한 Film Flow의 `references/handoff.md`에 따라 `run.json`에 사용자의 승인 문장과 시각을 그대로 남깁니다. 아래는 승인마다 필요한 정보입니다. 위 예시에서 Workshop의 두 해시를 쓰는 것은 승인 2입니다.
 
 | 승인 | 무엇을 기록하나요? |
 | --- | --- |
@@ -764,7 +832,7 @@ workshop play --run jeju --product P0052
 
 - `path`는 파일이 아니라 attempt 폴더이며 끝에 `/`를 붙이지 않습니다. `running` 상태는 Run 전체에서 하나만 둡니다.
 - `master`는 시작할 때와 결과를 확정하기 직전에 원본, 편집, 동결본, 프레임 표, 도구, 승인 2, 실행 기록, 현재의 철회와 보류, 미리보기의 근거가 된 전달과 packet을 새로 읽습니다. 하나라도 다르면 확정하지 않습니다.
-- 그래픽 코드를 다시 실행하거나 사람 윤곽과 대상을 다시 찾지 않습니다. 다만 그래픽의 근거, 재료와 키트의 철회, 감독의 세션, 실작 허용 기록은 지금 상태로 다시 확인합니다.
+- 그래픽 코드를 다시 실행하거나 사람 윤곽과 대상을 다시 찾지 않습니다. 다만 그래픽의 근거, 재료와 키트의 철회, 감독의 세션, 모드별 허용 기록은 지금 상태로 다시 확인합니다.
 - 출력은 `private/renders/`의 동결본으로 만듭니다. `revisions/r01/edit.json`은 승인 뒤에 바뀌지 않았는지 볼 때만 읽습니다.
 - 렌더 도중 근거를 철회하면 이미 시작한 인코딩은 끝까지 진행할 수 있으나 해당 Master를 발행하지 않습니다. 확정과 등록은 같은 잠금 안에서 처리합니다. 확정 이후의 철회는 이미 만든 파일의 전달과 재사용을 막습니다. 실패한 attempt 폴더는 다시 쓰지 않습니다.
 - 동결한 뒤 보호가 더 엄격해졌거나, 쓰인 구간의 사람 자취나 방향이 달라졌거나, 화면에 쓴 지명이 바뀌었으면 새 revision과 승인 2가 필요합니다.
@@ -778,10 +846,14 @@ workshop play --run jeju --product P0052
 
 오류는 `중단:`으로 시작하고 종료 코드 1을 돌려줍니다. 명령이나 옵션을 잘못 적었으면 2입니다. 이때도 잘못된 옵션의 이름만 알리고 입력한 값은 되풀이하지 않습니다. 원본 경로, 파일 이름, 좌표, 가린 말은 출력하지 않습니다.
 
-아래에서 효과를 빼거나 바꾸라는 말은 선택 효과에만 해당합니다. Brief의 필수 효과이면 그 구간을 멈추고 사용자의 결정을 받습니다.
+표의 수동 packet 지정과 해제 명령은 Protected용입니다. Personal에서는 [새 slot 승인, 연결, 전달](#personal) 절차를 따릅니다. 아래에서 효과를 빼거나 바꾸라는 말은 선택 효과에만 해당합니다. Brief의 필수 효과이면 그 구간을 멈추고 사용자의 결정을 받습니다.
 
 | 메시지에 있는 말 | 뜻과 다음 할 일 |
 |---|---|
+| 제작 모드가 없거나 다릅니다, 이미 시작했거나 기존 기록이 있습니다 | 작업을 중단하고 원래 Run, 모드와 owner를 확인합니다. 기존 파일을 교체하거나 다시 시작하지 않습니다 |
+| 열린 턴이 없습니다, Coordinator 설정이 다릅니다 | [세션 확인](#세션-확인)을 따릅니다. 실제 채팅과 모델을 확인하기 전에는 Run을 만들지 않습니다 |
+| 이미 쓴 슬롯입니다, 허락되지 않았거나 철회한 슬롯입니다 | `guard status`로 현재 허락을 확인합니다. 새 범위는 [Personal](#personal)의 새 slot으로 승인받습니다 |
+| 확인 중 원본, 목록 또는 분석이 변경됐습니다 | 변경된 목록을 다시 확인하기 전에는 전달하지 않습니다 |
 | 출력 폴더 하나만 적습니다, 이미 맡고 있는 출력 폴더, director 역할로만 맡깁니다 | [`--output`의 제한](#허락-해제-전달)에 걸렸습니다. 폴더 하나로 좁히거나 이미 맡은 packet을 이어 씁니다. 거절을 피하려고 `run.json`의 `director`를 바꾸지 않습니다 |
 | 계약 값이 없거나 다릅니다, 계약 표시가 run.json과 다릅니다, 기록이 섞인 Run | `run.json`이 시작한 계약과 다릅니다. 기존 Run이나 `contract.json`을 고쳐 맞추지 말고 owner가 확인합니다 |
 | 실작 허용 기록이 없습니다, allowed가 아닙니다, 이 역할, 모델, 세션이 없습니다 | 사용자가 실제 격리를 확인하고 [실작 허용 기록](../docs/workspace.ko.md#실작-허용-기록)을 적습니다. 확인하지 못하면 시작하지 않습니다 |
@@ -794,7 +866,7 @@ workshop play --run jeju --product P0052
 | receipt.json이 이 묶음의 결과가 아닙니다, 약속한 형식이 아니어서 | 다른 job의 결과이거나 옮기다 바뀌었습니다. 같은 묶음을 VM에서 다시 그립니다 |
 | 두 칸의 공통 시각을 확인할 수 없습니다 | `clock.json`에서 맞추거나, 같은 순간이 아니면 `simultaneous`를 `false`로 적습니다 |
 | 윤곽을 놓쳤습니다, 대상을 놓쳤습니다, 배치가 화면 밖으로 나갑니다 | 구간을 줄이거나 고정 배치로 바꾸거나 그 효과를 뺍니다 |
-| 직접 그린 그림이 보이는 결과물입니다 | 사용자가 `play`로 본 뒤 자신의 터미널에서 `guard release`를 실행합니다 |
+| 직접 그린 그림이 보이는 결과물입니다 | 사용자가 `play`로 본 뒤 자신의 터미널에서 `guard release` 또는 Personal의 동일한 `personal share`를 실행합니다 |
 | 다른 Workshop 작업이 이 Run에 쓰고 있습니다 | 앞 명령이 끝난 뒤 다시 실행합니다 |
 | 먼저 guard scan으로 | 그 원본의 추적이 없습니다. `guard scan`을 실행합니다 |
 | 보류 상태입니다 | 사용자가 `guard review`로 보고 `guard clear`하거나 구간을 바꿉니다 |
@@ -824,7 +896,11 @@ workshop play --run jeju --product P0052
 
 ## 앞선 계약의 Run 이어 가기
 
-시작한 Film Flow 버전과 owner로만 이어 갑니다. `run.json`의 버전을 고쳐 새 기능을 열지 않습니다. 새 기능이 필요하면 v1.2.0으로 새 Run을 만듭니다.
+시작한 Film Flow 버전과 owner로만 이어 갑니다. `run.json`의 버전을 고쳐 새 기능을 열지 않습니다. 새 기능이 필요하면 v1.3.0으로 새 Run을 만듭니다. 계약 1.0~1.2에는 `mode`와 Personal 기록을 넣지 않습니다.
+
+### v1.2.0 Run 이어 가기
+
+스킬 `1.2.0`, workflow `v7`, 계약 `1.2`, 엔진 `5`를 유지합니다. 기존 격리, 사용자 경계 기록과 packet 절차를 따릅니다. `boundary.json`의 `workshop_contract`와 `edit.json`의 `contract` 모두 `"1.2"`입니다.
 
 ### v1.1.0 Run 이어 가기
 
@@ -852,7 +928,7 @@ workshop play --run jeju --product P0052
 
 - 네트워크를 쓰지 않으며 URL, 재생 목록, 심볼릭 링크, 허용한 폴더 밖의 경로를 받지 않습니다.
 - 로컬 작업 허락은 전송 허락이 아닙니다. 모델에 자료를 보내는 일은 자료와 모델마다, 유료 호출과 공개는 건마다 따로 허락받습니다.
-- 공유와 업로드는 Workshop이 하지 않습니다.
+- Workshop은 승인된 로컬 packet에만 사본을 놓습니다. 직접 업로드하거나 게시하지 않습니다.
 
 ## 한계
 
@@ -867,7 +943,7 @@ workshop play --run jeju --product P0052
 - 긴 편집은 `private/cache/`에 시간당 1GB가 넘는 PCM을 남길 수 있습니다. 관찰본과 `range`도 캐시에 있으므로, 비우면 등록된 결과물을 다시 만들어야 합니다.
 - 근거가 된 전달본 하나를 거두면 그 구간과 관계없는 결과물도 함께 막힐 수 있습니다. 긴 변이 1920보다 큰 원본은 첫 해제 전에 `guard scan --fine`을 끝내야 이런 일이 줄어듭니다.
 - 화면이나 소리 조각의 끝은 ffmpeg가 끝내며 알린 화면 수와 길이로만 맞춰 봅니다. 화면의 내용은 확인하지 않습니다.
-- Python CLI, VM 렌더, 장면 합성, 실영상 편집은 실행하지 않았습니다. 처리 시간, 추적 성능, Core Image가 그린 화면의 위아래 방향은 확인하지 못했습니다. 첫 원본에서 `guard review --veiled`로 원의 위치부터 봅니다. 사람 윤곽과 대상 추적을 더한 FilmVision은 실제 기기에서 Swift 릴리스 빌드까지만 성공했습니다. 실행하지 않았으므로 동작과 품질은 확인하지 못했습니다.
+- 이 버전의 CLI, VM 렌더, 장면 합성을 실제 작품에서 확인하지 못했습니다. 처리 시간, 추적 성능, Core Image가 그린 화면의 위아래 방향은 확인하지 못했습니다. 첫 원본에서 `guard review --veiled`로 원의 위치부터 봅니다. 사람 윤곽과 대상 추적을 더한 FilmVision은 실제 기기에서 Swift 릴리스 빌드까지만 성공했습니다. 실행하지 않았으므로 동작과 품질은 확인하지 못했습니다.
 - 투명 경계의 색, 한글 글꼴, 머리카락과 손의 윤곽, 군중 속 추적은 실제 화면으로 확인하지 못했습니다. 구간본에서 사람이 봅니다.
 - 그림의 코드 검사는 잘못된 요청을 일찍 돌려보낼 뿐입니다. 격리는 VM이 맡고, 그림에 숨긴 글자나 닮은꼴은 사용자가 봐야 압니다. 영수증도 서명이 아닙니다.
 - 9:16 별도 납품, 화면 안정화, 외부 LUT, 목표 LUFS 정규화, 사물 뒤 가림, 배경 복원은 지원하지 않습니다.

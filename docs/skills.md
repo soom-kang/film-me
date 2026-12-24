@@ -2,7 +2,7 @@
 
 **English** · [한국어](skills.ko.md) · [Film Me](../README.md) · [Guide](README.md)
 
-The [catalog](../workshop/skill-index.json) contains 27 guides written for Film Me. You decide which to share. The Director adapts them to the scene or leaves the cut alone. Film Flow v1.2.0 workflow v7 controls the process. [Project rules](../AGENTS.md) and [Workshop protection decisions](../workshop/README.md#protection-decisions) control access to picture and sound.
+The [catalog](../workshop/skill-index.json) contains 27 guides written for Film Me. You decide which to share. The Director adapts them to the scene or leaves the cut alone. Film Flow v1.3.0 workflow v7 controls the process. [Project rules](../AGENTS.md) and [Workshop protection decisions](../workshop/README.md#protection-decisions) control access to picture and sound.
 
 ![You browse the local catalog and send selected entries. The Director can search only that packet.](figures/skills.svg)
 
@@ -10,15 +10,7 @@ The [catalog](../workshop/skill-index.json) contains 27 guides written for Film 
 
 ## What a clone contains
 
-**A new Mac can browse all 27 guides without any external skill installation.** The v1.2.0 tag also contains 13 full project `SKILL.md` files. See [all entries](#all-27-skills).
-
-| Group | Count | In the clone |
-| --- | --- | --- |
-| Project editions | 7 | The same `SKILL.md` as on the development machine |
-| Replaced locally by external installations | 6 | The earlier project `SKILL.md` differs from the development machine |
-| External installations only | 14 | Project guide only |
-
-The 13 links under `.claude/skills/` point to those same 13 files in `.agents/skills/`. The six replacements and 14 additions account for **20 external installations**. At release, the user's separately managed installations, extra links and `skills-lock.json` stayed local. Redistribution terms also needed review. Cloning cannot reproduce those installations.
+**v1.3.0 includes 27 project guides and 27 corresponding `SKILL.md` files.** Each skill directory under `.agents/skills/` has a matching link in `.claude/skills/`. The v1.2.0 column in [all entries](#all-27-skills) describes the previous release.
 
 Installing another skill leaves the Director's permissions unchanged. [Catalog code](../workshop/catalog.py) reads project guides. It neither collects nor runs installed instructions or scripts. The Director can search only delivered entries.
 
@@ -58,11 +50,11 @@ At the harbor, start with `watch` to see the reaction. Consult `video-editing` f
 
 ## Send a guide to the Director
 
-For a route to the harbor, the clone has no `remotion-maps/SKILL.md`. Its project guide still offers a useful principle.
+For a route to the harbor, the `remotion-maps` project guide offers a useful principle.
 
 > Draw a simple line that makes the order and direction clear. Exact scale can wait.
 
-During a v1.2.0 Run, use your own terminal. Replace `RUN_ID` with `run` in `run.json`. Replace `director2` with the `--name` assigned to this session and revision by [the full-film packet](../workshop/README.md#renew-access-after-approval-1). A candidate packet cannot carry over.
+Use your own terminal. Replace `RUN_ID` with `run` in `run.json`. Replace `director2` with the `--name` assigned to this session and revision by [the full-film packet](../workshop/README.md#renew-access-after-approval-1). A candidate packet cannot carry over.
 
 Browse locally.
 
@@ -93,9 +85,9 @@ To animate that line, separately share the [route kit](../workshop/kit/route.tsx
 
 ## All 27 skills
 
-[skill-index.json](../workshop/skill-index.json) holds the guide text. The clone column describes the v1.2.0 tag. Links open files in your current checkout. `lock` marks an external installation on the development machine. The six marked “changed” may therefore open a different version locally.
+[skill-index.json](../workshop/skill-index.json) holds the guide text. The v1.2.0 column describes the previous tag. Links open files in your current checkout. `lock` marks an external installation on the development machine. The six marked “changed” may therefore open a different version locally.
 
-| Skill | Clone `SKILL.md` | Origin | Use | Scope and limits |
+| Skill | v1.2.0 `SKILL.md` | Origin | Use | Scope and limits |
 | --- | --- | --- | --- | --- |
 | [video-editing](../.agents/skills/video-editing/SKILL.md) | Project edition | lock, changed | Guide | Choose events, cuts and timing for `edit.json` without a target duration or automatic edit rules |
 | [taste-distillation](../.agents/skills/taste-distillation/SKILL.md) | Yes | Project | Guide | Separate observation, interpretation, reuse and reasons to omit |

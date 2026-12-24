@@ -20,6 +20,8 @@ After a day at the harbor with friends, you confirm access restrictions and put 
 
 You want to compare two short cuts of the same event before choosing a Director. Without opening any footage, the Coordinator asks who can appear, whose voice can be heard, which models may participate and how much you can spend. You agree that graphics are optional. These decisions make up the **Brief**.
 
+The isolation and registration steps in this example and stage table describe Protected, the default. In [Personal](../workshop/README.md#personal), accept shared access risks and approve the list before sharing scoped copies with verified sessions. Neither comparison nor Audience viewing has enforced isolation.
+
 You and the operator confirm [file and network isolation](getting-started.md#isolation-and-playback) for each role. Once isolation, versions and permissions are in place, the Coordinator opens a **Run** for this film and records the details in `run.json` and `brief.md`.
 
 ### Protect the people at the pier

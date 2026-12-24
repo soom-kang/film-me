@@ -31,7 +31,7 @@ from .catalog import (
 )
 from .core import (
     WorkshopError, confirm, contract_fields, digest, file_digest, inside, lock, making, now, only_user,
-    parse_json, read_bytes, regular, run_dir, stable_digest, worded, write_json,
+    owner, parse_json, read_bytes, regular, run_dir, stable_digest, worded, write_json,
 )
 from .guard import PLACES, Guard, job_record
 from .place import plain, private_names, reveals
@@ -146,6 +146,8 @@ def adopted(run, rev, graphic):
              "frozen_sha256": frozen, "preview_sha256": preview,
              "frames_sha256": file_digest(regular(home / "frames.jsonl", "프레임 표")),
              "timeline_sha256": file_digest(regular(home / "timeline.json", "timeline"))}
+    if whole["workshop_contract"] == "1.3":
+        whole["owner"] = owner(run)
     if not agrees(parse_json(sealed, "binding.json"), whole) or not agrees(limits, given):
         raise WorkshopError("동결본이 이 판의 기록과 다릅니다. 보관하지 않습니다.")
     rows = parse_json(read_bytes(run_dir(run) / "run.json", "run.json"), "run.json").get("approvals")

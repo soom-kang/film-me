@@ -21,18 +21,18 @@
 
 ## Film Flow와 Film Me의 연결
 
-Film Flow와 Film Me는 서로 다른 저장소입니다. Orca에서 Film Me 프로젝트를 열고 `$film-flow`로 요청하면 진행 담당자(Coordinator)가 전역 스킬에 적힌 제작 절차를 따릅니다. 장면을 고르고 컷을 결정하는 감독(Director)은 별도 세션에서 일합니다. 같은 모델이 두 역할을 맡아도 세션은 나눕니다.
+Film Flow와 Film Me는 서로 다른 저장소입니다. Orca에서 Film Me 프로젝트를 열고 `$film-flow`로 요청하면 진행 담당자(Coordinator)가 선택한 스킬에 적힌 제작 절차를 따릅니다. 장면을 고르고 컷을 결정하는 감독(Director)은 별도 세션에서 일합니다. 같은 모델이 두 역할을 맡아도 세션은 나눕니다.
 
 Film Me가 감독에게 제공하는 작업 환경을 **하네스**라고 부릅니다. 감독은 사용자가 건넨 재료를 골라 쓰거나, 고쳐 쓰거나, 직접 새로 그릴 수 있습니다. 컷은 `edit.json`에 적고 새 그림은 `gfx/`에 그립니다. Workshop이 편집 지시를 처리하고, 감독은 허락받은 결과를 보고 다시 편집합니다. [스킬 가이드](skills.ko.md#고른-사용법을-감독에게-전달하기)도 사용자가 건넨 범위에서만 찾습니다.
 
 | 구성 | 있는 곳 | 원문 |
 | --- | --- | --- |
-| 제작 규칙, 역할, 승인 | 전역에 설치한 `film-flow` v1.2.0 | [SKILL.md](https://github.com/soom-kang/film-flow/blob/v1.2.0/skills/film-flow/SKILL.md), [단계](https://github.com/soom-kang/film-flow/blob/v1.2.0/skills/film-flow/references/stages.md), [인수인계](https://github.com/soom-kang/film-flow/blob/v1.2.0/skills/film-flow/references/handoff.md) |
-| Coordinator, Director, Audience 세션 | Orca가 실행하는 격리된 환경 | [모델과 역할](models.ko.md) |
+| 제작 규칙, 역할, 승인 | 선택한 `film-flow` v1.3.0 | [SKILL.md](https://github.com/soom-kang/film-flow/blob/v1.3.0/skills/film-flow/SKILL.md), [단계](https://github.com/soom-kang/film-flow/blob/v1.3.0/skills/film-flow/references/stages.md), [인수인계](https://github.com/soom-kang/film-flow/blob/v1.3.0/skills/film-flow/references/handoff.md) |
+| Coordinator, Director, Audience 세션 | Orca의 별도 세션 | [모델과 역할](models.ko.md) |
 | 등록, 보호, 편집, 출력 명령 | 이 저장소의 `workshop/` | [Workshop CLI](../workshop/README.ko.md), [명령 진입점](../workshop/__main__.py) |
 | 저장소 안의 쓰기 권한 | 이 저장소의 `AGENTS.md` | [작업 지침](../AGENTS.md) |
 
-작품 한 편의 작업과 기록을 **Run**이라고 합니다. 새 Run을 만들려면 스킬 `1.2.0`, workflow `v7`, Workshop 계약 `1.2`, 엔진 `5`가 모두 맞아야 합니다. Workshop은 `run.json`에 적힌 값을 [core.py](../workshop/core.py)의 계약과 맞춰 봅니다.
+작품 한 편의 작업과 기록을 **Run**이라고 합니다. 새 Run을 만들려면 스킬 `1.3.0`, workflow `v7`, Workshop 계약 `1.3`, 엔진 `5`와 고정된 모드가 모두 맞아야 합니다. 아래 격리와 인수인계 예시는 Protected 기준입니다. [Personal](../workshop/README.ko.md#personal)에서는 공유 위험을 수락하고 직접 입력을 지정한 뒤 역할별 목록을 승인합니다. Workshop은 `run.json`에 적힌 값을 [core.py](../workshop/core.py)의 계약과 맞춰 봅니다.
 
 ### 파일은 어디에 있나요?
 
@@ -147,8 +147,8 @@ VM을 뺀 나머지는 모두 이 기기 안에서 동작합니다. FilmVision�
 ## 지켜야 할 경계
 
 - 원본, 추적 좌표, 위치 정보, 원래 파일 이름은 사용자와 로컬 Workshop만 다룹니다.
-- Coordinator를 포함한 모든 모델 세션은 자기에게 해제된 사본만 볼 수 있어야 합니다. 도구로 격리를 강제할 수 없으면 자료에 접근하기 전에 멈춥니다.
-- v1.2.0 Run은 사용자가 [실작 허용 기록](workspace.ko.md#실작-허용-기록)을 적기 전에는 어떤 Workshop 명령도 시작하지 않습니다.
+- Protected에서는 Coordinator를 포함한 모든 모델 세션은 자기에게 해제된 사본만 볼 수 있어야 합니다. 도구로 격리를 강제할 수 없으면 자료에 접근하기 전에 멈춥니다.
+- v1.2.0 및 v1.3.0 Protected Run은 사용자가 [실작 허용 기록](workspace.ko.md#실작-허용-기록)을 적기 전에는 어떤 Workshop 명령도 시작하지 않습니다.
 - 감독이 쓴 코드는 렌더 VM에서만 실행합니다. VM이 없다는 이유로 이 기기에서 대신 실행하지 않습니다.
 - 외부 모델에 자료를 보내려면 모델별, 자료별로 명시적인 승인을 받습니다.
 - 비용이 드는 작업과 작품 공개도 각각 승인을 받습니다.

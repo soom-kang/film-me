@@ -20,7 +20,8 @@ from . import gfx, lettering, orientation, place, sync
 from .bridge import Chain, raw_input, tools
 from .core import (
     CLEAN, RATE, ROOT, Study, WorkshopError, cache_dir, cache_key, contract_fields, creative,
-    digest, ffmpeg, file_digest, folder, inside, lock, numbered, parse_json, private_dir, publish,
+    digest, ffmpeg, file_digest, folder, inside, lock, making, numbered, owner as run_owner,
+    parse_json, private_dir, publish,
     read_bytes, ready, regular, require_role, run_dir, safe_name, scratch, write_json,
 )
 from .edit import (
@@ -193,9 +194,12 @@ def still_allowed(live, plan):
 
 def authorize(run, live, plan, data):
     """만든 packet, 받은 자료, 실작 허용 기록의 역할·모델·세션, 정해진 감독을 지금 기록으로 다시 본다."""
+    making(run)
     bond = live.row(plan.bond, "packet") if plan.bond else None
+    if live.personal and not bond:
+        raise WorkshopError("Personal 편집에는 승인받은 배정이 필요합니다.")
     if bond:
-        require_role(run, *(bond[key] for key in ("role", "model", "session")))
+        require_role(run, bond["role"], bond["model"], bond["session"], allow=bond.get("allow"))
         if (plan.bond in live.lifted
                 or set(plan.grounds) - {row["id"] for row in received(live, bond["packet"])}):
             raise WorkshopError("이 판을 맡은 packet이나 받은 자료를 거둬 결과를 내지 않습니다.")
@@ -435,6 +439,8 @@ def owner(guard, home, packet, blind):
         raise WorkshopError(f"{home} 폴더를 맡은 packet이 여럿입니다. --packet으로 하나를 고르세요.")
     if live:
         return live[0]
+    if guard.personal:
+        raise WorkshopError(f"{home}의 유효한 배정이 없습니다. 승인한 새 폴더와 personal bind를 확인하세요.")
     if known:
         raise WorkshopError(f"{home} 폴더를 맡은 packet을 거뒀습니다. 사용자가 guard packet으로 새 대상을 "
                             "정하고 자료를 다시 전달해야 합니다.")
@@ -449,7 +455,7 @@ def bind(run, kind, directory, data, packet, strict=True, bare=False):
     guard, plain = Guard(run), undecided(run, kind)
     bond = owner(guard, f"{kind}/{directory.name}", packet, plain)
     if bond:
-        require_role(run, *(bond[key] for key in ("role", "model", "session")))
+        require_role(run, bond["role"], bond["model"], bond["session"], allow=bond.get("allow"))
         guard.lens = packet_views(guard, bond["packet"])
     permit_graphics(run, data, bond)
     plan = load_plan(run, data, strict, guard, plain, bare, bond["id"] if bond else None)
@@ -573,7 +579,7 @@ def write_frames(plan, target):
 def freeze(plan, room):
     """이 판이 쓴 분석과 결정, 그림, 합성 자료, 글꼴, 만든 사람이 받은 범위를 모은다.
 
-    촬영 위치 좌표와 허락 기록은 넣지 않는다. 캐시와 job 폴더를 비워도 여기 있는 파일로 Master를 만든다.
+    촬영 위치 좌표와 수신자 정보는 넣지 않는다. 캐시와 job 폴더를 비워도 여기 있는 파일로 Master를 만든다.
     그림의 고정한 소스와 결과는 graphics/JOB/에, 그림의 ID와 job의 짝은 graphics.json의 jobs에 있다.
     """
     guard, home = plan.guard, room / "frozen"
@@ -625,6 +631,8 @@ def seal(plan, kind, hashes):
             "bond": plan.bond, "releases": plan.grounds,
             "facts": plan.guard.facts(plan.scope, plan.places), "quality": QUALITY,
             "tools": tools(), **hashes}
+    if body["workshop_contract"] == "1.3":
+        body["owner"] = run_owner(plan.run)
     return json.loads(json.dumps(body))
 
 
@@ -911,9 +919,12 @@ def neutral(run, packet, names):
                 if why := guard.authority(row):
                     raise WorkshopError(why[1])
             fresh(guard, *(room / name for name in named))
-            write_json(chart, {"packet": packet, "files": {
-                name: {"candidate": directory.name, "preview_sha256": row["sha256"]}
-                for name, (row, directory) in named.items()}}, new=True, mode=0o600)
+            files = {}
+            for name, (row, directory) in named.items():
+                files[name] = {"candidate": directory.name, "preview_sha256": row["sha256"]}
+                if guard.personal:
+                    files[name]["pilot"] = row["id"]
+            write_json(chart, {"packet": packet, "files": files}, new=True, mode=0o600)
             home.mkdir()
             for name in named:
                 publish(room / name, home / name)

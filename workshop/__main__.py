@@ -1,7 +1,7 @@
 """명령행 진입점: .venv/bin/python -m workshop
 
-모든 명령은 run.json의 계약부터 읽는다. v1.0 Run은 기존 동작과 출력을 그대로 쓰고, v1.1과 v1.2 Run은
-파일 경로 대신 결과물 번호를 돌려준다. gfx와 catalog은 v1.2 Run에서만 연다.
+session은 Run 없이 읽는다. v1.0 Run은 기존 동작과 출력을 그대로 쓰고, v1.1 이후 Run은
+파일 경로 대신 결과물 번호를 돌려준다. gfx와 catalog은 v1.2부터 연다.
 
 v1.2에서는 자료를 만들거나 열거나 넓히는 명령마다 실작 허용 기록을 다시 읽는다. 좁히고 거두고 상태를 보는
 명령은 그 기록이 막힌 뒤에도 할 수 있다.
@@ -12,11 +12,11 @@ import json
 import re
 import sys
 
-from . import adopt, catalog, gfx, guard, library, place, protected, render, sight
-from .core import ROOT, WorkshopError, confirm, creative, making, modern, only_user, worded
+from . import adopt, catalog, gfx, guard, library, personal, place, protected, render, session, sight
+from .core import ROOT, WorkshopError, confirm, creative, is_personal, making, modern, only_user, worded
 
 MEDIA = ("picture", "sound")
-# v1.2 Run에서만 여는 명령
+# v1.2부터 여는 명령
 CREATIVE = ("gfx", "catalog")
 # 전달을 정리하지 않고 시작하는 명령. 앞은 원본 목록만 다루고, 뒤는 결정부터 기록한 뒤 스스로 정리한다.
 PLAIN = ("ingest", "list", "pts")
@@ -74,6 +74,10 @@ def parser():
         item.add_argument("--faces", choices=("hidden", "protagonist"),
                           help="v1.1. 예외로 정한 주인공 얼굴을 보일지. 빼면 모두 가림")
         item.add_argument("--silent", action="store_true", help="v1.1. 소리를 넣지 않음")
+        scoped(item)
+
+    def scoped(item):
+        item.add_argument("--slot", help="Personal. 이 슬롯이 받을 수 있는 화면과 소리 구간으로 제한")
 
     def bound(item):
         item.add_argument("--packet", help="v1.1. 이 packet의 대상이 받은 범위로만 만듦. 빼도 폴더를 맡은 "
@@ -86,16 +90,30 @@ def parser():
         choice.add_argument("--rev")
         choice.add_argument("--candidate")
 
+    commands.add_parser("session", help="Run 없이 현재 Orca Coordinator의 Codex 턴 확인")
+    home = commands.add_parser("personal", help="v1.3. 공유 환경에서 작품별 허락 관리")
+    home = home.add_subparsers(dest="action", required=True)
+    command("start", "사용자. 새 Personal Run의 공유 위험을 확인하고 로컬 처리 허용", home=home)
+    command("approve", "사용자. Run 폴더의 personal.json에 적힌 새 슬롯 목록 확인", home=home)
+    item = command("bind", "승인 슬롯을 실제 Orca 수신 세션에 연결", home=home)
+    item.add_argument("--slot", required=True)
+    item.add_argument("--session", required=True)
+    item.add_argument("--dispatch", help="Coordinator 외에는 실제 Dispatch 번호 필수")
+    item.add_argument("--model", required=True, help="확인한 모델과 effort를 공백으로 연결")
+    item = command("share", "현재 허락 안에서 결과물 하나를 해제하고 전달", home=home)
+    item.add_argument("--slot", required=True)
+    item.add_argument("--product", required=True)
+    command("stop", "사용자. 새 제작과 전달 종료", home=home)
     item = command("ingest", "허용한 파일과 폴더를 등록")
     item.add_argument("--version", required=True)
     item.add_argument("--id")
-    item.add_argument("paths", nargs="*", help="v1.1에서 생략하면 input 전체")
+    item.add_argument("paths", nargs="*", help="Personal은 사용자 직접 지정 필수. 그 밖의 v1.1 이상은 생략 시 input 전체")
     command("list", "등록한 버전, 현재 상태, 등록 실패")
     watching(command("proxy", "프록시 만들기", source="must"))
     watching(command("view", "원본 구간 보기", source="must", span="must", player=True))
     command("pts", "순간 메모의 ms를 PTS로 변환", source="must").add_argument(
         "--ms", type=int, required=True)
-    command("transcribe", "오프라인 한국어 전사", source="must")
+    scoped(command("transcribe", "오프라인 한국어 전사", source="must"))
     command("orient", "v1.1. 관찰자의 orientation.json 발행").add_argument("--file", required=True)
     command("place", "v1.1. 촬영 위치 후보를 읽거나 places.json 발행", source=True).add_argument(
         "--file")
@@ -310,13 +328,15 @@ def cleared(run, result):
 
 
 def current(args):
-    """v1.1과 v1.2 Run의 명령. 파일 경로가 아니라 번호와 상태를 돌려준다.
+    """v1.1 이후 Run의 명령. 번호와 상태를 돌려준다.
 
     앞선 전달부터 정리하고, 넓히거나 만드는 명령이면 실작 허용 기록을 읽은 뒤 시작한다.
     """
     run, action = args.run, getattr(args, "action", None)
     if args.command in CREATIVE and not creative(run):
-        raise WorkshopError("이 명령은 v1.2 Run에서만 씁니다.")
+        raise WorkshopError("이 명령은 v1.2 이후 Run에서만 씁니다.")
+    if args.command == "personal" and action == "stop":
+        return personal.dispatch(args)
     if args.command not in PLAIN and action not in SWEEPING:
         guard.recover(run)
         if action not in SAFE:
@@ -330,6 +350,8 @@ def current(args):
 def perform(args):
     run = args.run
     match args.command:
+        case "personal":
+            return personal.dispatch(args)
         case "guard":
             return guarded(args)
         case "gfx":
@@ -337,17 +359,21 @@ def perform(args):
         case "catalog":
             return shelved(args)
         case "ingest":
+            if is_personal(run):
+                only_user()
+                if not args.paths:
+                    raise WorkshopError("Personal은 사용자가 등록할 파일 또는 폴더를 지정해야 합니다.")
             return library.ingest(run, args.version, args.paths or ["input"], args.id)
         case "list":
             return library.listing(run)
         case "proxy" | "view":
             span = (args.from_ms, args.to_ms) if args.command == "view" else (None, None)
             return sight.observe(run, args.command, args.source, args.version, *span,
-                                 args.faces == "protagonist", not args.silent)
+                                 args.faces == "protagonist", not args.silent, slot=args.slot)
         case "pts":
             return library.to_pts(run, args.source, args.version, args.ms)
         case "transcribe":
-            return sight.transcript(run, args.source, args.version)
+            return sight.transcript(run, args.source, args.version, slot=args.slot)
         case "orient":
             return adopt.turns(run, args.file)
         case "place":
@@ -411,17 +437,26 @@ def legacy(args):
         case "master":
             return render.master(run, args.rev, args.attempt)
         case _:
-            only = "v1.2" if args.command in CREATIVE else "v1.1이나 v1.2"
-            raise WorkshopError(f"이 명령은 {only} Run에서만 씁니다.")
+            only = "v1.2" if args.command in CREATIVE else "v1.1"
+            raise WorkshopError(f"이 명령은 {only} 이후 Run에서만 씁니다.")
 
 
 def main():
     args = parser().parse_args()
     try:
-        fresh = modern(args.run)
-        if fresh and getattr(args, "play", False):
-            only_user()
-        result = current(args) if fresh else legacy(args)
+        if args.command == "session":
+            result = session.current()
+        elif args.command == "personal" and args.action == "start":
+            result = personal.start(args.run)
+        else:
+            fresh = modern(args.run)
+            if getattr(args, "slot", None) is not None and not is_personal(args.run):
+                raise WorkshopError("--slot은 Personal에서만 사용합니다.")
+            if args.command == "personal" and not is_personal(args.run):
+                raise WorkshopError("계약 1.3의 Personal Run에서만 사용할 수 있습니다.")
+            if fresh and getattr(args, "play", False):
+                only_user()
+            result = current(args) if fresh else legacy(args)
         if isinstance(result, dict):
             print(json.dumps(result, ensure_ascii=False, indent=2))
             if getattr(args, "play", False):

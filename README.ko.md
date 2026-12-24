@@ -4,7 +4,7 @@
 
 [English](README.md) · **한국어** · [문서 목록](docs/README.ko.md)
 
-**Film Me는 [Film Flow](https://github.com/soom-kang/film-flow/tree/v1.2.0)와 함께 쓰는 macOS용 영상 제작 하네스입니다.** 여행과 일상에서 직접 찍은 영상과 사진을 한국어 브이로그로 엮습니다. Film Flow가 제작 절차와 역할을 정하고, 별도 세션의 AI 감독이 장면을 골라 편집하면 Film Me의 로컬 도구인 Workshop이 영상으로 만듭니다.
+**Film Me는 [Film Flow](https://github.com/soom-kang/film-flow)와 함께 쓰는 macOS용 영상 제작 하네스입니다.** 여행과 일상에서 직접 찍은 영상과 사진을 한국어 브이로그로 엮습니다. Film Flow가 제작 절차와 역할을 정하고, 별도 세션의 AI 감독이 장면을 골라 편집하면 Film Me의 로컬 도구인 Workshop이 영상으로 만듭니다.
 
 사용자는 시안으로 방향을 고르고, 전체 편집본을 승인한 뒤, 마지막으로 납품 파일을 직접 보고 듣습니다. 기본 납품물은 촬영 당시의 대화와 현장음을 담은 `master.mp4` 한 편(1920×1080, 30fps)입니다.
 
@@ -20,9 +20,9 @@
 | 필수 설치와 선택 설치 | [설치 조회표](docs/getting-started.ko.md#설치-조회표) |
 | 다른 Mac에서 쓸 수 있는 스킬 | [clone 범위](docs/skills.ko.md#clone-범위) · [27개 스킬 목록](docs/skills.ko.md#27개-목록) |
 
-**v1.2.0을 clone하면 프로젝트가 쓴 스킬 활용 가이드 27개와 `SKILL.md` 13개를 받습니다.** 13개 중 7개는 개발 기기와 같고 6개는 외부 스킬을 설치하기 전의 프로젝트판입니다. 나머지 14개는 가이드만 있습니다. 개발 기기의 외부 설치본 20개는 자동으로 복원되지 않습니다.
+**Film Me v1.3.0에는 프로젝트 가이드 27개와 각 스킬의 폴더 27개가 들어 있습니다.** 카탈로그는 사용자가 선택한 가이드만 감독에게 전달합니다.
 
-외부 스킬을 따로 설치하지 않아도 사용자가 [필요한 가이드를 감독에게 전달](docs/skills.ko.md#고른-사용법을-감독에게-전달하기)할 수 있습니다. 실제 제작에는 Orca, 전역 `film-flow`, 로컬 도구와 역할별 접근 격리가 필요합니다.
+외부 스킬을 따로 설치하지 않아도 사용자가 [필요한 가이드를 감독에게 전달](docs/skills.ko.md#고른-사용법을-감독에게-전달하기)할 수 있습니다. 실제 제작에는 Orca, 해당 Run의 `film-flow`, 로컬 도구와 모드별 접근 확인이 필요합니다.
 
 ## Film Flow와 함께 만드는 한 편
 
@@ -36,12 +36,12 @@ Orca에서 `$film-flow`를 부르면 진행 담당자(Coordinator)가 Film Flow�
 | --- | --- | --- |
 | Brief → Ingest → Discover | 조건을 합의하고 원본을 보호한 뒤 허락받은 장면을 보고 듣습니다. | 누가 어떤 화면과 소리를 볼 수 있는지 정합니다. |
 | Story → Pilot | 지정한 감독이 시안 한 편을 만들거나 두 후보가 같은 사건을 다르게 편집합니다. | **승인 1** · 감독과 방향 |
-| Edit → Polish → Review | 같은 감독이 본편을 다듬고 독립 관객이 첫 안전한 시사본을 한 번 봅니다. | **승인 2** · 전체 시사본과 출력 조건 |
+| Edit → Polish → Review | 같은 감독이 본편을 다듬고 새 관객 세션이 첫 안전한 시사본을 한 번 봅니다. | **승인 2** · 전체 시사본과 출력 조건 |
 | Master | Coordinator의 요청으로 Workshop이 승인된 판을 출력합니다. | **승인 3** · 보고 들은 그 파일 |
 
 ## 빠른 시작
 
-Apple Silicon Mac에서 Python 3.12.x, uv, ffmpeg-full, ffplay, Swift 도구를 준비합니다. 새 Mac이라면 [전역 스킬과 오프라인 패키지 준비](docs/getting-started.ko.md#film-flow-연결하기)를 먼저 읽어 보세요. 아래 명령은 저장소 루트에서 실행합니다.
+Apple Silicon Mac에서 Python 3.12.x, uv, ffmpeg-full, ffplay, Swift 도구를 준비합니다. 새 Mac이라면 [스킬 선택과 오프라인 패키지 준비](docs/getting-started.ko.md#film-flow-연결하기)를 먼저 읽어 보세요. 아래 명령은 저장소 루트에서 실행합니다.
 
 ```bash
 uv sync --offline --frozen
@@ -50,9 +50,12 @@ uv sync --offline --frozen
 
 음성 전사에는 미리 준비한 MLX Whisper large v3를 씁니다. 감독이 그래픽을 직접 그리는 작품에만 [오프라인 렌더 VM](docs/getting-started.ko.md#그래픽을-쓸-때만-준비할-것)이 더 필요합니다.
 
-도움말은 CLI가 열리는지만 알려 줍니다. **역할별 파일 접근과 통신이 실제로 제한되는지 확인한 뒤에만 원본을 준비하세요.** 격리를 확인할 수 없으면 미디어를 열지 않고 Brief만 상의합니다. Run을 만든 뒤에는 사용자가 [실작 허용 기록](docs/workspace.ko.md#실작-허용-기록)을 남겨야 첫 Workshop 작업을 시작할 수 있습니다.
+새 작품은 Film Me와 [Film Flow v1.3.0](https://github.com/soom-kang/film-flow/releases/tag/v1.3.0), workflow v7, Workshop 계약 `1.3`, 엔진 `5`를 함께 씁니다. Orca가 불러온 프로젝트 또는 전역 스킬이 v1.3.0인지 확인하세요. 기존 Run은 처음 사용한 버전으로 이어갑니다.
 
-격리가 확인되면 영상과 사진을 `input/`에 둔 뒤 Orca에서 이 프로젝트와 Astra 6.3 xhigh 세션을 선택합니다. [첫 요청 예시](docs/getting-started.ko.md#첫-요청-보내기)를 참고해 `$film-flow`로 제작을 요청하세요.
+도움말은 CLI가 열리는지만 알려 줍니다. 원본은 `input/`에 두고 열기 전에 Film Me 프로젝트의 Astra 6.3 xhigh Coordinator와 [첫 요청과 모드](docs/getting-started.ko.md#첫-요청-보내기)를 정하세요.
+
+- 기본은 **Protected**입니다. 모든 역할의 격리를 확인할 수 없으면 Run을 만들지 않고 Brief에서 멈춥니다. 원본 등록 전에 [실작 허용 기록](docs/workspace.ko.md#실작-허용-기록)을 적습니다.
+- **Personal**은 신뢰하는 Mac에서 본인 촬영분을 다룰 때 직접 선택합니다. 다른 프로세스가 비공개 파일에 닿을 수 있고 통신 격리와 완전한 블라인드를 보장할 수 없습니다. [직접 터미널에서 시작하고 지정한 원본을 등록](workshop/README.ko.md#personal)한 뒤 이 작품의 수신자, 모델, 화면과 소리 범위를 승인합니다. 허락을 철회하거나 Run을 중단해 이후 전달을 막습니다.
 
 ## 문서 바로가기
 
@@ -71,7 +74,7 @@ uv sync --offline --frozen
 
 ## 현재 상태
 
-[Film Me v1.2.0](https://github.com/soom-kang/film-me/releases/tag/v1.2.0)은 [Film Flow v1.2.0](https://github.com/soom-kang/film-flow/releases/tag/v1.2.0)의 workflow v7, Workshop 계약 1.2, 엔진 5와 함께 씁니다. v1.0.0과 v1.1.0으로 시작한 Run은 [원래 계약](workshop/README.ko.md#앞선-계약의-run-이어-가기)으로 이어 갑니다. 실제 작품을 Run 하나로 끝까지 납품한 기록은 아직 없습니다.
+계약 1.0~1.2의 Run은 [원래 계약](workshop/README.ko.md#앞선-계약의-run-이어-가기)으로 이어 갑니다. 실제 작품을 Run 하나로 끝까지 납품한 기록은 아직 없습니다.
 
 v1.2.0에서 더한 기능은 다음과 같습니다.
 
@@ -93,10 +96,10 @@ v1.1.0의 기능은 그대로 이어집니다.
 
 ## 알려진 한계
 
-- Python CLI, 그래픽 렌더, 장면 합성, 실제 영상 편집은 실행하지 않았습니다. 투명 경계, 한글 글꼴, 머리카락과 손의 앞뒤 관계도 실제 화면으로 확인하지 못했습니다.
+- 이 버전의 CLI, 그래픽 렌더, 장면 합성을 실제 작품에서 확인하지 못했습니다. 투명 경계, 한글 글꼴, 머리카락과 손의 앞뒤 관계도 실제 화면으로 확인하지 못했습니다.
 - Remotion 4.0.550과 React 19.3.1은 의존성만 설치했습니다. 렌더용 브라우저와 VM은 준비하지 않았고 이 기기에서 그래픽 코드를 실행하지 않습니다. HyperFrames는 의존성에 넣지 않았습니다.
 - 자동 추적은 반사, 뒷모습, 먼 얼굴, 군중을 놓칠 수 있습니다. 사용자의 로컬 확인이 필요합니다.
-- Orca에서 역할별 접근 격리와 실제 시청 가능 여부는 아직 확인하지 못했습니다. **격리**는 작업을 시작하기 전에 확인합니다. **재생**은 제작 중 처음 허락받은 사본으로 확인하며, 필요한 화면이나 소리를 재생할 수 없으면 해당 작업을 멈춥니다.
+- Orca에서 역할별 접근 격리와 실제 시청 가능 여부는 아직 확인하지 못했습니다. Protected의 **격리**는 작업을 시작하기 전에 확인합니다. **재생**은 제작 중 처음 허락받은 사본으로 확인하며, 필요한 화면이나 소리를 재생할 수 없으면 해당 작업을 멈춥니다.
 - 작품별 비용과 소요 시간은 측정하지 않았습니다.
 - 영상, 사진, 전사, 연출 자료는 Git에서 제외됩니다. 저장소만 받으면 일부 로컬 자료가 보이지 않습니다.
 - 외부 모델 전송, 건별 비용, 작품 공개는 각각 명시적인 승인이 필요합니다.

@@ -2,7 +2,9 @@
 
 **English** · [한국어](getting-started.ko.md) · [Film Me](../README.md) · [Guide](README.md)
 
-Prepare Film Me v1.2.0 and send [your first request](#make-the-first-request). A **Run** holds the work and records for one film. You can discuss the Brief before opening a Run.
+Prepare Film Me v1.3.0 and send [your first request](#make-the-first-request). A **Run** holds the work and records for one film. You can discuss the Brief before opening a Run.
+
+The figure shows Protected.
 
 ![Prepare the tools, confirm isolation before creating a Run, record it before Ingest and watch the protected copy at Discover.](figures/setup.svg)
 
@@ -17,7 +19,7 @@ Prepare Film Me v1.2.0 and send [your first request](#make-the-first-request). A
 | Workshop commands and FilmVision Swift sources | `workshop/` |
 | Graphics kit and VM renderer sources | `workshop/kit/`, `workshop/renderer/` |
 | 27 project guides | `workshop/skill-index.json` |
-| 13 project `SKILL.md` files and their links | `.agents/skills/`, `.claude/skills/` |
+| 27 project `SKILL.md` files and their links | `.agents/skills/`, `.claude/skills/` |
 | Moment template | [style/MOMENT.md](../style/MOMENT.md) |
 
 ### Required separately
@@ -28,10 +30,10 @@ Prepare Film Me v1.2.0 and send [your first request](#make-the-first-request). A
 | Python 3.12.x, uv, [cached locked packages](#prepare-python) | Workshop |
 | ffmpeg-full and ffplay | Preview, output, playback |
 | Swift toolchain | Local FilmVision build |
-| Global `film-flow` v1.2.0 | Roles, stages and approvals |
+| Selected `film-flow` v1.3.0 | Roles, stages and approvals |
 | Orca with the Film Me project, `orca-cli` and `orchestration` skills | Model sessions |
 | Models for the roles you select | [Assignments](models.md#model-assignments) |
-| Enforced isolation that blocks model access to originals and `private/` | Opening a real Run |
+| Enforced isolation that blocks model access to originals and `private/` | Protected Runs |
 
 **Required before Edit.** An authorized person must confirm study coverage for the [same editions of all ten works](#reference-records-before-edit). Plan access to this private record now. Using individual cards is optional.
 
@@ -44,30 +46,26 @@ Prepare Film Me v1.2.0 and send [your first request](#make-the-first-request). A
 | Draw TSX or HTML | [Offline render VM](#for-original-graphics) |
 | Use personal direction or reference cards | `style/DIRECTION.md`, `style/REFERENCE_PLAYBOOK.md`, `research/` |
 | Use collected materials | `workshop/materials/` |
-| Read external skill originals | Check terms and install separately. The [project guides](skills.md#what-a-clone-contains) work without them |
+| Read external skill originals | Check the terms and version in each skill directory. The [project guides](skills.md#what-a-clone-contains) work without them |
 
 The bilingual moment template is the only public guide under `style/`. The [v1.2.0 tag](https://github.com/soom-kang/film-me/tree/v1.2.0/style) contains the original `MOMENT.md`. You can use the kit and draw new graphics without private style files. Neither cloning nor syncing restores personal files, models or the global skill.
 
 ## Prepare in order
 
-Clone the release, install the tools, connect Film Flow and prepare Python. Choose any optional tools and restrict role access. Put the sources in place and agree on a Brief. Confirm permissions and isolation before the Coordinator creates a Run. Write the boundary record before Workshop registers anything.
-
-**If isolation is uncertain, stop at the Brief with media unopened**, even if CLI help works.
+Prepare the tools, select Film Flow and prepare Python. Choose any optional tools. Agree on the Brief, permissions and mode before opening media. [Protected](#isolation-and-playback) requires isolation before Run creation. Use [Personal](../workshop/README.md#personal) only by explicit choice on a trusted machine with your own footage.
 
 ## Connect Film Flow
 
-1. Download and extract [film-flow.zip](https://github.com/soom-kang/film-flow/releases/download/v1.2.0/film-flow.zip) from the [v1.2.0 release](https://github.com/soom-kang/film-flow/releases/tag/v1.2.0).
-2. For a global Codex installation, put the extracted `film-flow` folder under `~/.agents/skills/`. The final file is `~/.agents/skills/film-flow/SKILL.md`. Preserve any installation needed for existing Runs. See also [project installation](https://github.com/soom-kang/film-flow/blob/v1.2.0/docs/setup.ko.md).
-3. Select Film Me in Orca. Ask for the path and version of the skill actually loaded in that session. Look for `metadata.version` of `1.2.0` and the heading `Film Flow v7`. If several copies exist, the loaded one governs.
-4. Both global instructions and Orca's reported Coordinator must specify `gpt-6.3-astra` with `xhigh` effort. The [Workshop contract](../workshop/README.md#protection-contract) is `1.2` and the engine is `5`. Hold the Run if the path is uncertain or any value differs.
+1. Install [Film Flow v1.3.0](https://github.com/soom-kang/film-flow/releases/tag/v1.3.0) globally or in the project. Preserve the original versions separately for existing Runs. Ask Orca for the actual loaded path, `metadata.version` `1.3.0` and heading `Film Flow v7`. Confirm [contract](../workshop/README.md#protection-contract) `1.3` and engine `5`.
+2. Verify the active Orca chat, Film Me project and actual Coordinator settings `gpt-6.3-astra xhigh`. Only for missing values, cross-check the [current turn](../workshop/README.md#session-check) on an authorized host with `.venv/bin/python -m workshop session` once Python is ready. Stop on conflicts or unknown values.
 
 ## Prepare Python
 
 The [project](../pyproject.toml) uses `offline = true` and `python-downloads = "never"`. Install Python 3.12.x first. [uv.lock](../uv.lock) lists versions without the actual packages.
 
-**An empty uv cache needs preparation elsewhere.** The project has no automatic cache bootstrap. On a setup machine without footage or private material, stage packages matching this tag's lockfile in a dedicated uv cache. Prefer the same Apple silicon platform, Python 3.12.x and uv version. Move the cache to the new Mac and point [UV_CACHE_DIR](https://docs.astral.sh/uv/reference/environment/#uv_cache_dir) at it. The repository's `cache/` serves a different purpose.
+**An empty uv cache needs preparation elsewhere.** The project has no automatic cache bootstrap. On a setup machine without footage or private material, stage packages matching this checkout's lockfile in a dedicated uv cache. Prefer the same Apple silicon platform, Python 3.12.x and uv version. Move the cache to the new Mac and point [UV_CACHE_DIR](https://docs.astral.sh/uv/reference/environment/#uv_cache_dir) at it. The repository's `cache/` serves a different purpose.
 
-One way to stage the cache is to copy only `pyproject.toml` and `uv.lock` from the tag to an empty directory on an approved, networked setup machine with Python 3.12.x. From that directory, use a new dedicated cache. The following example is based on [uv configuration](https://docs.astral.sh/uv/concepts/configuration-files/) and [sync options](https://docs.astral.sh/uv/reference/cli/#uv-sync). It has not been exercised on a fresh Mac.
+One way to stage the cache is to copy only `pyproject.toml` and `uv.lock` from this checkout to an empty directory on an approved, networked setup machine with Python 3.12.x. From that directory, use a new dedicated cache. The following example is based on [uv configuration](https://docs.astral.sh/uv/concepts/configuration-files/) and [sync options](https://docs.astral.sh/uv/reference/cli/#uv-sync). It has not been exercised on a fresh Mac.
 
 ```bash
 uv sync --frozen --no-config --no-python-downloads --no-install-project --cache-dir "$HOME/film-me-uv-cache"
@@ -108,6 +106,7 @@ Open a Codex Astra 6.3 xhigh Coordinator session in the Film Me project in Orca.
 
 ```text
 $film-flow
+Use Film Flow v1.3.0 for this new Run.
 
 Use the videos and photos in input/harbor/ for a film about a day with friends.
 Keep the bit where my friend asks a question and walks out of frame.
@@ -119,15 +118,21 @@ Ask before sending material to an external model or incurring a charge.
 
 Before opening footage, agree on scope, models, media, faces, voices, delivery and cost. It is fine to leave duration open. Distinguish required effects from optional ones. Ask if a required effect is unavailable. The Director may replace or omit an optional one. Follow [the harbor film](workflow.md#the-harbor-film) to delivery.
 
+**Protected is the default.** If you need enforced isolation, use only Protected. Otherwise you can explicitly request Personal for a new Run. Other processes on the account may access originals and other sessions’ files. Controls on network destinations and fully blind comparisons cannot be guaranteed. Masking can miss faces and sensitive sounds. Copies already seen cannot reliably be recalled.
+
+For Personal add “Use Personal for this new Run. Give each candidate only the same masked event and the approved sound.” The request alone authorizes no transfer. In your own terminal [start, register and approve](../workshop/README.md#personal). The Coordinator verifies actual recipients before binding and sharing. Both modes retain the three film decisions.
+
 ## Isolation and playback
+
+The first two checks below cover Protected. Playback applies to both modes.
 
 | When | What to confirm | If uncertain |
 | --- | --- | --- |
 | Before creating a Run | You and the operator inspect actual permissions, mounts and network policy. Block originals, private folders and other roles' files for every session including the Coordinator. Allow only approved model connections. Confirm the same Director session can resume | Hold creation. Consent and different folders alone cannot establish isolation |
-| After creation, before any Workshop action | Personally record policy IDs and times in `work/film-flow/RUN_ID/private/boundary.json`. Replace `jeju` in the [example](workspace.md#boundary-record) with your Run ID. Models cannot read or write this file | Hold Ingest. A record cannot enforce isolation |
+| After creation, before any Run operation | Personally record policy IDs and times in `work/film-flow/RUN_ID/private/boundary.json`. Replace `jeju` in the [example](workspace.md#boundary-record) with your Run ID. Models cannot read or write this file | Hold Ingest. A record cannot enforce isolation |
 | First released copy at Discover | The assigned session actually watches and listens. Identify silent sources separately | Record `시청하지 못함` and stop all dependent work if required picture or sound is unavailable |
 
-Orca isolation and playback remain unconfirmed. Do not create a test Task or trial Run. [Revisit access](workspace.md#changing-roles) when roles change and before follow-ups.
+Orca isolation and playback remain unconfirmed. Do not create a test Task or trial Run. Recheck [Protected boundaries](workspace.md#changing-roles) or [Personal permissions](workspace.md#personal-workspace) when roles change and before follow-ups.
 
 ## Reference records before Edit
 
@@ -137,9 +142,9 @@ Reuse complete research for the same edition. If coverage is missing or cannot b
 
 ## What you do yourself
 
-1. Confirm isolation for each role and write the [boundary record](workspace.md#boundary-record) in your own terminal.
-2. Play the originals locally. Select protagonists, mark missed people and sensitive speech. Unreviewed footage remains held. Plan enough time for long sources.
-3. Bind each packet to one actual model session. Confirm isolation and grant only the material needed.
+1. **Protected** · Confirm isolation for each role and write the [boundary record](workspace.md#boundary-record) in your own terminal.
+2. Play the originals locally. Select protagonists, mark missed people and sensitive speech. Personal batch consent can allow tracked masked picture and specified sound without certifying a full viewing. Explicit holds remain. Plan enough time for long sources.
+3. **Protected** · Bind packets to actual sessions and grant only the material needed. **Personal** · Review the proposed roles, models and intervals in the terminal. Approve new slots separately when scope changes.
 4. Read and register any note or story crossing to another session.
 5. For graphics, choose materials, transfer the bundle to the VM and inspect the result before accepting it.
 6. Decide on the Pilot, full `preview.mp4` and exact `master.mp4`. Watch and hear the last two in full.
@@ -157,4 +162,4 @@ Resume the existing RUN_ID.
 Read the last state and reason for stopping in run.json first.
 ```
 
-Consult [Workshop recovery](../workshop/README.md#when-work-stops). Resolve access and isolation issues before resuming. For failed output see the [retry rules](delivery.md).
+Consult [Workshop recovery](../workshop/README.md#when-work-stops). Keep the mode fixed. In Personal check `guard status`, bindings and source versions first. [Withdraw a slot or stop](../workshop/README.md#personal) if needed. Never resume a closed authorization. For failed output see the [retry rules](delivery.md).

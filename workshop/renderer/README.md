@@ -2,7 +2,7 @@
 
 **English** · [한국어](README.ko.md) · [Film Me](../../README.md) · [Guide](../../docs/README.md)
 
-Turn one Director-authored graphic into a silent transparent clip in a disposable offline VM. Use this worker only for a contract 1.2 Run.
+Turn one Director-authored graphic into a silent transparent clip in a disposable offline VM. Use this worker only for Runs under contract 1.2 or 1.3.
 
 ![The user moves a frozen bundle to the offline VM. Only the transparent clip and receipt come back.](../../docs/figures/render.svg)
 

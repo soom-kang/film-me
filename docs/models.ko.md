@@ -10,7 +10,7 @@
 
 ## 모델 조회표
 
-`--agent`는 Orca가 실행할 에이전트, `--model`은 모델 ID, `--effort`는 추론 강도입니다. 배정 기준은 [Film Flow v1.2.0의 역할 표](https://github.com/soom-kang/film-flow/blob/v1.2.0/skills/film-flow/SKILL.md#roles-and-models)입니다. 그래픽을 추가해도 역할, 세션 수, 승인 횟수는 늘지 않습니다.
+`--agent`는 Orca가 실행할 에이전트, `--model`은 모델 ID, `--effort`는 추론 강도입니다. 배정 기준은 [Film Flow v1.3.0의 역할 표](https://github.com/soom-kang/film-flow/blob/v1.3.0/skills/film-flow/SKILL.md#roles-and-models)입니다. 그래픽을 추가해도 역할, 세션 수, 승인 횟수는 늘지 않습니다.
 
 | 역할 | 참여하는 때 | 맡는 일 | `--agent` | `--model` | `--effort` |
 | --- | --- | --- | --- | --- | --- |

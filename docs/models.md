@@ -10,7 +10,7 @@ In [the harbor film](workflow.md#the-harbor-film), Astra 6.3 coordinates. Astra 
 
 ## Model assignments
 
-Orca uses `--agent` for the agent, `--model` for the model ID and `--effort` for reasoning effort. These are the [Film Flow v1.2.0 assignments](https://github.com/soom-kang/film-flow/blob/v1.2.0/skills/film-flow/SKILL.md#roles-and-models). Adding graphics leaves the role count, session count and three film approvals unchanged.
+Orca uses `--agent` for the agent, `--model` for the model ID and `--effort` for reasoning effort. These are the [Film Flow v1.3.0 assignments](https://github.com/soom-kang/film-flow/blob/v1.3.0/skills/film-flow/SKILL.md#roles-and-models). Adding graphics leaves the role count, session count and three film approvals unchanged.
 
 | Role | When | Job | `--agent` | `--model` | `--effort` |
 | --- | --- | --- | --- | --- | --- |

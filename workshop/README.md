@@ -2,7 +2,7 @@
 
 **English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Guide](../docs/README.md)
 
-Workshop is the local production engine of the Film Me harness. It registers originals, protects people, transcribes speech, composites scenes and renders the Director's `edit.json` into a preview or Master. This reference covers v1.2.0. Resume older work under [earlier contracts](#earlier-contracts).
+Workshop is the local production engine of the Film Me harness. It registers originals, protects people, transcribes speech, composites scenes and renders the Director's `edit.json` into a preview or Master. This reference covers v1.3.0. Resume older work under [earlier contracts](#earlier-contracts).
 
 ![Workshop protects registered originals, freezes the preview inputs and renders the approved Master from source.](../docs/figures/engine.svg)
 
@@ -20,14 +20,15 @@ Originals remain read-only. Outputs never overwrite earlier files. Both preview 
 
 ## Protection contract
 
-The Coordinator creates `run.json` before the first Workshop action.
+The Coordinator creates `run.json` with the Orca-issued ID before the first Run operation. These are the Workshop fields. Write `protected` by default. Use `personal` only for a new Run after explicit choice and acceptance of [shared access risks](#personal). Contract 1.3 rejects missing or unknown modes and mixed records.
 
 ```json
 {
   "run": "jeju",
-  "skill_version": "1.2.0",
+  "skill_version": "1.3.0",
   "workflow": "v7",
-  "workshop_contract": "1.2",
+  "workshop_contract": "1.3",
+  "mode": "protected",
   "engine": "5",
   "owner": "COORDINATOR_SESSION_ID",
   "director": "",
@@ -36,13 +37,17 @@ The Coordinator creates `run.json` before the first Workshop action.
 }
 ```
 
-Keep `run`, `skill_version`, `workflow`, `workshop_contract`, `engine` and `owner` fixed. Use the actual founding Coordinator session ID for `owner`. Workshop compares it with the `coordinator` boundary entry and seals it once in `contract.json`. The owner maintains `director`, `attempts` and `approvals`. Record the Director's actual session ID when named or after approval 1. Only this session gets graphics, text styles, scene composition and materials.
+Keep `run`, `skill_version`, `workflow`, `workshop_contract`, `engine`, `mode` and `owner` fixed. Use the actual founding Coordinator session ID for `owner`. Workshop checks the mode-specific record and seals the founding owner, contract and mode in `private/contract.json`. The owner maintains `director`, `attempts` and `approvals`. Record the Director's actual session ID when named or after approval 1. Only this session gets graphics, text styles, scene composition and materials.
 
-Every command starts with the Run ID and four versions. Missing or inconsistent values stop work. Keep [earlier contracts](#earlier-contracts) intact.
+Every Run command starts with the Run ID and four versions. Missing or inconsistent values stop work. Keep [earlier contracts](#earlier-contracts) intact.
+
+### Session check
+
+Before a new Run verify the current Orca chat, project and actual Coordinator settings `gpt-6.3-astra xhigh`. Only for missing values run `.venv/bin/python -m workshop session` on the authorized host for that session. It takes no arguments or Run and reads metadata for the current Codex thread’s open turn. Distinguish the Orca session ID from the thread ID. Check origin, project, turn, model and effort. Stop on conflicting or unknown values. Never infer from launch arguments or previous turns, grant model access to home or use this result for another role.
 
 ### Record isolation first
 
-Confirm isolation before creating the Run. After creation the user writes `private/boundary.json` before the first Workshop action. See [record format and exceptions](../docs/workspace.md#boundary-record). Denied, undecided or unknown means stop. Except for limited protective, withdrawal and status actions, commands reread this record at startup. The record cannot enforce isolation. Orca's actual role isolation remains unconfirmed.
+For Protected and existing 1.2 Runs, confirm isolation before creating the Run. After creation the user writes `private/boundary.json` before the first Run operation. See [record format and exceptions](../docs/workspace.md#boundary-record). Denied, undecided or unknown means stop. Except for limited protective, withdrawal and status actions, commands reread this record at startup. The record cannot enforce isolation. Orca's actual role isolation remains unconfirmed.
 
 ### Access
 
@@ -54,20 +59,20 @@ Confirm isolation before creating the Run. After creation the user writes `priva
 
 Treat model-writable `pilot/` and `revisions/` as untrusted inputs. Workshop reads them and never writes results there. Render records stay in `private/`. Only released and delivered copies reach packets, even for the Director's own preview.
 
-Run Workshop beyond direct model access. Routine replies contain only IDs, states and sanitized errors. The user provides the [approval record](#approval-and-output) separately. Stop before media access if the runtime cannot enforce separation for any role. User permission and the `guard packet` record document decisions but cannot isolate sessions.
+Under Protected, run Workshop beyond direct model access. Routine replies contain only IDs, states and sanitized errors. The user provides the [approval record](#approval-and-output) separately. Stop before media access if the runtime cannot enforce separation for any role. User permission and the `guard packet` record document decisions but cannot isolate sessions.
 
 ### Who runs a command
 
 | Operator | Commands |
 | --- | --- |
-| User in their own terminal | `guard review`, `guard speech`, `guard exempt`, `guard clear`, `guard packet`, `guard grant`, `note`, `play`, `--play`, `gfx export`, `gfx accept`, `catalog browse`, `catalog give`, `catalog draft`, `catalog keep`, `catalog retire`, `catalog revoke` |
+| User in their own terminal | Personal `personal start`, `ingest`, `personal approve`, `personal stop` and shared `guard review`, `guard speech`, `guard exempt`, `guard clear`, `guard packet`, `guard grant`, `note`, `play`, `--play`, `gfx export`, `gfx accept`, `catalog browse`, `catalog give`, `catalog draft`, `catalog keep`, `catalog retire`, `catalog revoke` |
 | User confirmation when relaxing protection | `guard lift` |
-| User confirmation when sharing visible custom art outside the authoring session | `guard release` |
+| User confirmation when sharing visible custom art outside the authoring session | Protected `guard release` or Personal `personal share` |
 | Local Workshop on a role's request | Remaining operations. Only the Coordinator can request `master` |
 
-Interactive confirmations require the actual terminal and exact displayed value. The runtime must still block models.
+Only the user confirms prompts at their own terminal. In [Personal](#personal) the Coordinator may call authorized local commands and receives IDs, states and sanitized errors. The manual `guard packet`, `grant`, `release` and `deliver` sequence is for Protected.
 
-The [complete boundary example](../docs/workspace.md#create-the-record) is the starting point. Keep one row per real session. The Coordinator session must match the owner. Record `permission`, `workshop` and `tools` for the Run, plus `files`, `network` and `continuity` per role, each with `state`, `basis` and a timestamp `at`. Confirm read-only inputs, assigned outputs, blocked private files, approved model connections and same-session resumption in actual settings. Only `allowed` passes. Use the user-owned private file with mode 600.
+For Protected the [complete boundary example](../docs/workspace.md#create-the-record) is the starting point. Keep one row per real session. The Coordinator session must match the owner. Record `permission`, `workshop` and `tools` for the Run, plus `files`, `network` and `continuity` per role, each with `state`, `basis` and a timestamp `at`. Confirm read-only inputs, assigned outputs, blocked private files, approved model connections and same-session resumption in actual settings. Only `allowed` passes. Use the user-owned private file with mode 600.
 
 ## Prerequisites
 
@@ -87,19 +92,22 @@ input/                                  Read-only originals
 cache/filmvision/                       Locally built binary
 work/film-flow/RUN_ID/
   run.json  sources.json  brief.md  moments.md
+  personal.json                         Personal proposal
   assets/                               Registered transparent PNG and MOV
   packets/PACKET/                       One recipient's copies (R0001.mp4) and materials (C0001/)
   receipts/                             CoordinatorRecords for the Coordinator
   pilot/CANDIDATE/  revisions/r01/      Assigned sessions' edit inputs only
     story.md  edit.json  gfx/lamp/index.tsx  requests/q07.json
   private/                              You and local Workshop only
-    boundary.json  contract.json        Boundary record and sealed contract
+    boundary.json                       Protected boundary record
+    personal.json                       Personal start record
+    contract.json                       Sealed contract
     graphics/j07/                       record.json  bundle/  return/  result/
     catalog/ledger.json                 Material delivery history
     paths.json                          Authoritative source IDs, paths, hashes and timing
     guard.json                          Decisions, packets, grants, releases, deliveries, revocations and exposure
     analysis/A0001/                     Tracking, orientation, clock and place analysis
-    renders/pilot/CANDIDATE/            Pilot Pilot results and frozen inputs
+    renders/pilot/CANDIDATE/            Pilot results and frozen inputs
     renders/revisions/r01/              revision Revision results and frozen inputs
       preview.mp4  edit.snapshot.json  timeline.json  frames.jsonl  frozen/  binding.json
     cache/                              Observation copies, excerpts, picture and sound pieces
@@ -118,8 +126,8 @@ Below, `workshop` abbreviates `.venv/bin/python -m workshop`. Replace the shorth
 
 | Stage | Operations | Proceed when |
 | --- | --- | --- |
-| Brief | None. Keep media closed | Agree on scope, protagonists, voices, models, isolation and required or optional effects. User records isolation before Ingest |
-| Ingest | `ingest`, `list`, `guard scan`, user `guard review` | Resolve registration failures and finish human review |
+| Brief | None. Keep media closed | Agree on scope, protagonists, voices, models, mode and required or optional effects. Confirm mode requirements before Ingest |
+| Ingest | `ingest`, `list`, `guard scan`, manual review or Personal list approval | Resolve registration failures and confirm scope |
 | Discover | `proxy`, `view`, `transcribe`, `place`, `orient`, `clock`, `note` | Assigned copies actually watched and heard |
 | Story | Register story with `note` | Pilot direction chosen |
 | Pilot | `pilot` and `neutral` for comparisons. Named Director may use `catalog` and `gfx` | Approval 1 |
@@ -127,6 +135,66 @@ Below, `workshop` abbreviates `.venv/bin/python -m workshop`. Replace the shorth
 | Polish | `range`, `gfx`, `preview` in a new revision for changes | Director saw and heard the entire released cut |
 | Review | Released and delivered preview | Approval 2 |
 | Master | `master` and user `play` | Approval 3 after full viewing of this file |
+
+### Personal
+
+**Contract 1.3, explicitly selected `personal` mode only.** Use your own footage on a trusted machine. Other processes on the same account may reach originals, private files and other roles’ work. Destination restrictions, blind review and recall of sent copies cannot be guaranteed. Start in Protected if isolation is required. Never switch modes.
+
+**In your own terminal** check the Run, owner and shared access risks. Register only explicitly approved paths. Workshop records local consent in `private/personal.json`. Leave out `boundary.json`. No model transfer is authorized yet.
+
+```bash
+workshop personal start --run jeju
+workshop ingest --run jeju --version v1 input/day1
+```
+
+**Coordinator** · Use `workshop guard scan --run jeju --no-speech` for tracking without transcription. Apply [registration and fine scan rules](#registration-and-first-review). Draft `work/film-flow/jeju/personal.json` using registered IDs and versions. The example covers just one candidate.
+
+```json
+{"roles":[{"slot":"one","role":"candidate","model":"gpt-6.3-astra xhigh",
+ "purpose":"pilot","output":"pilot/A","kinds":["view","pilot"],
+ "sources":[{"source":"S001","version":"v1","picture":[[0,12000]],"sound":[[3000,5000]]}]}]}
+```
+
+- Propose the needed roles together. Later proposals contain new slots only. Never reuse a name, even after withdrawal. The `slot` names the packet. Use the literal Film Flow model ID, a space and a named effort for `model`.
+- Select `kinds` by `role` below. Only candidates and Directors specify `output`, exactly one folder. A candidate needs one Pilot such as `pilot/A`. A Director needs one Pilot or one revision such as `revisions/r01`.
+- Use one `sources` item per source version. For each of `picture` and `sound`, omission or `[]` allows none, `"all"` allows the entire stream of that version, and intervals use integer ms with inclusive start and exclusive end. Allow at least one stream. Optional `faces` defaults to `hidden`. Even `protagonist` requires separate user `guard exempt` decisions in the terminal.
+
+| `role` | `kinds` |
+| --- | --- |
+| `coordinator` | `proxy`, `view`, `still`, `transcript`, `note`, `places`, `neutral` |
+| `scout` | `proxy`, `view`, `still`, `transcript` |
+| `close_look` | `view`, `still` |
+| `candidate` | `view`, `still`, `pilot`, `range` |
+| `director` | `proxy`, `view`, `still`, `transcript`, `note`, `places`, `range`, `pilot`, `preview`, `timeline` |
+| `audience` | `preview` |
+
+**In your terminal** run `workshop personal approve --run jeju` and inspect the exact model transfers. Workshop pins source versions and hashes. Review again if the list changes. This permits tracked masked picture and specified sound. Missing or uncertain tracking, holds, manual masks and mutes remain in effect. Automation can miss faces, documents and sensitive speech. Never record list approval as full viewing. For direct review use `guard review` and `guard clear`. Notes, materials, artwork and template retention still require personal checks.
+
+**Coordinator** · Start workers with a neutral wait. Verify actual Orca session, Dispatch, model and effort before binding one session per slot. Workshop checks supplied values for consistency. Bind the Coordinator to the owner session without `--dispatch`. Bind the Director to the `director` session in `run.json`. After approval 1 use a separate Director slot for the same session’s full edit. Substitute actual IDs below. This candidate receives twelve silent seconds. Request sound separately only within 3000–5000 ms.
+
+```bash
+workshop personal bind --run jeju --slot one --session SID --dispatch DID --model 'gpt-6.3-astra xhigh'
+workshop view --run jeju --source S001 --version v1 --from-ms 0 --to-ms 12000 --slot one --silent
+workshop personal share --run jeju --slot one --product P0001
+```
+
+Use `--slot` on Personal `proxy`, `view` and `transcribe` when roles have different permissions. Remove only `--silent` above to include sound from seconds 3 to 5 of the 12-second copy. Omitting `--slot` uses all locally open intervals. Delivery still rejects any excess.
+
+**Selecting and replacing the Director** · In `approvals` use integer `approval` 1, the original Pilot product ID as `pilot`, the user’s exact `text` and a timestamp `at` with timezone. Map neutral copies back to the chosen original ID. Keep the same maker session for the full edit. Revoke before granting replacement permission. Add a `transfers` entry with `role` set to `director`, the selected `pilot`, session IDs `from` and `to`, the user’s `text`, `at` and `direction`. Use `keep` for a new revision and approval 2, or `restart` for a new Pilot and approval 1. Preserve earlier decisions.
+
+**Audience** · Bind a fresh session at Review after the Director watches the whole preview. This fixes the latest complete preview delivered to the Director. Repeat viewing requires separate call permission, a fresh session and new slot approval naming that exact `preview` product ID.
+
+Use only confirmed deliveries. Derived products must fit the slot’s permitted kinds and every contributing source version, hash, interval, stream and face permission. Audience gets only the first safe full preview. If custom artwork needs confirmation, the user watches the entire file and runs the identical `personal share` in their terminal. No automatic Master sharing. Personal rejects `guard packet`, `guard grant`, `guard release` and `guard deliver`.
+
+**Resume and withdrawal** · Find the actual approval ID in status. The user runs the second command only to revoke that approval, or the last to end the entire production.
+
+```bash
+workshop guard status --run jeju
+workshop guard revoke --run jeju --id A0001 --reason withdrawn
+workshop personal stop --run jeju
+```
+
+Find the approval ID in `slots`. Reuse `placed` delivery `L` only when both `active` and `reusable` are true and the live Orca assignment matches. Status skips source hashing after closure. Resume an identical `share` only for a confirmed release `R` awaiting delivery. Status quarantines an interrupted copy `V` alone. Report IDs and reasons without retrying uncertain outcomes, exposure, hash changes or withdrawal. Revoke before replacing a recipient and approve changes under new slots. Never restore withdrawn permissions or dependent results. Stop or approval 3 closes production and delivery. Retain status, withdrawal and existing deliveries.
 
 ### Registration and first review
 
@@ -137,7 +205,7 @@ workshop guard scan --run jeju
 workshop guard status --run jeju
 ```
 
-- Omitting the path registers all of `input/`. For a changed file use a new version name. If its path also changed supply `--id S001`.
+- In Protected, omitting the path registers all of `input/`. For a changed file use a new version name. If its path also changed supply `--id S001`.
 - A single failure fails the command. Successful files remain registered. Failures receive IDs such as `F001` and reasons. Paths live only in `private/paths.json`.
 - Conflicting or oblique rotation metadata leaves orientation undecided. An unknown stream start or end holds registration.
 - `sources.json` lists IDs. The next command restores missing entries from the authoritative `private/paths.json`. Stop on contradictory contents or a missing authority with an existing list. The owner restores from backup. Never renumber or hand-edit the list. A new Run with neither can start normally.
@@ -195,7 +263,7 @@ Held picture goes black. Held or muted audio becomes silence. Remaining holds ar
 
 ### Grant, release and deliver
 
-Creating a product leaves it private. A model needs four separate steps.
+These commands and the renewal example below cover Protected. [Personal](#personal) uses `bind` and `share`.
 
 ```bash
 workshop guard packet --run jeju --name director1 --role director --model "Opus 5.6 xhigh" \
@@ -216,7 +284,7 @@ This example covers a named Director through Pilot only. `S002` is a photo requi
 3. **Release.** Bind one file, hash and analysis version to one recipient. Name every required `--grant` explicitly. Cover every contributing source, even for a place summary without audiovisual media.
 4. **Deliver.** Recheck the hash and place one copy at `packets/PACKET/R0001.ext`. Role, model, session and purpose must match. Each release permits one delivery.
 
-| Contract 1.2 `--output` | Result |
+| 1.2 and 1.3 Protected `--output` | Result |
 | --- | --- |
 | `pilot/A` | Allowed |
 | `revisions/r01` | Only `--role director` with `--session` matching `run.json`'s `director` |
@@ -259,9 +327,9 @@ Use identical role, model, session and purpose on packet and grant. Reuse an exi
 - Excerpt recipients need the picture and sound actually used and any speech behind lingering captions. The editor's input authorization and revocation dependencies still apply across the edit.
 - Omitting `--packet` selects the unique assigned packet. Ambiguity in older Runs requires a choice. Once a Director is named or any packet assigned, no edit folder may be unassigned. Competitors always require assignment. Rebuild withdrawn access with a fresh packet.
 
-A Pilot or preview without visible faces can be released without a protagonist grant. Results showing custom art carry `user_check`. Before sharing outside the authoring session, watch the whole product with `play` and personally run `guard release`. Confirm the drawing contains no private data, unauthorized quotations, unconfirmed dialogue or unverified locations. This check binds to one ID and hash. It cannot confer permission.
+A Pilot or preview without visible faces can be released without a protagonist grant. Results showing custom art carry `user_check`. Before sharing outside the authoring session, watch the whole product with `play` and personally run `guard release` (in Personal, repeat the same `personal share`). Confirm the drawing contains no private data, unauthorized quotations, unconfirmed dialogue or unverified locations. This check binds to one ID and hash. It cannot confer permission.
 
-When a model or session changes, stop the role. Revoke the old packet `K` and grants `G` with `guard revoke`. Delivered copies enter quarantine and dependent Pilots, excerpts and previews become unusable. Confirm new isolation, create a fresh named packet, grant, release and deliver again. The replacement session rebuilds the edit in a new revision.
+In Protected, when a model or session changes, stop the role. Revoke the old packet `K` and grants `G` with `guard revoke`. Delivered copies enter quarantine and dependent Pilots, excerpts and previews become unusable. Confirm new isolation, create a fresh named packet, grant, release and deliver again. The replacement session rebuilds the edit in a new revision.
 
 **Keep Director access through Master review** while authorization remains valid. Early withdrawal means another preview and approval 2.
 
@@ -378,7 +446,7 @@ Use source PTS and `time_base` for cuts. Placement, caption display, labels, ove
 
 ```json
 {
-  "contract": "1.2",
+  "contract": "1.3",
   "rev": "r01",
   "output": { "width": 1920, "height": 1080, "fps": "30/1" },
   "sources": { "S001": "card copy 1", "S002": "card copy 1" },
@@ -646,7 +714,7 @@ By default a drawing stays with its film. After approval 2 the user extracts a `
 
 ## Pilot and blind comparison
 
-With a named Director, [assign](#grant-release-and-deliver) only `pilot/A`, deliver the inputs and run `workshop pilot --run jeju --candidate A --packet director1`. After approval 1 [renew access](#renew-access-after-approval-1) for the same session.
+In Protected with a named Director, [assign](#grant-release-and-deliver) only `pilot/A`, deliver the inputs and run `workshop pilot --run jeju --candidate A --packet director1`. After approval 1 [renew access](#renew-access-after-approval-1) for the same session.
 
 For a comparison, leave `director` blank. Use the same event for two 60–90 second Pilots, equally shortened for brief material. Exclude graphics, custom lettering, composition, skin treatment and catalog access.
 
@@ -656,7 +724,7 @@ Treat both `edit.json` files as untrusted. The Coordinator keeps them unmodified
 
 Fully masked inputs keep even the protagonists masked in both Pilots. Compare them that way. For self-viewing release and deliver products under `--kind pilot` and `--kind range`. Neither candidate can open the private preview directly.
 
-The outline below omits the separate [grants and deliveries](#grant-release-and-deliver). Complete them after creating the candidate packets and before requesting excerpts. Use actual product IDs.
+Personal uses [slot binding and sharing](#personal). The Protected outline below omits the separate [grants and deliveries](#grant-release-and-deliver). Complete them after creating the candidate packets and before requesting excerpts. Use actual product IDs.
 
 ```bash
 workshop guard packet --run jeju --name cand1 --role candidate --model "Astra 6.3 xhigh" \
@@ -672,7 +740,7 @@ workshop play --run jeju --product P0031
 
 `neutral` takes only Pilots made in different sessions using their own packets. It returns product IDs for shuffled, metadata-stripped `pilot-a.mp4` and `pilot-b.mp4` under `private/neutral/PACKET/`. The user watches with `play`. Only the Coordinator holds `receipts/neutral-map-PACKET.json` before selection.
 
-Audience receives the first safe full `preview.mp4` and a short viewer description. Its hash must match the user's file. Hold Review if the Audience lacks permission for any face or sound in that file.
+Audience receives the first safe full `preview.mp4` and a short viewer description. Its hash must match the user's file. In Personal, candidates and Audience use separate sessions without guaranteed blind review. Hold Review if the Audience lacks permission for any face or sound in that file.
 
 ## Approval and output
 
@@ -694,10 +762,10 @@ Each `preview` or `pilot` freezes edit and decisions together in a single direct
 | `edit.snapshot.json` | Exact edit rendered |
 | `timeline.json` | Placements, visible layers and audio locations |
 | `frames.jsonl` | Actual source frames and framing per output frame. Local only |
-| `frozen/` | Tracking, orientation, clocks, places, protection, skin regions, packet scope (`limits.json`), source and accepted art (`graphics/`), composition (`scene/`), fonts (`fonts/`), layout and styles (`graphics.json`). No location coordinates or grant records. Local only |
+| `frozen/` | Tracking, orientation, clocks, places, protection, skin regions, packet scope (`limits.json`), source and accepted art (`graphics/`), composition (`scene/`), fonts (`fonts/`), layout and styles (`graphics.json`). Personal includes batch decision IDs and source ranges. Excludes location coordinates and recipient records. Local only |
 | `binding.json` | Hashes, source versions, protection state, releases, packet, displayed places, output conditions, tool versions and binary hashes |
 
-Models cannot open these private files. Only `preview.mp4` and `timeline.json` are registered for possible release and delivery. For approval 2, the user reads `rev`, `product`, `binding_sha256` and `preview_sha256` in the local `preview` JSON. Identify the product you watched, then supply the revision and those two exact hashes to the Coordinator with your approval. Keep the private files and full log local. If the association is unclear or the values cannot be shared under the boundary, pause approval. The Coordinator never opens `private/` to recover them.
+Models must never open these private files. Only `preview.mp4` and `timeline.json` are registered for possible release and delivery. For approval 2, the user reads `rev`, `product`, `binding_sha256` and `preview_sha256` in the local `preview` JSON. Identify the product you watched, then supply the revision and those two exact hashes to the Coordinator with your approval. Keep the private files and full log local. If the association is unclear or the values cannot be shared under the boundary, pause approval. The Coordinator never opens `private/` to recover them.
 
 The user watches and listens in full with `workshop play --run jeju --product PRODUCT_ID`. After approval the Coordinator adds the approval entry to `run.json` and adds the attempt immediately before output. Preserve earlier entries. These are illustrative fragments.
 
@@ -720,7 +788,7 @@ workshop play --run jeju --product P0052
 
 ### What to record at each decision
 
-Follow the [Film Flow handoff](https://github.com/soom-kang/film-flow/blob/v1.2.0/skills/film-flow/references/handoff.md). Keep the user's exact words and time for every decision. The table describes the information required. Only approval 2 has the Workshop hash fields shown above.
+Follow the selected Film Flow skill’s `references/handoff.md`. Keep the user's exact words and time for every decision. The table describes the information required. Only approval 2 has the Workshop hash fields shown above.
 
 | Decision | Identify in `run.json` |
 | --- | --- |
@@ -732,7 +800,7 @@ For each attempt record `running` before output. Update the same entry to `succe
 
 - Use the attempt folder without a trailing slash as `path`. Allow only one `running` attempt in the Run.
 - At start and immediately before finalization, `master` rereads originals, edit, frozen files, frame table, tools, approval 2, attempt, current revocations, holds, deliveries and packet. A discrepancy prevents finalization.
-- Reuse graphic output, outlines and targets. Revisit graphic dependencies, material and kit revocations, Director identity and the boundary record. Never execute graphic code again.
+- Reuse graphic output, outlines and targets. Revisit graphic dependencies, material and kit revocations, Director identity and the current mode’s consent record. Never execute graphic code again.
 - Render from frozen records under `private/renders/`. Read the current `edit.json` only to detect changes since approval.
 - Withdrawal during encoding may let encoding finish but blocks issuance. Finalization and registration share a lock. Later withdrawal blocks sharing and reuse. Never reuse a failed attempt directory.
 - Stricter protection, changed tracks or orientation in used intervals, or changed displayed places require a fresh revision and approval 2.
@@ -746,10 +814,14 @@ Delivery is 1920×1080, 30 fps, H.264 8-bit SDR Rec.709 with AAC at 48 kHz. Omit
 
 Operational errors begin with `중단:` and exit with code 1. Invalid commands or options return 2. Errors name incorrect options without echoing values. Keep paths, original filenames, coordinates and protected speech private.
 
-The first column retains actual Korean diagnostic fragments so you can match the terminal. Any advice to replace or omit an effect applies only to optional effects. Stop and ask the user about required effects.
+Manual packet and release commands below cover Protected. In Personal use [slot approval, binding and sharing](#personal). The first column retains actual Korean diagnostic fragments so you can match the terminal. Any advice to replace or omit an effect applies only to optional effects. Stop and ask the user about required effects.
 
 | Message fragment | Meaning and next action |
 | --- | --- |
+| 제작 모드가 없거나 다릅니다, 이미 시작했거나 기존 기록이 있습니다 | Stop and locate the original Run, mode and owner. Never replace records or repeat startup |
+| 열린 턴이 없습니다, Coordinator 설정이 다릅니다 | Follow [Session check](#session-check). Verify the actual chat and model before Run creation |
+| 이미 쓴 슬롯입니다, 허락되지 않았거나 철회한 슬롯입니다 | Check `guard status`. Obtain approval for a new scope with a new [Personal](#personal) slot |
+| 확인 중 원본, 목록 또는 분석이 변경됐습니다 | Review the changed list before any delivery |
 | 출력 폴더 하나만 적습니다, 이미 맡고 있는 출력 폴더, director 역할로만 맡깁니다 | Use one output folder or continue on the current packet. Never change the Director to bypass assignment restrictions |
 | 계약 값이 없거나 다릅니다, 계약 표시가 run.json과 다릅니다, 기록이 섞인 Run | The starting contract differs. Have the owner inspect it without editing the version or seal |
 | 실작 허용 기록이 없습니다, allowed가 아닙니다, 이 역할, 모델, 세션이 없습니다 | The user must confirm actual isolation and write the [boundary record](../docs/workspace.md#boundary-record). Stop if uncertain |
@@ -762,7 +834,7 @@ The first column retains actual Korean diagnostic fragments so you can match the
 | receipt.json이 이 묶음의 결과가 아닙니다, 약속한 형식이 아니어서 | Wrong or changed return files. Render the same bundle again in a clean VM |
 | 두 칸의 공통 시각을 확인할 수 없습니다 | Align clocks or mark truly separate moments with `simultaneous` set to `false` |
 | 윤곽을 놓쳤습니다, 대상을 놓쳤습니다, 배치가 화면 밖으로 나갑니다 | Shorten the interval, fix the placement or omit the effect |
-| 직접 그린 그림이 보이는 결과물입니다 | The user must watch with `play` then personally run `guard release` |
+| 직접 그린 그림이 보이는 결과물입니다 | The user must watch with `play` then personally run `guard release` or the identical `personal share` in Personal |
 | 다른 Workshop 작업이 이 Run에 쓰고 있습니다 | Wait for the other writer |
 | 먼저 guard scan으로 | Run `guard scan` on the missing source |
 | 보류 상태입니다 | Review and clear locally or choose another interval |
@@ -792,7 +864,11 @@ Even when a command reports success, a human judges picture and sound.
 
 ## Earlier contracts
 
-Resume only with the original Film Flow version and owner. Never edit version fields to enable new features. Start a new v1.2.0 Run for those.
+Resume only with the original Film Flow version and owner. Never edit version fields to enable new features. Start a new v1.3.0 Run for those. Contracts 1.0–1.2 omit `mode` and all Personal records.
+
+### v1.2.0
+
+Keep skill `1.2.0`, workflow `v7`, contract `1.2` and engine `5`. Retain enforced isolation, the user’s boundary record and the existing packet procedure. Keep `"1.2"` in both `boundary.json`’s `workshop_contract` and `edit.json`’s `contract`.
 
 ### v1.1.0
 
@@ -818,17 +894,17 @@ Only for `skill_version` `1.0.0` without new contract fields or `private/`. Reta
 
 ## External boundaries
 
-Workshop runs offline. Reject URLs, playlists, symbolic links and paths outside permitted folders. Local work permission covers no transfers. Approve each material and model combination, each charge and each publication separately. Workshop does no sharing or uploading.
+Workshop runs offline. Reject URLs, playlists, symbolic links and paths outside permitted folders. Local work permission covers no transfers. Approve each material and model combination, each charge and each publication separately. Workshop places approved copies in local packets only. It never uploads or publishes.
 
 ## Limits
 
-- Vision can miss reflections, backs, distant faces and crowds. Keep all footage held until reviewed. Crossings and tracking gaps can split IDs and require repeated decisions.
-- Terminal prompts cannot distinguish humans from models. The runtime must enforce the isolation described in `guard packet`.
+- Vision can miss reflections, backs, distant faces and crowds. Keep footage held until reviewed or approved under Personal. Crossings and tracking gaps can split IDs and require repeated decisions.
+- Terminal prompts cannot distinguish humans from models. In Protected the runtime must enforce the isolation described in `guard packet`.
 - Skin treatment covers faces only. Supply your own place data and confirm its usage terms.
 - Accepted inputs are MOV, MP4, M4V, M4A, MKV, WebM, WAV, FLAC, JPEG and PNG. Convert MP3 to WAV and HEIC to JPEG before registration. Conversion can lose location metadata.
 - Use the first video and audio streams only. Reject nonsquare pixels. Any error line from ffmpeg or ffprobe invalidates output, including on partly damaged sources.
 - Long edits can leave more than 1 GB of PCM per hour in `private/cache/`. Clearing it also removes observation copies and excerpts, requiring regeneration.
 - Losing one delivery may block unrelated results. Fine-scan large sources above 1920 on the long edge before first release. FFmpeg's final frame counts and durations cover length only. Inspect content personally.
-- The Python CLI, VM rendering, scene composition and real edits remain unexercised. The updated FilmVision completed a Swift release build on a Mac but has no demonstrated runtime or quality. Timing, tracking and Core Image orientation remain uncertain. Inspect circle placement on the first real source with `guard review --veiled`.
+- The CLI, VM rendering and scene composition remain unconfirmed on a real film with this version. The updated FilmVision completed a Swift release build on a Mac but has no demonstrated runtime or quality. Timing, tracking and Core Image orientation remain uncertain. Inspect circle placement on the first real source with `guard review --veiled`.
 - Watch excerpts for transparent edge color, Korean fonts, hair and hand outlines and tracking in crowds. Early code checks cannot isolate graphics or identify embedded words and likenesses. The VM and human review are essential. Receipts are unsigned.
 - No separate 9:16 delivery, stabilization, external LUTs, target LUFS normalization, object occlusion or background restoration.

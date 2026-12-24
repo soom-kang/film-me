@@ -18,16 +18,18 @@ work/film-flow/RUN_ID/
 ├── sources.json                # 번호와 버전. 원본 경로는 없음
 ├── moments.md
 ├── run.json
-├── packets/                    # 받는 사람별 해제본. v1.2 감독에게는 재료 목록 C0001/도
+├── personal.json               # Personal의 허용 제안만
+├── packets/                    # 받는 사람별 해제본. 1.2 이상 감독에게는 재료 목록 C0001/도
 ├── receipts/
 ├── private/                    # 사용자와 로컬 Workshop 전용
-│   ├── boundary.json           # v1.2. 사용자가 직접 적는 실작 허용 기록
-│   ├── contract.json           # v1.2. Workshop이 남기는 계약 표시
+│   ├── boundary.json           # 계약 1.2와 1.3 Protected만
+│   ├── personal.json           # Personal 시작 기록만
+│   ├── contract.json           # 1.2 이상. Workshop이 남기는 계약 표시
 │   ├── paths.json
 │   ├── guard.json
 │   ├── analysis/
-│   ├── graphics/j01/           # v1.2. 그래픽 한 건의 기록, VM 묶음, 돌아온 결과
-│   ├── catalog/ledger.json     # v1.2. 재료 목록을 전달한 기록
+│   ├── graphics/j01/           # 1.2 이상. 그래픽 한 건의 기록, VM 묶음, 돌아온 결과
+│   ├── catalog/ledger.json     # 1.2 이상. 재료 목록을 전달한 기록
 │   ├── renders/
 │   │   ├── pilot/CANDIDATE/    # Pilot의 결과와 동결본. 아래와 같은 파일
 │   │   └── revisions/r01/
@@ -42,8 +44,8 @@ work/film-flow/RUN_ID/
 ├── pilot/CANDIDATE/            # 맡은 세션의 편집 입력
 │   ├── story.md
 │   ├── edit.json
-│   ├── gfx/lamp/index.tsx      # v1.2. 정해진 감독이 쓰는 그래픽 소스
-│   └── requests/q01.json       # v1.2. 그래픽 요청. 번호를 다시 쓰지 않음
+│   ├── gfx/lamp/index.tsx      # 1.2 이상. 정해진 감독이 쓰는 그래픽 소스
+│   └── requests/q01.json       # 1.2 이상. 그래픽 요청. 번호를 다시 쓰지 않음
 └── revisions/r01/              # 맡은 세션의 편집 입력과 감상
     ├── story.md
     ├── edit.json
@@ -60,15 +62,23 @@ workshop/materials/             # 이 기기에만 있는 재료. Git 제외
 
 `r01`은 편집본의 revision이고 `a01`은 출력 attempt입니다. 항구 장면의 여백을 늘리면 새 revision을 만듭니다. 같은 편집본의 출력만 다시 시도하면 새 attempt를 만듭니다.
 
+## Personal 작업공간
+
+신뢰하는 기기에서 사용자가 직접 선택한 새 계약 1.3 Run만 `mode`를 `personal`로 적습니다. 같은 계정의 다른 프로세스가 비공개 파일이나 다른 역할의 작업에 닿을 수 있습니다. 통신 분리와 완전한 블라인드를 보장할 수 없습니다. 격리가 필수라면 Protected로 시작하세요.
+
+사용자가 터미널에서 [시작, 등록, 목록 승인](../workshop/README.ko.md#personal)을 합니다. Workshop은 동의를 `private/personal.json`에 기록합니다. Coordinator는 `work/film-flow/RUN_ID/personal.json`에 경로를 뺀 제안만 씁니다. 두 파일을 서로 복사하거나 `boundary.json`을 만들지 않습니다. Coordinator는 승인된 로컬 작업만 호출하고 확인한 Orca 세션을 허용한 slot에 연결합니다. slot은 packet 이름입니다. 승인 1 뒤 고른 세션은 해당 판의 새 감독 slot에 연결합니다. Pilot 권한을 넓히지 않습니다.
+
+재개하거나 역할을 바꾸기 전에 `guard status`로 상태를 봅니다. 버전, owner, 동의, 실제 세션과 모델, 목적, slot, 철회를 다시 확인합니다. 교체 전에 이전 허락을 거둡니다. 승인 3이나 `personal stop` 뒤에는 제작과 전달을 끝냅니다. 상태 조회와 철회는 가능합니다. 기존 기록과 납품물은 보존합니다. 이미 전송된 사본은 남을 수 있습니다.
+
 ## 실작 허용 기록
 
-v1.2.0에서는 Run을 만들기 전에 실제 격리를 확인합니다. Run을 만든 뒤 사용자가 `private/boundary.json`에 허락과 격리 설정을 적어야 첫 Workshop 작업을 시작할 수 있습니다. 빠지거나 허용되지 않은 항목이 있으면 `ingest`를 포함한 모든 Workshop 명령이 시작하지 않습니다. v1.0.0과 v1.1.0 Run에는 이 기록이 필요하지 않습니다.
+Protected와 기존 계약 1.2에서는 Run을 만들기 전에 실제 격리를 확인합니다. Run을 만든 뒤 사용자가 `private/boundary.json`에 허락과 격리 설정을 적어야 첫 Run 작업을 시작할 수 있습니다. 빠지거나 허용되지 않은 항목이 있으면 `ingest`를 포함한 모든 Run 명령이 시작하지 않습니다. v1.0.0과 v1.1.0 Run에는 이 기록이 필요하지 않습니다.
 
 이 기록은 이미 걸어 둔 격리를 사용자가 확인했다는 뜻입니다. 격리를 만들거나 대신하지 않으며, Workshop은 적힌 내용이 사실인지 알아낼 수 없습니다. **현재 Orca가 역할별 격리를 강제할 수 있는지는 확인되지 않았습니다.** `--worktree current`나 사용자의 동의만으로는 `allowed`라고 적지 않습니다.
 
 ### 만드는 순서
 
-1. Coordinator가 [보호 계약](../workshop/README.ko.md#보호-계약)에 맞는 `run.json`을 만듭니다. 값은 `skill_version` `1.2.0`, `workflow` `v7`, `workshop_contract` `1.2`, `engine` `5`입니다.
+1. Coordinator가 [보호 계약](../workshop/README.ko.md#보호-계약)에 맞는 `run.json`을 만듭니다. 값은 `skill_version` `1.3.0`, `workflow` `v7`, `workshop_contract` `1.3`, `engine` `5`, `mode` `protected`(기본)입니다. 기존 계약 1.2는 `1.2.0`, `1.2`를 유지하고 `mode`를 넣지 않습니다.
 2. 사용자와 운영자가 역할마다 실제 마운트, 권한, 통신 정책, 세션 재개 방식을 읽고 확인합니다.
 3. 사용자가 자신의 터미널에서 폴더를 만들고 아래 형식으로 파일을 적습니다. 모델 세션은 이 파일을 쓰거나 읽지 않습니다.
 
@@ -81,7 +91,7 @@ chmod 600 work/film-flow/jeju/private/boundary.json
 ```json
 {
   "run": "jeju",
-  "workshop_contract": "1.2",
+  "workshop_contract": "1.3",
   "checks": {
     "permission": { "state": "allowed", "basis": "DECISION-01", "at": "2026-12-24T10:00:00+09:00" },
     "workshop":   { "state": "allowed", "basis": "HOST-POLICY-01", "at": "2026-12-24T10:05:00+09:00" },
@@ -134,11 +144,11 @@ chmod 600 work/film-flow/jeju/private/boundary.json
 
 | 언제 | 멈추는 일 |
 | --- | --- |
-| Run을 처음 열 때 기록이 없거나 하나라도 `allowed`가 아님 | 모든 Workshop 명령 |
+| Run을 처음 열 때 기록이 없거나 하나라도 `allowed`가 아님 | 모든 Run 명령 |
 | 시작한 뒤 기록이 사라지거나 한 항목이라도 `allowed`가 아니게 됨 | 아래에 적은 좁히기와 확인을 뺀 모든 명령. 등록, 관찰, 허락, 해제, 전달, 그래픽, 재료 목록, 미리보기, Master가 모두 해당 |
-| `run.json`의 `owner`가 비었거나, `coordinator`의 세션이나 `contract.json`에 봉인한 첫 owner와 다름 | 시작 전이면 모든 Workshop 명령. 시작한 뒤에는 아래에 적은 좁히기와 확인을 뺀 모든 명령 |
-| `run.json`의 계약이 `contract.json`과 다르거나, 1.2 기록이 있는 Run을 1.1이나 1.0으로 적음 | 모든 Workshop 명령 |
-| 1.1로 시작한 `private/`에 1.2 계약을 적음 | 모든 Workshop 명령. 새 Run을 만듭니다 |
+| `run.json`의 `owner`가 비었거나, `coordinator`의 세션이나 `contract.json`에 봉인한 첫 owner와 다름 | 시작 전이면 모든 Run 명령. 시작한 뒤에는 아래에 적은 좁히기와 확인을 뺀 모든 명령 |
+| `run.json`의 계약이 `contract.json`과 다르거나, 봉인한 모드나 버전이 바뀜 | 모든 Run 명령 |
+| 1.1로 시작한 `private/`에 1.2 계약을 적음 | 모든 Run 명령. 새 Run을 만듭니다 |
 
 경계가 깨졌거나 확인할 수 없게 되면 사용자가 해당 항목을 `unknown`이나 `denied`로 바꾸고 그 역할을 멈춥니다. 이때도 다음 명령은 쓸 수 있으므로 먼저 전달본을 거둡니다.
 
@@ -153,7 +163,7 @@ chmod 600 work/film-flow/jeju/private/boundary.json
 
 ### 요청을 전달하는 방법
 
-세션은 Workshop을 직접 실행하지 않고 번호로 요청합니다. Coordinator는 배정할 때 허용한 동작만 번호로 중계하고, 번호와 상태와 정리된 오류만 돌려줍니다. [승인 2에 필요한 두 해시](../workshop/README.ko.md#승인과-출력)는 사용자가 별도로 전합니다. 자동 전달기는 제공하지 않습니다.
+Protected에서 세션은 Workshop을 직접 실행하지 않고 번호로 요청합니다. Coordinator는 배정할 때 허용한 동작만 번호로 중계하고, 번호와 상태와 정리된 오류만 돌려줍니다. [승인 2에 필요한 두 해시](../workshop/README.ko.md#승인과-출력)는 사용자가 별도로 전합니다. 자동 전달기는 제공하지 않습니다.
 
 그래픽 요청은 감독이 자기 편집 폴더의 `requests/q07.json`에 한 번 적습니다. Coordinator는 판과 번호만 사용자에게 알리고, 사용자가 `gfx export`와 `gfx accept`를 자신의 터미널에서 실행합니다. 감독에게는 `ready`, `held`, `failed`, `unknown` 상태와 `j01` 같은 작업 번호만 돌아갑니다. 형식은 [Workshop의 그래픽](../workshop/README.ko.md#그래픽)에 있습니다.
 
@@ -182,7 +192,7 @@ chmod 600 work/film-flow/jeju/private/boundary.json
 | `workshop/materials/kept/` | 여러 Run이 함께 쓰는 고정 버전과 템플릿입니다. 사용자만 고칩니다 | 보관한 버전은 고치지 않고 새 버전을 만듭니다. 퇴역과 철회는 되돌리지 않습니다 |
 | `output/film-flow/RUN_ID/` | 새 경로에 출력하고 덮어쓰지 않습니다 | 납품 파일과 시도별 결과를 보관합니다 |
 
-Coordinator를 포함한 모든 모델 세션은 `input/`, `cache/`, `private/`에 닿을 수 없어야 합니다. 도구로 강제할 수 없으면 자료에 접근하기 전에 중단합니다. 폴더 권한이나 지시문만으로는 격리가 되지 않습니다. 세부 쓰기 권한은 저장소의 [작업 지침](../AGENTS.md)을 따릅니다.
+Coordinator를 포함한 모든 모델 세션은 `input/`, `cache/`, `private/`를 열지 않습니다. Protected는 도구로 강제할 수 없으면 자료에 접근하기 전에 중단합니다. Personal에서는 각 세션이 이 규칙을 지켜야 합니다. 폴더 권한이나 지시문만으로는 격리가 되지 않습니다. 세부 쓰기 권한은 저장소의 [작업 지침](../AGENTS.md)을 따릅니다.
 
 `sources.json`은 번호를 보여 주는 목록이고, 경로와 해시와 시간축의 기준은 `private/paths.json`입니다. 목록만 사라졌다면 다음 명령이 되살립니다. `private/paths.json`이 사라졌거나 둘의 내용이 다르면 등록과 제작을 멈추고 백업에서 되살립니다. 새 번호로 다시 등록해 맞추지 않습니다.
 
@@ -206,7 +216,7 @@ Coordinator를 포함한 모든 모델 세션은 `input/`, `cache/`, `private/`�
 
 Run의 owner는 처음 만든 Coordinator 세션입니다. 재개할 때는 다음 순서로 확인합니다.
 
-1. owner가 권한, 역할별 격리, Film Flow와 Workshop의 버전, 작업공간을 확인합니다. v1.2.0 Run이면 사용자가 [실작 허용 기록](#실작-허용-기록)을 다시 확인합니다. v1.0.0과 v1.1.0 Run은 시작한 계약 그대로 이어 갑니다. `run`, 버전 네 개, `owner`는 바꾸지 않습니다. `director`, `attempts`, `approvals`만 진행에 맞춰 적습니다.
+1. owner가 권한, 실제 설정, 버전, 작업공간을 확인합니다. `run`, 버전 네 개, `owner`, 계약 1.3에 필수인 `mode`는 바꾸지 않습니다. 계약 1.0~1.2는 원래대로 유지합니다. Protected는 격리와 [실작 허용 기록](#실작-허용-기록)을 다시 살피고 Personal은 [별도 절차](#personal-작업공간)를 따릅니다.
 2. `run.json`을 실제 Orca Task/Dispatch와 대조합니다.
 3. 마지막 상태와 중단 원인을 확인합니다.
 4. 이전 작성자가 해제되었는지 확인합니다.

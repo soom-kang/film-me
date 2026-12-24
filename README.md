@@ -4,7 +4,7 @@
 
 **English** · [한국어](README.ko.md) · [Guide](docs/README.md)
 
-**Film Me is the macOS filmmaking harness for [Film Flow](https://github.com/soom-kang/film-flow/tree/v1.2.0).** Together they turn your travel footage and everyday photos into a Korean-language vlog. Film Flow assigns the work and sets the approval points. A dedicated AI Director chooses the shots and decides where to cut. Film Me provides the local tools to try the edit, protect people in the frame and render the film.
+**Film Me is the macOS filmmaking harness for [Film Flow](https://github.com/soom-kang/film-flow).** Together they turn your travel footage and everyday photos into a Korean-language vlog. Film Flow assigns the work and sets the approval points. A dedicated AI Director chooses the shots and decides where to cut. Film Me provides the local tools to try the edit, protect people in the frame and render the film.
 
 You choose the direction, approve the full edit and watch the exact file you accept. The default delivery is one `master.mp4` at 1920×1080, 30 fps, with the dialogue and ambient sound you recorded.
 
@@ -20,7 +20,7 @@ A friend asks a question and walks out of frame. Do you cut to a reaction or sta
 | What do I need on another Mac? | [Setup](docs/getting-started.md#installation-guide) |
 | What comes with the repository? | [Clone contents](docs/skills.md#what-a-clone-contains) · [All 27 skills](docs/skills.md#all-27-skills) |
 
-**A v1.2.0 clone contains 27 project-written guides and 13 `SKILL.md` files.** Seven match the development machine. Six are earlier project editions. Fourteen have a guide only. The 20 external installations on that machine are separate. You can [share a guide with the Director](docs/skills.md#send-a-guide-to-the-director) without installing the external skill.
+**Film Me v1.3.0 includes 27 project guides and 27 corresponding skill directories.** You can [share a guide with the Director](docs/skills.md#send-a-guide-to-the-director) without running any bundled scripts.
 
 ## How a film is made
 
@@ -39,18 +39,21 @@ The Coordinator runs Film Flow in Orca. A separate Director writes the story and
 
 ## Set up a Mac
 
-Use [Film Me v1.2.0](https://github.com/soom-kang/film-me/releases/tag/v1.2.0) with [Film Flow v1.2.0](https://github.com/soom-kang/film-flow/releases/tag/v1.2.0), workflow v7, Workshop contract `1.2` and engine `5`. [Older Runs](workshop/README.md#earlier-contracts) keep their original versions.
+For new Runs, pair Film Me with [Film Flow v1.3.0](https://github.com/soom-kang/film-flow/releases/tag/v1.3.0), workflow v7, Workshop contract `1.3` and engine `5`. Confirm Orca loaded the project or global Skill at v1.3.0. Keep [existing Runs](workshop/README.md#earlier-contracts) on their original versions.
 
-On Apple silicon, prepare Python 3.12.x, uv, the locked packages in a local cache, ffmpeg-full, ffplay and Swift. [Install the global skill and prepare the offline environment](docs/getting-started.md#connect-film-flow). From the repository root, run
+On Apple silicon, prepare Python 3.12.x, uv, the locked packages in a local cache, ffmpeg-full, ffplay and Swift. [Select the skill and prepare the offline environment](docs/getting-started.md#connect-film-flow). From the repository root, run
 
 ```bash
 uv sync --offline --frozen
 .venv/bin/python -m workshop --help
 ```
 
-The help screen only tells you the CLI is available. **Before adding footage or starting a Run, confirm that the environment actually isolates every role.** If you cannot, discuss the Brief without opening any footage. The user records that isolation [before the first Workshop action](docs/workspace.md#boundary-record).
+CLI help confirms availability only. Open Film Me in Orca with an Astra 6.3 xhigh Coordinator. Agree on the Brief and [choose a mode](docs/getting-started.md#make-the-first-request) before opening footage.
 
-Once isolation is in place, put the footage under `input/`. Open the Film Me project in Orca with an Astra 6.3 xhigh Coordinator. Use [the first request](docs/getting-started.md#make-the-first-request) with `$film-flow`. Local transcription requires MLX Whisper large v3. A new TSX or HTML graphic also requires an [offline render VM](workshop/renderer/README.md).
+- **Protected** is the default. Confirm enforced isolation for every role before creating a Run. Otherwise stay at the Brief. Write the [boundary record](docs/workspace.md#boundary-record) before Ingest.
+- **Personal** requires your explicit choice for your own footage on a trusted Mac. Other processes may reach private files. Network isolation and blind review cannot be guaranteed. [Start and register selected inputs in your terminal](workshop/README.md#personal), then approve the recipients, models, picture and sound for this Run. Revoke access or stop the Run to end further sharing.
+
+Keep originals under `input/`. Local transcription requires MLX Whisper large v3. A new TSX or HTML graphic also requires an [offline render VM](workshop/renderer/README.md).
 
 ## What the Director can change
 
