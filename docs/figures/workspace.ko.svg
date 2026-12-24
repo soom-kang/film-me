@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" class="fig" role="img" lang="ko" aria-labelledby="workspace-title workspace-desc">
+<title id="workspace-title">파일을 보관하는 네 곳</title>
+<desc id="workspace-desc">원본과 캐시, 작업 기록과 납품 파일의 보관 기간이 다릅니다. 01 · input/ · 읽기 전용 촬영 원본. 02 · cache/ · 다시 만들 수 있는 로컬 파일. 03 · work/film-flow/ · 비공개 기록과 세션별 사본. 04 · output/film-flow/ · 출력에 성공한 시도별 Master. 원본과 비공개 파일은 사용자와 로컬 Workshop만 엽니다.</desc>
+<defs><style>text{font-family:Geist,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","DejaVu Sans",sans-serif}.strong{font-weight:700}.serif{font-family:Georgia,"Apple SD Gothic Neo","Noto Sans KR",serif}.mono{font-family:"SFMono-Regular",Consolas,monospace}.paper{fill:#faf6ed}text,.ink{fill:#163f35}.soft{fill:#e4ebe3}.minor{fill:#4a645a}.accent{fill:#a23f2b}.reverse{fill:#faf6ed}.wire{stroke:#4a645a}.rule{stroke:#c3cabd}.signal{stroke:#a23f2b}</style></defs>
+<rect x="0" y="0" width="960" height="600" rx="0" class="paper"/>
+<g transform="translate(44 24) scale(1.25)" color="#163f35"><path class="ink" fill-rule="evenodd" d="M2 10Q2 4 8 4H24Q30 4 30 10V22Q30 28 24 28H8Q2 28 2 22ZM6 10V22Q6 24 8 24H16L18 16H22L24 24Q26 24 26 22V10Q26 8 24 8H8Q6 8 6 10ZM7 10L17 12V14L7 16ZM18 11H22V14H18Z"/></g>
+<text x="96" y="54" text-anchor="start" font-size="26" class="serif strong">Film Me</text>
+<text x="912" y="52" text-anchor="end" font-size="16" class="mono minor">V1.2   /   WORKSPACE</text>
+<path d="M48 80L912 80" class="rule" stroke-width="1" fill="none"/>
+<text x="48" y="136" text-anchor="start" font-size="36" class="serif strong">파일을 보관하는 네 곳</text>
+<text x="48" y="176" text-anchor="start" font-size="20" class="minor">원본과 캐시, 작업 기록과 납품 파일의 보관 기간이 다릅니다.</text>
+<rect x="48" y="220" width="864" height="68" rx="4" class="soft"/>
+<text x="68" y="261" text-anchor="start" font-size="18" class="mono strong minor">01</text>
+<text x="160" y="261" text-anchor="start" font-size="20" class="strong">input/</text>
+<text x="488" y="261" text-anchor="start" font-size="19" class="">읽기 전용 촬영 원본</text>
+<text x="68" y="329" text-anchor="start" font-size="18" class="mono strong minor">02</text>
+<text x="160" y="329" text-anchor="start" font-size="20" class="strong">cache/</text>
+<text x="488" y="329" text-anchor="start" font-size="19" class="">다시 만들 수 있는 로컬 파일</text>
+<rect x="48" y="356" width="864" height="68" rx="4" class="soft"/>
+<text x="68" y="397" text-anchor="start" font-size="18" class="mono strong minor">03</text>
+<text x="160" y="397" text-anchor="start" font-size="20" class="strong">work/film-flow/</text>
+<text x="488" y="397" text-anchor="start" font-size="19" class="">비공개 기록과 세션별 사본</text>
+<text x="68" y="465" text-anchor="start" font-size="18" class="mono strong accent">04</text>
+<text x="160" y="465" text-anchor="start" font-size="20" class="strong">output/film-flow/</text>
+<text x="488" y="465" text-anchor="start" font-size="19" class="">출력에 성공한 시도별 Master</text>
+<path d="M48 524L912 524" class="rule" stroke-width="1" fill="none"/>
+<rect x="48" y="550" width="6" height="24" rx="0" class="accent"/>
+<text x="72" y="570" text-anchor="start" font-size="19" class="strong">원본과 비공개 파일은 사용자와 로컬 Workshop만 엽니다.</text>
+</svg>

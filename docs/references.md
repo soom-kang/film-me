@@ -1,62 +1,50 @@
-# 레퍼런스 연구
+# Learning from other films
 
-[문서 목록](README.md)
+**English** · [한국어](references.ko.md) · [Film Me](../README.md) · [Guide](README.md)
 
-레퍼런스 연구는 다른 작품에서 장면을 다루는 방법을 배우고, 필요한 만큼 카드로 남기는 작업입니다.
+A reference card records a choice worth considering, the evidence behind it and a reason to skip it. It helps the Director think about a scene after watching your footage.
 
-![영상 표본과 소리 분석을 거쳐 카드로 정리하는 연구 과정](figures/research.svg)
+![Samples and sound lead to observations, selected close reads and reusable reference cards.](figures/research.svg)
 
-[도식 원본](figures/research.html)
+[Full-size figure](figures/research.svg) · [HTML source](figures/research.html)
 
-## 최초 연구의 범위
+## What the first study covered
 
-최초 연구는 10편을 다뤘고 카드 61장을 완성했습니다. 한 번 깊이 조사하고 다음 작품부터 필요한 부분만 찾아보는 방식(B안)을 택했습니다.
+The first study produced **61 cards from 10 works**. The team sampled images and analyzed sound across each timeline, used Helium for observations and Neon for selected close reads, then compared key passages with the local originals.
 
-1. 각 작품의 전체 시간축에서 화면 표본을 뽑고 소리를 분석했습니다.
-2. Helium으로 관찰하고, 제한된 구간은 Neon으로 정밀하게 살폈습니다.
-3. 핵심 장면만 로컬 원본과 대조했습니다.
+**Zero of the ten works were watched continuously at normal speed from start to finish.** The cards describe what the samples and analysis support. They cannot establish the emotional rhythm of an uninterrupted viewing.
 
-전편을 정속으로 연속 시청한 작품은 0편입니다. 카드는 표본과 분석으로 확인한 범위 안에서 읽습니다. 전편을 이어 볼 때의 호흡과 감정은 아직 확인하지 못했습니다.
+This method applies only to the designated references. It grants no permission to transfer files, pay for a call or skip watching the footage, Pilots, rough cut, preview or final file. Each card distinguishes the edition and range, visible and audible facts, an interpretation, when the technique would help and when to leave it out.
 
-B안은 레퍼런스 연구에만 적용합니다. 이를 근거로 촬영분 시청을 생략하거나 자료를 외부로 전송할 수 없습니다. 촬영분 관찰은 [제작 흐름](workflow.md)의 기준을 따릅니다.
+## Using a card
 
-카드에는 작품의 판과 구간, 화면과 소리에서 관찰한 사실, 연출 해석, 적용하거나 생략할 조건을 구분해 남깁니다.
+![Watch the footage first, identify a question, then use a relevant card or leave the scene alone.](figures/reuse.svg)
 
-## 작품을 만들 때 다시 쓰기
+[Full-size figure](figures/reuse.svg) · [HTML source](figures/reuse.html)
 
-![촬영분을 본 뒤 필요한 카드만 골라 쓰는 과정](figures/reuse.svg)
+The Director watches the permitted footage first. Once a problem emerges, the user can share one to three relevant cards with the named or selected Director. Candidates and the Audience do not receive them. If no card helps, skip them.
 
-[도식 원본](figures/reuse.html)
+At the harbor, a card about silence might suggest waiting after the question. The length of the hold depends on the actual expression and the waves. If the card is ambiguous, revisit only the permitted passage. The user handles original media locally. A model sees only the copy released to its session.
 
-감독은 촬영분을 먼저 봅니다. 장면에서 해결할 문제가 보이면, 자료 사용이 허용된 감독만 카드 1~3장을 찾습니다. 도움이 되는 카드가 없으면 생략합니다.
+## When the evidence changes
 
-항구 장면에서 친구가 떠난 뒤 얼마나 기다릴지 고민한다고 가정해 보겠습니다. 감독은 대화 뒤의 침묵을 다룬 카드를 참고할 수 있습니다. 컷 길이는 실제 표정과 파도 소리를 확인하며 정합니다. 카드의 설명이 불분명하면 허용된 구간만 로컬 원본에서 확인합니다.
+A different edition may move a shot to a different time or replace it. Suspend the affected cards until the research is current. Cards for unchanged works remain available.
 
-비교 후보와 Audience에게는 카드를 전달하지 않습니다. 비교 후보는 같은 중립 Brief로 Pilot을 만듭니다.
-
-## 연구를 보완할 때
-
-레퍼런스 영상의 판이 바뀌면 시간 위치와 장면 구성이 달라질 수 있습니다. 해당 작품의 연구를 갱신할 때까지 관련 카드 사용을 보류합니다. 판이 그대로인 다른 작품의 카드는 계속 쓸 수 있습니다.
-
-| 상황 | 할 일 |
+| Evidence | Action |
 | --- | --- |
-| 바뀐 범위를 아는 경우 | 해당 범위의 연구와 카드 갱신 |
-| 바뀐 범위를 모르는 경우 | 새 판 전체 연구 |
-| 누락이나 해석 충돌을 발견한 경우 | 해당 범위 보완 |
+| Known changed range | Update the research and the cards for that range. |
+| Unknown extent of change | Study the entire new edition. |
+| Gap or conflicting interpretation | Resolve the affected range first. |
 
-필요한 연구나 보완이 끝나지 않았다면 본편 편집을 보류합니다.
+Hold Edit while required work remains incomplete. [A new Mac](getting-started.md#reference-records-before-edit) needs a way to confirm coverage even when no card will be used.
 
-## 로컬 자료의 위치
+## Local records
 
-아래 자료는 로컬에서만 사용합니다. 저장소를 새로 받은 환경에는 없을 수 있습니다.
-
-| 경로 | 용도 |
+| Private location | Purpose |
 | --- | --- |
-| `style/REFERENCE_PLAYBOOK.md` | 카드 활용 안내 |
-| `research/references/README.md` | 연구 자료 안내 |
-| `research/references/p4b/README.md` | 실측 사용량·시간과 분석 한계 |
-| `research/references/index.html` | 장면 플레이어 |
+| `style/REFERENCE_PLAYBOOK.md` | Card selection guide |
+| `research/references/README.md` | Research index |
+| `research/references/p4b/README.md` | Recorded usage, time and limits |
+| `research/references/index.html` | Local scene player |
 
-탐색 화면의 타임링크는 원하는 시각으로 이동하는 편의 기능입니다. 볼 수 있는 구간을 제한하지 못하므로, 접근 범위를 제한해야 하는 역할에는 전달하지 않습니다.
-
-카드에서 얻은 생각을 편집 기법으로 옮길 때는 [편집 재료](materials.md)를 함께 확인합니다. 작품의 감정과 호흡은 [연출 방향](creative-direction.md)을 기준으로 판단합니다.
+These records are outside Git. A timestamp link moves playback to a moment but cannot limit what else is visible. Keep the player away from roles with restricted access. See [materials](materials.md) for techniques and [direction](creative-direction.md) for decisions about tone.

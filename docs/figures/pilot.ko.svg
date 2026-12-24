@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" class="fig" role="img" lang="ko" aria-labelledby="pilot-title pilot-desc">
+<title id="pilot-title">같은 질문을 다르게 자른 두 시안</title>
+<desc id="pilot-desc">두 후보가 별도 세션에서 같은 사건과 중립 Brief를 받습니다. Pilot A · 표정으로 컷 · 누가 들었을까?. Pilot B · 빈 부두에 머물기 · 돌아올까?. 어떤 모델이 만들었는지 알기 전에 한 편을 고릅니다.</desc>
+<defs><style>text{font-family:Geist,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","DejaVu Sans",sans-serif}.strong{font-weight:700}.serif{font-family:Georgia,"Apple SD Gothic Neo","Noto Sans KR",serif}.mono{font-family:"SFMono-Regular",Consolas,monospace}.paper{fill:#faf6ed}text,.ink{fill:#163f35}.soft{fill:#e4ebe3}.minor{fill:#4a645a}.accent{fill:#a23f2b}.reverse{fill:#faf6ed}.wire{stroke:#4a645a}.rule{stroke:#c3cabd}.signal{stroke:#a23f2b}</style></defs>
+<rect x="0" y="0" width="960" height="600" rx="0" class="paper"/>
+<g transform="translate(44 24) scale(1.25)" color="#163f35"><path class="ink" fill-rule="evenodd" d="M2 10Q2 4 8 4H24Q30 4 30 10V22Q30 28 24 28H8Q2 28 2 22ZM6 10V22Q6 24 8 24H16L18 16H22L24 24Q26 24 26 22V10Q26 8 24 8H8Q6 8 6 10ZM7 10L17 12V14L7 16ZM18 11H22V14H18Z"/></g>
+<text x="96" y="54" text-anchor="start" font-size="26" class="serif strong">Film Me</text>
+<text x="912" y="52" text-anchor="end" font-size="16" class="mono minor">V1.2   /   PILOT</text>
+<path d="M48 80L912 80" class="rule" stroke-width="1" fill="none"/>
+<text x="48" y="136" text-anchor="start" font-size="36" class="serif strong">같은 질문을 다르게 자른 두 시안</text>
+<text x="48" y="176" text-anchor="start" font-size="20" class="minor">두 후보가 별도 세션에서 같은 사건과 중립 Brief를 받습니다.</text>
+<rect x="48" y="224" width="412" height="116" rx="12" class="soft"/>
+<text x="72" y="272" text-anchor="start" font-size="25" class="strong">Pilot A</text>
+<text x="72" y="308" text-anchor="start" font-size="19" class="minor">표정으로 컷</text>
+<path d="M476 282L532 282" class="wire" stroke-width="2" fill="none"/>
+<path transform="translate(532 282) rotate(0)" d="M-9 -5L0 0L-9 5" class="wire" fill="none" stroke-width="2"/>
+<rect x="548" y="224" width="364" height="116" rx="12" class="ink"/>
+<text x="730" y="290" text-anchor="middle" font-size="23" class="reverse strong">누가 들었을까?</text>
+<rect x="48" y="368" width="412" height="116" rx="12" class="soft"/>
+<text x="72" y="416" text-anchor="start" font-size="25" class="strong">Pilot B</text>
+<text x="72" y="452" text-anchor="start" font-size="19" class="minor">빈 부두에 머물기</text>
+<path d="M476 426L532 426" class="wire" stroke-width="2" fill="none"/>
+<path transform="translate(532 426) rotate(0)" d="M-9 -5L0 0L-9 5" class="wire" fill="none" stroke-width="2"/>
+<rect x="548" y="368" width="364" height="116" rx="12" class="ink"/>
+<text x="730" y="434" text-anchor="middle" font-size="23" class="reverse strong">돌아올까?</text>
+<path d="M48 524L912 524" class="rule" stroke-width="1" fill="none"/>
+<rect x="48" y="550" width="6" height="24" rx="0" class="accent"/>
+<text x="72" y="570" text-anchor="start" font-size="19" class="strong">어떤 모델이 만들었는지 알기 전에 한 편을 고릅니다.</text>
+</svg>

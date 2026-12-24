@@ -1,4 +1,34 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg width="960" height="600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="materials-title materials-desc" id="materials-root"><title id="materials-title">친구가 화면 밖으로 나가도 대화는 이어집니다</title><desc id="materials-desc">가상의 항구 장면에서 대답을 끝까지 들려주면서 화면만 먼저 옮기는 예입니다.</desc>
-<defs><marker id="materials-tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#52675f"/></marker></defs>
-<rect width="960" height="600" fill="#faf6ed"/><text x="48" y="48" text-anchor="start" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="15" font-weight="650" fill="#a9442c">F I L M   M E     /     STUDIO     +     10</text><text x="48" y="105" text-anchor="start" font-family="Georgia, AppleMyungjo, serif" font-size="34" font-weight="700" fill="#183f35">친구가 화면 밖으로 나가도 대화는 이어집니다</text><path d="M48 132H912 M48 524H912" stroke="#bdb39d"/><text x="48" y="565" text-anchor="start" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="500" fill="#183f35">가상의 항구 장면에서 대답을 끝까지 들려주면서 화면만 먼저 옮기는 예입니다.</text><path d="M392 232H564" stroke="#52675f" stroke-width="2" fill="none" marker-end="url(#materials-tip)"/><path d="M720 276V372" stroke="#52675f" stroke-width="2" fill="none" marker-end="url(#materials-tip)"/><path d="M568 420H396" stroke="#52675f" stroke-width="2" fill="none" marker-end="url(#materials-tip)"/><rect x="88" y="188" width="304" height="88" rx="8" fill="#eee5d4"/><text x="240" y="228" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="21" font-weight="650" fill="#183f35">항구의 친구</text><text x="240" y="255" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="500" fill="#494f47">화면 밖으로 이동</text><rect x="568" y="188" width="304" height="88" rx="8" fill="#eee5d4"/><text x="720" y="228" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="21" font-weight="650" fill="#183f35">M01 · 대화</text><text x="720" y="255" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="500" fill="#494f47">질문과 대답 보존</text><rect x="568" y="376" width="304" height="88" rx="8" fill="#eee5d4"/><text x="720" y="416" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="21" font-weight="650" fill="#183f35">M06 · 소리</text><text x="720" y="443" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="500" fill="#494f47">L 컷으로 말끝 유지</text><rect x="88" y="376" width="304" height="88" rx="8" fill="#183f35"/><text x="240" y="416" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="21" font-weight="650" fill="#faf6ed">edit.json</text><text x="240" y="443" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="500" fill="#faf6ed">감독이 시점 결정</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" class="fig" role="img" lang="en" aria-labelledby="materials-title materials-desc">
+<title id="materials-title">From a question to a cut</title>
+<desc id="materials-desc">A friend leaves the frame before the answer arrives. Connect · Question and reaction · M01. Bridge · Keep the waves · M06. Listen · Replay both sides · range. Use only what helps the expression or the dialogue.</desc>
+<defs><style>text{font-family:Geist,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","DejaVu Sans",sans-serif}.strong{font-weight:700}.serif{font-family:Georgia,"Apple SD Gothic Neo","Noto Sans KR",serif}.mono{font-family:"SFMono-Regular",Consolas,monospace}.paper{fill:#faf6ed}text,.ink{fill:#163f35}.soft{fill:#e4ebe3}.minor{fill:#4a645a}.accent{fill:#a23f2b}.reverse{fill:#faf6ed}.wire{stroke:#4a645a}.rule{stroke:#c3cabd}.signal{stroke:#a23f2b}</style></defs>
+<rect x="0" y="0" width="960" height="600" rx="0" class="paper"/>
+<g transform="translate(44 24) scale(1.25)" color="#163f35"><path class="ink" fill-rule="evenodd" d="M2 10Q2 4 8 4H24Q30 4 30 10V22Q30 28 24 28H8Q2 28 2 22ZM6 10V22Q6 24 8 24H16L18 16H22L24 24Q26 24 26 22V10Q26 8 24 8H8Q6 8 6 10ZM7 10L17 12V14L7 16ZM18 11H22V14H18Z"/></g>
+<text x="96" y="54" text-anchor="start" font-size="26" class="serif strong">Film Me</text>
+<text x="912" y="52" text-anchor="end" font-size="16" class="mono minor">V1.2   /   MATERIALS</text>
+<path d="M48 80L912 80" class="rule" stroke-width="1" fill="none"/>
+<text x="48" y="136" text-anchor="start" font-size="42" class="serif strong">From a question to a cut</text>
+<text x="48" y="176" text-anchor="start" font-size="20" class="minor">A friend leaves the frame before the answer arrives.</text>
+<rect x="48" y="236" width="264" height="224" rx="12" class="soft"/>
+<text x="68" y="280" text-anchor="start" font-size="20" class="minor mono">01</text>
+<text x="68" y="336" text-anchor="start" font-size="27" class="strong ">Connect</text>
+<text x="68" y="372" text-anchor="start" font-size="18" class="">Question and reaction</text>
+<text x="68" y="432" text-anchor="start" font-size="18" class="strong minor">M01</text>
+<path d="M318 344L340 344" class="wire" stroke-width="2" fill="none"/>
+<path transform="translate(340 344) rotate(0)" d="M-9 -5L0 0L-9 5" class="wire" fill="none" stroke-width="2"/>
+<rect x="348" y="236" width="264" height="224" rx="12" class="soft"/>
+<text x="368" y="280" text-anchor="start" font-size="20" class="minor mono">02</text>
+<text x="368" y="336" text-anchor="start" font-size="27" class="strong ">Bridge</text>
+<text x="368" y="372" text-anchor="start" font-size="18" class="">Keep the waves</text>
+<text x="368" y="432" text-anchor="start" font-size="18" class="strong minor">M06</text>
+<path d="M618 344L640 344" class="wire" stroke-width="2" fill="none"/>
+<path transform="translate(640 344) rotate(0)" d="M-9 -5L0 0L-9 5" class="wire" fill="none" stroke-width="2"/>
+<rect x="648" y="236" width="264" height="224" rx="12" class="ink"/>
+<text x="668" y="280" text-anchor="start" font-size="20" class="reverse mono">03</text>
+<text x="668" y="336" text-anchor="start" font-size="27" class="strong reverse">Listen</text>
+<text x="668" y="372" text-anchor="start" font-size="18" class="reverse">Replay both sides</text>
+<text x="668" y="432" text-anchor="start" font-size="18" class="strong reverse">range</text>
+<path d="M48 524L912 524" class="rule" stroke-width="1" fill="none"/>
+<rect x="48" y="550" width="6" height="24" rx="0" class="accent"/>
+<text x="72" y="570" text-anchor="start" font-size="19" class="strong">Use only what helps the expression or the dialogue.</text>
+</svg>

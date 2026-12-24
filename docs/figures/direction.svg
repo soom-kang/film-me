@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" class="fig" role="img" lang="en" aria-labelledby="direction-title direction-desc">
+<title id="direction-title">Hear the waves after the cut</title>
+<desc id="direction-desc">An L-cut in the harbor film. Picture changes first, sound follows. Picture · Empty pier · Next shot. Sound · Waves · New ambience. The sound of the pier bridges the two shots.</desc>
+<defs><style>text{font-family:Geist,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","DejaVu Sans",sans-serif}.strong{font-weight:700}.serif{font-family:Georgia,"Apple SD Gothic Neo","Noto Sans KR",serif}.mono{font-family:"SFMono-Regular",Consolas,monospace}.paper{fill:#faf6ed}text,.ink{fill:#163f35}.soft{fill:#e4ebe3}.minor{fill:#4a645a}.accent{fill:#a23f2b}.reverse{fill:#faf6ed}.wire{stroke:#4a645a}.rule{stroke:#c3cabd}.signal{stroke:#a23f2b}</style></defs>
+<rect x="0" y="0" width="960" height="600" rx="0" class="paper"/>
+<g transform="translate(44 24) scale(1.25)" color="#163f35"><path class="ink" fill-rule="evenodd" d="M2 10Q2 4 8 4H24Q30 4 30 10V22Q30 28 24 28H8Q2 28 2 22ZM6 10V22Q6 24 8 24H16L18 16H22L24 24Q26 24 26 22V10Q26 8 24 8H8Q6 8 6 10ZM7 10L17 12V14L7 16ZM18 11H22V14H18Z"/></g>
+<text x="96" y="54" text-anchor="start" font-size="26" class="serif strong">Film Me</text>
+<text x="912" y="52" text-anchor="end" font-size="16" class="mono minor">V1.2   /   DIRECTION</text>
+<path d="M48 80L912 80" class="rule" stroke-width="1" fill="none"/>
+<text x="48" y="136" text-anchor="start" font-size="42" class="serif strong">Hear the waves after the cut</text>
+<text x="48" y="176" text-anchor="start" font-size="20" class="minor">An L-cut in the harbor film. Picture changes first, sound follows.</text>
+<path d="M196 236L196 252" class="wire" stroke-width="1" fill="none"/>
+<path d="M228 236L228 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M260 236L260 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M292 236L292 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M324 236L324 252" class="wire" stroke-width="1" fill="none"/>
+<path d="M356 236L356 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M388 236L388 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M420 236L420 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M452 236L452 252" class="wire" stroke-width="1" fill="none"/>
+<path d="M484 236L484 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M516 236L516 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M548 236L548 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M580 236L580 252" class="wire" stroke-width="1" fill="none"/>
+<path d="M612 236L612 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M644 236L644 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M676 236L676 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M708 236L708 252" class="wire" stroke-width="1" fill="none"/>
+<path d="M740 236L740 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M772 236L772 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M804 236L804 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M836 236L836 252" class="wire" stroke-width="1" fill="none"/>
+<path d="M868 236L868 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M900 236L900 244" class="wire" stroke-width="1" fill="none"/>
+<text x="48" y="326" text-anchor="start" font-size="22" class="strong">Picture</text>
+<rect x="196" y="280" width="704" height="76" rx="6" class="soft"/>
+<rect x="196" y="280" width="360" height="76" rx="6" class="ink"/>
+<text x="376" y="326" text-anchor="middle" font-size="21" class="reverse strong">Empty pier</text>
+<text x="728" y="326" text-anchor="middle" font-size="20" class="strong">Next shot</text>
+<path d="M556 264L556 372" class="signal" stroke-width="3" fill="none"/>
+<text x="48" y="450" text-anchor="start" font-size="22" class="strong">Sound</text>
+<rect x="196" y="404" width="704" height="76" rx="6" class="soft"/>
+<rect x="196" y="404" width="488" height="76" rx="6" class="ink"/>
+<text x="440" y="450" text-anchor="middle" font-size="21" class="reverse strong">Waves</text>
+<text x="792" y="450" text-anchor="middle" font-size="20" class="strong">New ambience</text>
+<path d="M684 388L684 496" class="signal" stroke-width="3" fill="none"/>
+<path d="M48 524L912 524" class="rule" stroke-width="1" fill="none"/>
+<rect x="48" y="550" width="6" height="24" rx="0" class="accent"/>
+<text x="72" y="570" text-anchor="start" font-size="19" class="strong">The sound of the pier bridges the two shots.</text>
+</svg>

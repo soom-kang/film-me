@@ -44,6 +44,9 @@
 *.[pP][nN][gG]
 *.[dD][nN][gG]
 
+# Generated README artwork only
+!/docs/film-me.png
+
 # 전사문과 자막
 *.srt
 *.vtt

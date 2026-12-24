@@ -1,48 +1,98 @@
-# 시작하기
+# Getting started on a Mac
 
-[문서 목록](README.md)
+**English** · [한국어](getting-started.ko.md) · [Film Me](../README.md) · [Guide](README.md)
 
-이 문서는 환경을 준비하고 첫 제작 요청을 보내는 과정까지 안내합니다.
+Prepare Film Me v1.2.0 and send [your first request](#make-the-first-request). A **Run** holds the work and records for one film. You can discuss the Brief before opening a Run.
 
-## 준비물
+![Prepare the tools, confirm isolation before creating a Run, record it before Ingest and watch the protected copy at Discover.](figures/setup.svg)
 
-- Apple Silicon을 쓰는 macOS
-- Python 3.12.x와 uv
-- ffmpeg-full과 ffplay
-- 추적 도구를 이 기기에서 빌드할 Swift
-- 전사를 쓸 경우 로컬 MLX Whisper large v3 모델
-- 전역에 설치된 `film-flow` 스킬 v1.2.0
-- Film Me를 프로젝트로 열 수 있는 Orca
-- 모델 세션이 원본과 `private/`에 닿지 못하게 막는 실행 환경
+[Full-size figure](figures/setup.svg) · [HTML source](figures/setup.html)
 
-Film Me v1.2.0은 [Film Flow v1.2.0](https://github.com/soom-kang/film-flow/releases/tag/v1.2.0)과 함께 씁니다. [설치 안내](https://github.com/soom-kang/film-flow/blob/v1.2.0/docs/setup.ko.md)에 따라 스킬을 설치한 뒤 실제로 불러온 버전이 맞는지 확인합니다. 버전이 다르거나 격리를 갖출 방법이 없다면 자료를 열기 전에 멈춥니다. Orca가 역할별 격리를 강제할 수 있는지는 아직 확인하지 못했습니다.
+## Installation guide
 
-Whisper는 말소리를 글로 옮겨 필요한 대화를 찾는 데 씁니다. 전사는 로컬에서 실행합니다.
+### Included in a clone
 
-## 환경 만들기
+| Item | Path |
+| --- | --- |
+| Workshop commands and FilmVision Swift sources | `workshop/` |
+| Graphics kit and VM renderer sources | `workshop/kit/`, `workshop/renderer/` |
+| 27 project guides | `workshop/skill-index.json` |
+| 13 project `SKILL.md` files and their links | `.agents/skills/`, `.claude/skills/` |
+| Moment template | [style/MOMENT.md](../style/MOMENT.md) |
 
-저장소 루트에서 아래 명령을 실행합니다.
+### Required separately
+
+| Requirement | Purpose |
+| --- | --- |
+| macOS on Apple silicon | Host |
+| Python 3.12.x, uv, [cached locked packages](#prepare-python) | Workshop |
+| ffmpeg-full and ffplay | Preview, output, playback |
+| Swift toolchain | Local FilmVision build |
+| Global `film-flow` v1.2.0 | Roles, stages and approvals |
+| Orca with the Film Me project, `orca-cli` and `orchestration` skills | Model sessions |
+| Models for the roles you select | [Assignments](models.md#model-assignments) |
+| Enforced isolation that blocks model access to originals and `private/` | Opening a real Run |
+
+**Required before Edit.** An authorized person must confirm study coverage for the [same editions of all ten works](#reference-records-before-edit). Plan access to this private record now. Using individual cards is optional.
+
+### As needed
+
+| Goal | Prepare |
+| --- | --- |
+| Transcribe speech locally | MLX Whisper large v3 |
+| Suggest names from locations | Supply `gazetteer.tsv` in the Run's `private/` |
+| Draw TSX or HTML | [Offline render VM](#for-original-graphics) |
+| Use personal direction or reference cards | `style/DIRECTION.md`, `style/REFERENCE_PLAYBOOK.md`, `research/` |
+| Use collected materials | `workshop/materials/` |
+| Read external skill originals | Check terms and install separately. The [project guides](skills.md#what-a-clone-contains) work without them |
+
+The bilingual moment template is the only public guide under `style/`. The [v1.2.0 tag](https://github.com/soom-kang/film-me/tree/v1.2.0/style) contains the original `MOMENT.md`. You can use the kit and draw new graphics without private style files. Neither cloning nor syncing restores personal files, models or the global skill.
+
+## Prepare in order
+
+Clone the release, install the tools, connect Film Flow and prepare Python. Choose any optional tools and restrict role access. Put the sources in place and agree on a Brief. Confirm permissions and isolation before the Coordinator creates a Run. Write the boundary record before Workshop registers anything.
+
+**If isolation is uncertain, stop at the Brief with media unopened**, even if CLI help works.
+
+## Connect Film Flow
+
+1. Download and extract [film-flow.zip](https://github.com/soom-kang/film-flow/releases/download/v1.2.0/film-flow.zip) from the [v1.2.0 release](https://github.com/soom-kang/film-flow/releases/tag/v1.2.0).
+2. For a global Codex installation, put the extracted `film-flow` folder under `~/.agents/skills/`. The final file is `~/.agents/skills/film-flow/SKILL.md`. Preserve any installation needed for existing Runs. See also [project installation](https://github.com/soom-kang/film-flow/blob/v1.2.0/docs/setup.ko.md).
+3. Select Film Me in Orca. Ask for the path and version of the skill actually loaded in that session. Look for `metadata.version` of `1.2.0` and the heading `Film Flow v7`. If several copies exist, the loaded one governs.
+4. Both global instructions and Orca's reported Coordinator must specify `gpt-6.3-astra` with `xhigh` effort. The [Workshop contract](../workshop/README.md#protection-contract) is `1.2` and the engine is `5`. Hold the Run if the path is uncertain or any value differs.
+
+## Prepare Python
+
+The [project](../pyproject.toml) uses `offline = true` and `python-downloads = "never"`. Install Python 3.12.x first. [uv.lock](../uv.lock) lists versions without the actual packages.
+
+**An empty uv cache needs preparation elsewhere.** The project has no automatic cache bootstrap. On a setup machine without footage or private material, stage packages matching this tag's lockfile in a dedicated uv cache. Prefer the same Apple silicon platform, Python 3.12.x and uv version. Move the cache to the new Mac and point [UV_CACHE_DIR](https://docs.astral.sh/uv/reference/environment/#uv_cache_dir) at it. The repository's `cache/` serves a different purpose.
+
+One way to stage the cache is to copy only `pyproject.toml` and `uv.lock` from the tag to an empty directory on an approved, networked setup machine with Python 3.12.x. From that directory, use a new dedicated cache. The following example is based on [uv configuration](https://docs.astral.sh/uv/concepts/configuration-files/) and [sync options](https://docs.astral.sh/uv/reference/cli/#uv-sync). It has not been exercised on a fresh Mac.
+
+```bash
+uv sync --frozen --no-config --no-python-downloads --no-install-project --cache-dir "$HOME/film-me-uv-cache"
+```
+
+`--no-config` skips persistent configuration, including offline mode. Use it only in the separate setup directory where package downloads are permitted. After uv exits, transfer the complete cache with links intact, without the virtual environment. On the target Mac, if you put it under the same name, run `export UV_CACHE_DIR="$HOME/film-me-uv-cache"` in the shell you will use. For missing packages, return to the setup environment.
+
+From the Film Me project root on the offline Mac run
 
 ```bash
 uv sync --offline --frozen
 .venv/bin/python -m workshop --help
 ```
 
-첫 명령은 잠금 파일에 적힌 의존성을 로컬 자료로 설치합니다. 필요한 패키지가 로컬에 없으면 실패하므로 먼저 준비해야 합니다. 두 번째 명령에서 도움말이 보이면 CLI를 부를 수 있는 상태입니다. 세부 명령은 [Workshop CLI](../workshop/README.md)에서 확인합니다.
+The first command stops if packages are missing. The second opens [CLI help](../workshop/README.md). For local transcription separately stage `mlx-community/whisper-large-v3-mlx` in the Workshop account’s [Hugging Face Hub cache](https://huggingface.co/docs/huggingface_hub/en/package_reference/environment_variables#hfhubcache). Use `HF_HUB_CACHE` or its default `$HF_HOME/hub`, normally `~/.cache/huggingface/hub`. Keep only the required model data and its internal links when moving a cache. Leave credentials behind. Workshop transcribes offline.
 
-### 그래픽을 쓸 때만 준비할 것
+### For original graphics
 
-자막 모양을 고르거나 기존 화면을 합성하는 데에는 준비물이 더 필요하지 않습니다. 감독이 TSX나 HTML로 새 그림을 그리는 작품에만 [렌더 VM](../workshop/renderer/README.md)을 준비합니다.
+Caption styling and composition of existing images can stay local. New TSX or HTML needs a [disposable offline VM](../workshop/renderer/README.md) with no network device, host folders, host sockets or footage. Prepare Node.js 20+, a render browser, FFmpeg with `prores_ks`, Korean fonts and the files and dependencies from `workshop/renderer`. Remotion 4.0.550 and React 19.3.1 are pinned.
 
-- 네트워크 장치를 뺀 일회용 VM. 이 기기의 폴더, 소켓, 촬영본을 연결하지 않습니다.
-- VM 안의 Node.js 20 이상, 렌더용 브라우저, `prores_ks`가 있는 ffmpeg, 한국어 글꼴
-- `workshop/renderer`의 파일과 의존성. Remotion 4.0.550과 React 19.3.1로 고정했습니다.
+Never render Director code on the host, even with dependencies installed. The development setup still lacks the browser and VM. HyperFrames for HTML needs separate version and rights review and installation inside the VM.
 
-저장소에 의존성을 설치해 두었더라도 이 기기에서는 그래픽을 그리지 않습니다. 렌더용 브라우저와 VM은 아직 준비하지 않았습니다. HTML 그래픽에 쓰는 HyperFrames는 의존성에 없으므로 사용권과 버전을 확인한 뒤 VM에 따로 둡니다.
+## Add your sources
 
-## 원본 넣기
-
-촬영 원본을 `input/` 아래에 둡니다. 작품별로 폴더를 나누면 요청할 때 범위를 분명하게 적을 수 있습니다.
+Use a separate directory per film so your request can name a clear scope. Production reads originals in place. Make your own backup.
 
 ```text
 input/
@@ -52,49 +102,59 @@ input/
     └── harbor-photo.jpg
 ```
 
-제작 과정에서는 원본을 읽기만 합니다. 별도 백업은 직접 준비하세요.
+## Make the first request
 
-## 첫 요청 보내기
-
-Orca에서 Film Me 프로젝트를 선택하고 Codex Astra 6.3 xhigh 세션을 엽니다. 새 Run은 이 Coordinator 세션에서만 시작합니다. 아래처럼 자료 범위와 원하는 느낌을 함께 적습니다.
+Open a Codex Astra 6.3 xhigh Coordinator session in the Film Me project in Orca. Only this Coordinator may start a new Run.
 
 ```text
 $film-flow
 
-input/harbor/의 영상과 사진으로 친구들과 보낸 하루를 만들어 줘.
-항구에서 질문한 친구가 화면 밖으로 걸어 나가는 장면을 살려 줘.
-감독은 아직 정하지 않았어. 같은 사건의 Pilot 두 편을 비교하고 싶어.
-주인공은 내가 로컬에서 직접 고를게. 나머지 사람은 모두 가려 줘.
-그래픽은 선택이야. 감독이 정해진 뒤 장면에 꼭 필요할 때만 써 줘.
-외부 모델에 자료를 보내거나 비용이 생기면 먼저 물어봐 줘.
+Use the videos and photos in input/harbor/ for a film about a day with friends.
+Keep the bit where my friend asks a question and walks out of frame.
+I want to compare two Pilots of the same event before choosing a Director.
+I'll select the leads locally. Mask everyone else.
+Graphics are optional. Use them only after selection if a scene needs them.
+Ask before sending material to an external model or incurring a charge.
 ```
 
-Brief를 합의하는 동안에는 미디어를 열지 않습니다. Coordinator는 제작 범위, 허용할 모델과 매체, 얼굴과 음성의 공개 범위, 납품 조건, 비용을 Brief에서 합의합니다. 러닝타임을 정하지 않았다면 그대로 말해도 됩니다. 꼭 있어야 하는 효과와 있으면 좋은 효과를 나누어 적으면, 만들 수 없을 때 멈출지 감독에게 맡길지가 분명해집니다.
+Before opening footage, agree on scope, models, media, faces, voices, delivery and cost. It is fine to leave duration open. Distinguish required effects from optional ones. Ask if a required effect is unavailable. The Director may replace or omit an optional one. Follow [the harbor film](workflow.md#the-harbor-film) to delivery.
 
-모든 모델 세션은 미디어를 열기 전에 도구로 접근 범위를 제한합니다. Coordinator, 비교 후보, 독립 관객도 자기에게 해제된 사본만 볼 수 있어야 합니다. 격리를 보장할 수 없으면 멈춥니다. 별도 시험 Task는 만들지 않으며 실제 작업에서 필수 화면이나 소리를 확인하지 못하면 해당 작업과 후속 의존 작업을 중단합니다.
+## Isolation and playback
 
-## 직접 할 일
+| When | What to confirm | If uncertain |
+| --- | --- | --- |
+| Before creating a Run | You and the operator inspect actual permissions, mounts and network policy. Block originals, private folders and other roles' files for every session including the Coordinator. Allow only approved model connections. Confirm the same Director session can resume | Hold creation. Consent and different folders alone cannot establish isolation |
+| After creation, before any Workshop action | Personally record policy IDs and times in `work/film-flow/RUN_ID/private/boundary.json`. Replace `jeju` in the [example](workspace.md#boundary-record) with your Run ID. Models cannot read or write this file | Hold Ingest. A record cannot enforce isolation |
+| First released copy at Discover | The assigned session actually watches and listens. Identify silent sources separately | Record `시청하지 못함` and stop all dependent work if required picture or sound is unavailable |
 
-제작은 AI가 진행하지만 다음은 사용자가 자신의 터미널에서 합니다.
+Orca isolation and playback remain unconfirmed. Do not create a test Task or trial Run. [Revisit access](workspace.md#changing-roles) when roles change and before follow-ups.
 
-1. 역할마다 실제 격리를 확인하고 [실작 허용 기록](workspace.md#실작-허용-기록)을 적습니다. 이 기록이 없으면 첫 명령부터 멈춥니다.
-2. 원본을 로컬에서 재생해 주인공을 고르고 놓친 사람이나 민감한 말을 표시합니다. 확인을 마친 구간만 쓸 수 있습니다.
-3. packet마다 받는 모델 세션 하나를 정하고, 격리가 걸려 있는지 확인한 뒤 어떤 자료를 줄지 허락합니다.
-4. 다른 세션에 넘길 노트와 이야기를 끝까지 읽고 등록합니다.
-5. 그래픽을 쓰면 감독에게 줄 재료를 고르고, 묶음을 VM으로 옮겨 그린 뒤 결과를 보고 받아들입니다.
-6. Pilot, 전체 미리보기, `master.mp4`를 보고 세 번 승인합니다. Master는 처음부터 끝까지 봅니다.
+## Reference records before Edit
 
-명령은 [등록과 첫 확인](../workshop/README.md#등록과-첫-확인)부터 차례로 나옵니다. 확인하지 않은 구간은 계속 보류되므로 원본이 길수록 이 시간이 필요합니다.
+The development environment completed [the ten-work study](references.md). An authorized person should confirm edition and coverage from the existing `research/references/README.md` or equivalent records. These records and the 61 cards stay private.
 
-## 작업이 멈췄을 때
+Reuse complete research for the same edition. If coverage is missing or cannot be confirmed, hold Edit and address the missing evidence first. The Director chooses whether to use a card. Never forward an entire personal archive to a model.
 
-처음 Run을 시작한 소유자가 같은 Film Flow 버전과 같은 작업공간에서 재개합니다. 요청에는 `RUN_ID`를 실제 번호로 바꿔 적습니다. [재개 조건](workspace.md)도 확인하세요.
+## What you do yourself
+
+1. Confirm isolation for each role and write the [boundary record](workspace.md#boundary-record) in your own terminal.
+2. Play the originals locally. Select protagonists, mark missed people and sensitive speech. Unreviewed footage remains held. Plan enough time for long sources.
+3. Bind each packet to one actual model session. Confirm isolation and grant only the material needed.
+4. Read and register any note or story crossing to another session.
+5. For graphics, choose materials, transfer the bundle to the VM and inspect the result before accepting it.
+6. Decide on the Pilot, full `preview.mp4` and exact `master.mp4`. Watch and hear the last two in full.
+
+See [registration and review](../workshop/README.md#registration-and-first-review) for commands.
+
+## Resume interrupted work
+
+Use the original owner, workspace and Film Flow version. Replace `RUN_ID` with your identifier and check the [resume conditions](workspace.md#resume-a-run).
 
 ```text
 $film-flow
 
-기존 RUN_ID 작업을 이어 줘.
-run.json에서 마지막 상태와 중단 원인을 먼저 확인해 줘.
+Resume the existing RUN_ID.
+Read the last state and reason for stopping in run.json first.
 ```
 
-Workshop의 오류 문구는 [멈췄을 때](../workshop/README.md#멈췄을-때)에서 뜻과 다음 할 일을 찾습니다. 접근 권한이나 격리 문제로 멈췄다면 원인을 해결한 뒤 이어 갑니다. 출력에 실패했다면 [승인과 납품](delivery.md)의 재시도 규칙을 확인하세요. 전체 과정은 [제작 흐름](workflow.md)에 있습니다.
+Consult [Workshop recovery](../workshop/README.md#when-work-stops). Resolve access and isolation issues before resuming. For failed output see the [retry rules](delivery.md).

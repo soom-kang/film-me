@@ -1,76 +1,70 @@
-# 승인과 납품
+# Approvals and delivery
 
-[문서 목록](README.md)
+**English** · [한국어](delivery.ko.md) · [Film Me](../README.md) · [Guide](README.md)
 
-사용자는 작품을 세 번 승인합니다. 승인마다 보는 파일과 결정하는 내용이 다릅니다.
+The Director can hold the empty pier for another beat. Once the preview exists, that choice means a new revision. If the export fails and the cut stays the same, it means a new attempt.
 
-![편집을 바꿔 새 판을 만드는 경우와 같은 판을 재출력하는 경우](figures/delivery.svg)
+![A changed edit goes to a new revision and approval. An unchanged failed export goes to another attempt.](figures/delivery.svg)
 
-[도식 원본](figures/delivery.html)
+[Full-size figure](figures/delivery.svg) · [HTML source](figures/delivery.html)
 
-## 세 번의 승인
+## Three decisions
 
-| 승인 | 확인할 파일 | 결정하는 내용 |
+| Approval | Watch | What you decide |
 | --- | --- | --- |
-| 승인 1 | Pilot | 감독과 작품 방향 |
-| 승인 2 | 전체 `preview.mp4` | 해당 판, 소스 버전, 출력 조건 |
-| 승인 3 | `master.mp4` | 정확한 Run, revision, attempt, 파일의 수락 |
+| 1 | Pilot | Director and direction for this film |
+| 2 | Full `preview.mp4` | Exact revision, source versions and output conditions |
+| 3 | `master.mp4` | Acceptance of this Run, revision, attempt and file path |
 
-승인 2와 3에서는 사용자가 영상과 소리를 처음부터 끝까지 확인합니다. 수정했다면 새 판 전체를 다시 봅니다.
+Watch and listen from start to finish for approvals 2 and 3. Watch each revised preview in full. The Audience gives a single uninterrupted response to the first safe full preview. You see that response only after watching the same file. Revisions do not automatically get another Audience.
 
-승인 2는 미리보기를 만들 때 동결한 편집, 원본 버전, 사람 가림, 방향, 색, 자막, 도구 버전을 함께 가리킵니다. v1.2.0에서는 그래픽의 소스와 결과, 글꼴, 글자 움직임, 합성의 순서와 배치, 사람 윤곽과 추적 결과도 여기에 들어갑니다. Master는 이 값을 그대로 쓰며 VM을 다시 열지 않습니다. 압축이 다르므로 미리보기와 Master의 파일이 같다는 뜻은 아닙니다. 승인 3은 사용자가 바로 그 `master.mp4`를 끝까지 보고 들었다고 확인한 뒤에만 기록합니다. 미리보기나 다른 attempt를 본 것으로 대신할 수 없습니다.
+Workshop freezes the edit, source versions, masking, orientation, color, captions and tool versions when it creates the preview. In v1.2.0 that includes graphic sources and results, fonts, text motion, layer order, positions, silhouettes and tracking. Approval 2 binds those choices. The Master reuses them without rerunning the VM. Compression differs. Only a full viewing of the exact Master for the current attempt counts toward approval 3.
 
-Audience는 보호 대상 노출이 없는 최초 시사본을 한 번 봅니다. 감상은 사용자가 같은 판을 모두 본 뒤 공개합니다. 수정판이 나와도 Audience를 자동으로 다시 부르지 않습니다.
+## If private material appears
 
-## 보호 대상이 노출되었을 때
+Immediately stop sharing, approval and publication. Revoke the release. Workshop quarantines delivered copies and blocks dependent releases of notes, Pilots, previews and Masters. Record the recipients and times. Report the affected file ID and interval promptly without repeating sensitive content. **Copies already sent may be impossible to retrieve.** Deletion and external requests require the user's instruction.
 
-공유, 승인, 공개를 즉시 중단하고 해제를 철회합니다. Workshop이 전달본을 격리하고, 그것으로 만든 노트, Pilot, 미리보기, Master의 해제까지 닫은 뒤 어떤 파일이 누구에게 언제 갔는지 기록합니다. 한 번 거둔 해제는 되살아나지 않으므로 다시 보여 주려면 새로 해제합니다. 사용자에게는 민감한 내용을 되풀이하지 않고 해당 파일과 구간만 바로 알립니다. **이미 보낸 자료의 회수는 보장할 수 없습니다.** 삭제나 외부 요청은 사용자가 지시할 때만 합니다.
+A revoked release cannot be restored. Issue a new one when authorized. Return to the earliest affected stage. For a full edit, create a new revision and obtain approval 2 again. Leave the earlier reactions with the earlier cut. See [revocation and exposure](../workshop/README.md#revocation-and-exposure).
 
-그다음 영향을 받은 가장 이른 단계로 돌아갑니다. 본편에서 발견했다면 새 revision과 승인 2가 필요합니다. 이전 판의 감상은 새 판으로 옮기지 않습니다. 절차는 [철회와 노출](../workshop/README.md#철회와-노출)에 있습니다.
+## The deliverable
 
-## 기본 납품물
-
-기본 납품물은 현장음과 대화를 포함한 `master.mp4` 하나입니다. 배경음악과 효과음은 추가하지 않습니다. 별도 오디오나 큐 메모가 필요하면 Brief에서 요청합니다. 출력은 Workshop이 지원하는 범위로 한정합니다.
+The default is one MP4 with recorded dialogue and location sound. There is no added music or sound design. Request separate audio or cue notes in the Brief, subject to Workshop support.
 
 ```text
 output/film-flow/RUN_ID/r01/a01/master.mp4
 ```
 
-Master 단계에서는 Coordinator가 새 모델 작업 없이 Workshop으로 파일을 출력합니다. 기존 파일은 덮어쓰지 않습니다. 승인 2에 연결된 원본이 바뀌거나 사라지면 [원본 복구 절차](workspace.md#원본을-보호하는-방법)를 따릅니다. [Workshop의 승인과 출력](../workshop/README.md#승인과-출력)에 기록 형식이 있습니다.
+The Coordinator requests the Master from Workshop without another model Task. Never overwrite an earlier output. If a bound source changes or goes missing, use [source recovery](workspace.md#protect-the-sources). See [approval records](../workshop/README.md#approval-and-output).
 
-## 변경 후 다시 진행하기
+## What changed?
 
-| 바뀐 내용 | 다시 할 일 |
+| Change | Next step |
 | --- | --- |
-| 작품 방향 | 승인 1부터 진행 |
-| 편집 또는 원본 | 새 revision을 만들고 승인 2를 다시 받음 |
-| 사람 가림이 더 엄격해짐, 쓰인 구간의 추적이나 방향 수정, 화면에 쓴 지명 변경, macOS나 도구 변경 | 새 revision을 만들고 승인 2를 다시 받음 |
-| 감독의 packet, 허락, 편집에 쓴 해제 가운데 하나를 거둠 | 지금 유효한 자료를 다시 전달하고, 새 revision과 승인 2를 받음 |
-| 그래픽을 고치거나 거둠, 그래픽의 바탕이 된 재료나 키트를 철회 | 새 요청으로 다시 그리거나 빼고, 새 revision과 승인 2를 받음 |
-| 재료를 퇴역시킴 | 이미 만든 판과 Master는 그대로 진행. 새 그래픽에만 쓰지 않음 |
-| 출력 조건 | 변경 전에 다시 합의 |
-| 같은 조건의 출력 실패 | 새 attempt로 재시도 |
+| Direction | Return to approval 1. |
+| Edit or source version | New revision and approval 2. |
+| Stricter mask, changed tracking or orientation on a used range, visible place name, macOS or tools | New revision and approval 2. |
+| Revoked Director packet, grant or release the edit used | Deliver current authorized copies, then a new revision and approval 2. |
+| Graphic changed or withdrawn, underlying material or kit revoked | Request a new drawing or remove an optional effect. Make a new revision and obtain approval 2. |
+| Retired material | Keep existing revisions and Masters. Exclude it from new graphics. |
+| Output conditions | Agree again before changing them. |
+| Failed export under identical conditions | New attempt under the same revision. |
 
-친구가 떠난 뒤의 빈 화면을 늘리면 `r02`를 만들고 전체를 다시 확인합니다. 승인된 `r01`의 출력이 실패했다면 `r01/a02`로 다시 시도합니다.
+A longer pause at the pier becomes `r02`. A second export of an unchanged, approved `r01` goes in `r01/a02`.
 
-## 출력 기록과 재시도
+## Attempts and recovery
 
-첫 시도를 포함한 모든 시도는 시작 전에 `run.json`에 기록합니다. 종료 후에는 상태와 실패 원인을 남깁니다. 상태를 알 수 없으면 중단합니다.
+Record every attempt in `run.json` before starting it, including the first. Record the final state and the cause of failure afterward. Stop on unknown status. One retry is available for the same revision and settings.
 
-같은 revision과 출력 조건에서는 다음 순서로 한 번 재시도할 수 있습니다.
+1. Confirm the failure and fix its cause.
+2. Release the previous writer.
+3. Record the new attempt.
+4. Render to its new path.
+5. Record the outcome and any failure.
 
-1. 실패한 상태를 확인하고 원인을 수정합니다.
-2. 이전 작성자를 해제합니다.
-3. 새 시도를 `run.json`에 기록합니다.
-4. 새 attempt 경로에 출력합니다.
-5. 종료 상태와 실패 원인을 기록합니다.
+Additional retries require explicit permission. When the cause is unclear, confirm transfer and cost approvals before requesting [technical advice](models.md). Send only a sanitized error. The adviser receives no media and does no editing or coding.
 
-추가 재시도에는 사용자의 명시적인 승인이 필요합니다.
+## Sharing and reuse
 
-원인을 찾기 어려우면 자료 전송과 비용 승인을 확인한 뒤 지정된 기술 자문 모델을 쓸 수 있습니다. 자문 모델에는 민감정보를 제거한 오류 내용만 전달합니다. 미디어 접근, 편집, 코드 작성은 맡기지 않습니다.
+Approval 3 accepts a file. Uploads, publication and external sharing each need specific permission. Confirm participant consent and material rights first. A model needs a new grant and release for that exact Master. A hand-drawn graphic can leave its originating session in a result only after the user watches that result in full. [Keeping a template](materials.md#keep-a-template) requires a separate decision.
 
-## 공개 승인
-
-승인 3은 파일을 수락하는 결정입니다. 업로드나 외부 공유에는 별도의 명시적인 승인이 필요합니다. Master를 모델에게 보여 주려면 그 파일 하나를 가리키는 새 허락과 해제가 있어야 합니다. 직접 그린 그림이 보이는 파일은 사용자가 끝까지 본 뒤에만 그 그림을 만든 세션 밖으로 나갑니다. 다음 작품에 쓸 [템플릿 보관](../workshop/README.md#다음-작품에-보관하기)도 납품이나 공개와 별개로 승인합니다. 공개 전에는 등장인물의 동의와 재료의 사용 권리도 확인합니다.
-
-실제 작품의 납품 과정은 아직 끝까지 확인하지 못했습니다. 파일 보관 규칙은 [작업공간](workspace.md)에서, 앞 단계의 진행 조건은 [제작 흐름](workflow.md)에서 볼 수 있습니다.
+End-to-end delivery remains unconfirmed. See [workspace retention](workspace.md) and the [earlier stages](workflow.md).

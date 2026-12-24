@@ -1,159 +1,147 @@
-# 편집 재료
+# Editing materials
 
-[문서 목록](README.md)
+**English** · [한국어](materials.ko.md) · [Film Me](../README.md) · [Guide](README.md)
 
-편집 재료는 자주 만나는 연출 문제를 풀기 위한 일곱 가지 선택지입니다. 자동으로 적용되지 않으며, 감독이 장면을 본 뒤 고릅니다.
+These seven approaches solve recurring editorial problems. The Director chooses after watching the scene. Nothing is applied automatically.
 
-![화면 밖으로 걷는 친구의 대화를 M01과 M06으로 이어 편집에 반영하는 예](figures/materials.svg)
+![M01 joins the question to a reaction. M06 lets the waves carry the cut. Watch the result in context.](figures/materials.svg)
 
-[도식 원본](figures/materials.html)
+[Full-size figure](figures/materials.svg) · [HTML source](figures/materials.html)
 
-## 재료 목록
+## Seven choices
 
-| 번호 | 재료 | 쓰기 좋은 순간 | 생략할 순간 |
+| ID | Approach | Use when | Skip when |
 | --- | --- | --- | --- |
-| M01 | 대화 한 쌍 | 질문과 답, 말과 반응을 연결할 때 | 한 화면에 관계가 이미 잘 보일 때 |
-| M02 | 반응과 뒤늦은 한마디 | 말이 끝난 뒤 웃음이 생길 때 | 기다려도 새 반응이 없을 때 |
-| M03 | 조용한 장소와 여백 | 감정이 머물 시간이 필요할 때 | 풍경이 반복되어 흐름이 늘어질 때 |
-| M04 | 세로 화면 배치 | 세로 촬영분을 작품에 넣을 때 | 인물이나 자막이 지나치게 작아질 때 |
-| M05 | 빛과 인물 | 얼굴과 장소의 분위기를 함께 살릴 때 | 보정이 피부색이나 현장감을 해칠 때 |
-| M06 | 현장음 J/L 컷 | 소리로 앞뒤 장면을 이어 줄 때 | 누가 말하는지 헷갈릴 때 |
-| M07 | 손그림 강조선 | 꼭 봐야 할 작은 움직임이 있을 때 | 기본적으로 생략 |
+| M01 | Dialogue pair | Joining question and answer or speech and reaction | Their relationship already reads in one shot |
+| M02 | Delayed reaction or reply | The laugh comes after the words | Waiting reveals nothing new |
+| M03 | A place at rest | A feeling needs time to settle | Repeated views slow the story |
+| M04 | Vertical framing | Bringing portrait footage into the film | People or captions become too small |
+| M05 | Light and faces | Both a face and the mood of a place matter | Treatment distorts skin or the scene |
+| M06 | J-cut or L-cut with location sound | Sound can bridge a cut | The speaker becomes unclear |
+| M07 | Hand-drawn accent | A small movement needs attention | Omit by default |
 
-M06의 J 컷은 다음 장면의 소리를 먼저 들려줍니다. L 컷은 앞 장면의 소리를 다음 화면까지 이어 줍니다.
+A J-cut introduces the next sound early. An L-cut carries the first sound into the next picture.
 
-## 항구 장면에 적용하기
+## At the harbor
 
-친구가 항구에서 질문하고 화면 밖으로 걸어 나갑니다. 감독은 다음처럼 재료를 고를 수 있습니다.
+A friend asks a question and walks out of frame. M01 connects speaker and listener. M02 stays for the puzzled expression. M03 holds on the empty pier. M06 keeps the waves under the next shot.
 
-1. M01로 질문하는 친구와 듣는 사람을 연결합니다.
-2. M02로 듣는 사람의 당황한 표정을 남깁니다.
-3. M03으로 빈 항구를 잠시 보여 줍니다.
-4. M06으로 파도 소리를 다음 장면까지 이어 줍니다.
+If the exit is already clear, skip M07. If one shot shows both expressions, even M01 can go.
 
-친구가 떠나는 움직임이 이미 잘 보인다면 M07은 필요하지 않습니다. 한 컷에서 표정까지 모두 읽힌다면 M01도 생략할 수 있습니다. 재료의 개수를 채우는 일은 목표에 넣지 않습니다.
+## Before use
 
-## 쓰기 전에 확인할 것
+Confirm provenance, the right to use the material for this film and its intended audience, and the match between recorded version and file. Register the source, scope, version and reasons to use or skip a new item in the local library. Hold anything with unclear origin or rights. Replay the adjacent shots and listen for the dialogue.
 
-- **출처**에서 재료를 어디서 가져왔는지 확인합니다.
-- **권리**에서 이번 작품과 공개 범위에 사용할 수 있는지 확인합니다.
-- **버전**에서 기록된 재료와 실제 파일이 같은지 확인합니다.
+Local details live in `workshop/materials/README.md`. Keep personal materials away from comparison candidates and the Audience.
 
-새 재료를 등록할 때는 로컬 재료함에 출처와 사용 범위, 버전, 적용·생략 조건을 함께 기록합니다. 출처나 권리가 불분명하면 확인할 때까지 사용을 보류합니다. 재료를 적용한 뒤에는 앞뒤 장면과 함께 재생해 대화와 표정이 잘 전달되는지 봅니다.
+## Share with the Director
 
-세부 자료는 로컬 `workshop/materials/README.md`에서 관리합니다. 개인 작업용 재료는 비교 후보와 Audience에게 전달하지 않습니다.
-
-## 감독에게 전달하기
-
-v1.2 Run에서는 `catalog` 명령으로 재료, 제작 키트, 보관한 템플릿을 고릅니다. 저절로 전달되는 항목은 없습니다. 지정했거나 승인 1에서 고른 감독의 packet에만, 사용자가 고른 항목만 놓습니다.
+In a v1.2 Run, choose materials, kit examples and saved templates through `catalog`. Replace `RUN_ID`, `PACKET`, `ID@VERSION` and the example delivery ID with current values. Only a named or selected Director receives your choices.
 
 ```bash
 .venv/bin/python -m workshop catalog --run RUN_ID browse --word quiet --detail
 .venv/bin/python -m workshop catalog --run RUN_ID give --packet PACKET --item ID@VERSION --detail
 .venv/bin/python -m workshop catalog --run RUN_ID find --packet PACKET --word quiet
-.venv/bin/python -m workshop catalog --run RUN_ID withdraw --delivery C0001 --reason "이유"
+.venv/bin/python -m workshop catalog --run RUN_ID withdraw --delivery C0001 --reason "reason"
 ```
 
-- `browse`와 `give`는 사용자가 자신의 터미널에서 실행합니다. `--detail`을 빼면 요약만 전달하며, 요약만 받은 재료로는 새 그래픽을 만들 수 없습니다.
-- 키트 예시의 상세에는 크기, 프레임 수, 고칠 수 있는 값의 이름이 들어갑니다. HTML 예시는 HyperFrames용입니다.
-- 권리와 출처의 원문은 사용자 화면에만 나옵니다. 확인하는 사이에 재료나 권리 기록이 바뀌면 전달하지 않습니다.
-- 한 번에 전달한 항목은 함께 거둡니다. 하나를 철회했을 때 나머지까지 막히지 않게 하려면 나누어 전달합니다.
-- 보관한 템플릿은 `kept/이름/버전/`에 놓입니다. 같은 템플릿의 두 버전을 함께 전달해도 서로 덮어쓰지 않습니다.
-- `withdraw`는 그 재료로 그린 그림이 든 해제와 전달본까지 함께 닫습니다.
+- Run `browse` and `give` in your own terminal. Without `--detail` the Director receives a summary, insufficient for creating a graphic.
+- Kit details include dimensions, frame count and editable names. HTML examples use HyperFrames.
+- Only you see the full source and rights records. A change to either while confirming prevents delivery.
+- Items sent together are withdrawn together. Send them separately for independent control.
+- Templates under `kept/NAME/VERSION/` can coexist across versions.
+- Use the last command only to withdraw. It closes releases and deliveries containing dependent artwork too.
 
-## 다음 작품을 위해 보관하기
+## Keep a template
 
-작품에서 그린 그래픽은 기본적으로 그 작품에서만 씁니다. 다시 쓰고 싶은 그림은 사용자가 하나씩 템플릿으로 바꾸고 따로 승인합니다. 이 결정은 작품의 승인 1, 2, 3을 대신하지 않고, 승인 3이 보관을 뜻하지도 않습니다.
+An original drawing belongs to its film by default. You may approve individual templates separately. The three film approvals neither require nor grant permission to keep one.
 
 ```bash
 .venv/bin/python -m workshop catalog --run RUN_ID draft --rev r02 --graphic lamp --name lamp
 .venv/bin/python -m workshop catalog --run RUN_ID keep --rev r02 --graphic lamp --name lamp \
-  --version 1 --scope "내가 만드는 여행 영상"
+  --version 1 --scope "My travel films"
 ```
 
-1. `draft`는 승인 2를 받은 판의 동결본에서 소스를 꺼내 `workshop/materials/kept/drafts/lamp-<유래 번호>/`에 둡니다. 정확한 폴더는 결과의 `next`에 나옵니다. 작품에서 넣은 값은 옮기지 않고 이름만 적습니다.
-2. 사용자가 초안을 고칩니다. 화면에 쓰던 말과 작품에서만 맞는 수치는 `props`로 빼고, 아래 `template.json`을 채웁니다.
-3. `keep`은 설명, 권리, 유래, 소스 전체, 작품에 쓴 소스에서 바뀐 곳을 보여 줍니다. 사용자가 끝까지 읽고 `kept-lamp@1`을 그대로 입력하면 보관합니다.
-4. 새 작품에서는 `browse --kind kept`로 찾아 `give --detail`로 그 감독에게 새로 전달합니다. 감독은 소스를 자기 `gfx/` 폴더에 복사해 고치고 그래픽의 `materials`에 `kept-lamp@1`을 적습니다. 렌더와 확인도 새로 거칩니다.
+1. Run `draft` on a frozen revision with approval 2. Find the exact `workshop/materials/kept/drafts/lamp-<origin>/` path in `next`. Only the names of film-specific parameters carry over.
+2. **Before running `keep`**, edit the draft. Move specific words and values to `props` and complete `template.json`.
+3. Read the description, rights, provenance, full source and changes presented by `keep`. Type `kept-lamp@1` exactly to confirm.
+4. On another film find it with `browse --kind kept` and share anew with `give --detail`. The Director copies the source into the assigned `gfx/` folder, adapts it and declares `kept-lamp@1` in `materials`. Render and inspect again.
 
 ```json
 {
-  "name": "두 번 깜박이는 등대",
-  "use": "밤이 되었음을 조용히 알릴 때",
-  "skip": ["장면에 불빛과 이어지는 까닭이 없을 때"],
-  "expect": "투명한 바탕에 손그림 등대가 나타나고 불이 두 번 켜집니다",
-  "rights": "직접 그림. 외부 소재 없음",
+  "name": "Lighthouse blinking twice",
+  "use": "Mark the arrival of evening quietly",
+  "skip": ["No link between the scene and a light"],
+  "expect": "A hand-drawn lighthouse on transparency blinks twice",
+  "rights": "Original drawing without third-party assets",
   "tags": ["light", "mark"],
   "size": [360, 180],
   "frames": 75,
   "props": {
-    "blinks": { "about": "불이 켜지는 프레임", "default": [18, 40] },
-    "light": { "about": "불빛 색", "default": "#ffd37a" }
+    "blinks": { "about": "Frames where the light turns on", "default": [18, 40] },
+    "light": { "about": "Light color", "default": "#ffd37a" }
   }
 }
 ```
 
-### 초안의 유래
+### Provenance
 
-`draft`는 초안을 꺼낸 Run, 판, 그래픽, `job_id`, 승인 2와 동결본의 해시를 `workshop/materials/kept/origins/`에 한 번만 적습니다. 고치는 폴더 밖에 있으므로 `template.json`이나 소스를 고쳐도 유래는 바뀌지 않습니다. `keep`은 이 기록이 지금의 승인 2, 동결본과 모두 같을 때만 초안을 읽습니다.
+`draft` records Run, revision, graphic, `job_id`, approval 2 and frozen hashes once in `workshop/materials/kept/origins/`. This lives outside the editable folder. `keep` reads the draft only when that record matches the current approval and frozen material.
 
-- 초안 폴더의 유래 번호는 Run, 판, 그래픽마다 다릅니다. 다른 Run이나 다른 판은 같은 `--name`을 적어도 이 초안을 쓸 수 없습니다.
-- 초안 폴더를 지웠으면 같은 승인에서만 같은 이름으로 다시 꺼낼 수 있습니다. 승인 2를 다시 받았다면 새 `--name`을 씁니다.
-- 유래 기록은 고치거나 지우지 않습니다.
+Each Run, revision and graphic has its own origin ID. Reusing `--name` elsewhere cannot reuse that draft. A deleted draft can be extracted again under the same name only from the same approval. A renewed approval 2 requires a new name. Never change or delete origin records.
 
-### 보관에 필요한 근거
+### When to stop
 
-| 확인하는 것 | 멈추는 때 |
+| Evidence | Hold if |
 | --- | --- |
-| 유래 | 초안을 꺼낸 기록이 없거나, 그때의 승인 2, `job_id`, 동결본, 소스와 하나라도 다름 |
-| 채택 | 승인 2의 해시, `binding.json`, 시사본 기록, 동결 목록, job, 소스가 이어지지 않거나 그 판의 화면에 쓰지 않은 그림 |
-| 지금의 권리 | 그림을 그린 packet, 받은 자료, 시사본, 재료 가운데 하나라도 거뒀거나 권리를 확인할 수 없음. 재료나 함께 쓴 키트가 퇴역했거나 철회됨 |
-| 독립성 | 소스나 기본값에 ASCII가 아닌 글자, 주소, 경로가 있거나 초안, 이름, 버전, 사용 범위에 이 작품의 지명, 자막, 원본 파일 이름, 그때 넣은 글이 남아 있음 |
-| 고칠 값 | `props`가 비었거나 소스에서 읽는 이름과 다름 |
-| 버전 | 이미 쓴 버전 번호이거나, 같은 내용이 다른 버전으로 있거나, 철회한 템플릿이나 제작 키트의 예시와 소스가 같음 |
+| Origin | Missing extraction record or mismatched approval, job, frozen data or source |
+| Actual use | Approval hash, `binding.json`, preview record, frozen list, job and source fail to connect, or the graphic never appeared |
+| Current rights | Packet, material, preview or release was withdrawn, rights are uncertain, or a related kit or material was retired or revoked |
+| Independence | Source or defaults contain non-ASCII characters, addresses or paths. Draft, name, version or scope retains location, caption, source filename or film-specific text |
+| Parameters | `props` is empty or differs from names read by the source |
+| Version | Conflicting version, identical content under another version or source matching a revoked template or kit example |
 
-packet과 해제를 거둔 뒤에는 지금의 권리를 확인할 수 없으므로 보관하지 않습니다. 보관할 그림이 있으면 작품의 packet을 정리하기 전에 정합니다.
+Decide before retiring the film's packet and releases. Once withdrawn, they cannot establish current rights.
 
-보관한 버전은 고치지 않습니다. 초안을 고쳐 새 `--version`으로 보관합니다. 같은 버전과 내용을 다시 요청하면 이미 있는 항목을 알려 줍니다. 유래, 승인 문장, 사용 범위, 바탕이 된 재료의 권리는 `origin.json`에 남고 이 기기를 벗어나지 않습니다. 감독에게는 설명, 소스, 사용 범위, 함께 그린 키트의 버전만 전달합니다.
+Keep saved versions immutable. Revise a draft and assign a new `--version`. An identical request for the same version returns the existing entry. Local `origin.json` holds provenance, approval text, scope and underlying rights. The Director receives only the description, source, scope and associated kit version.
 
-### 받은 템플릿을 적는 규칙
+### Declare the received version
 
-감독이 새 그래픽을 요청할 때 소스가 보관한 템플릿과 바이트까지 같으면, 그래픽의 `materials`에 그 `ID@버전`이 있어야 합니다. 빠졌거나 지금 쓸 수 없는 버전이면 요청을 받지 않습니다. 같은 소스를 여러 버전으로 보관했다면 전달받은 버전을 하나 이상 적습니다.
+A new graphic whose source exactly matches a kept template must name its available `ID@VERSION` in `materials`. Declare at least one delivered version for identical sources. Missing or unavailable references stop the request.
 
-원래 작품에서 같은 소스를 다시 그릴 때도 이 규칙을 따릅니다. 같은 packet에서 정의와 소스가 모두 같은 그림을 이어 쓸 때는 새로 적지 않아도 됩니다. 값을 바꿔 새로 그리려면 사용자가 그 템플릿을 `give --detail`로 전달한 뒤 감독이 `materials`에 적습니다.
+This applies even in the original film. Continuing an identical definition and source in the same packet needs no new declaration. For changed values, send the template with `give --detail` and declare it before rendering.
 
-### 퇴역과 철회
+### Retirement and revocation
+
+Choose one action. To stop future use only, use the following command.
 
 ```bash
-.venv/bin/python -m workshop catalog --run RUN_ID retire --item kept-lamp@1 --reason "새 버전 사용"
-.venv/bin/python -m workshop catalog --run RUN_ID revoke --item kept-lamp@1 --reason "권리 문제"
+.venv/bin/python -m workshop catalog --run RUN_ID retire --item kept-lamp@1 --reason "new version"
 ```
 
-| | 새 전달과 새 그래픽 | 이미 만든 그래픽, 시사본, Master | 이 버전을 바탕으로 한 재료 |
+To block existing results and derived versions as well, revoke the item instead.
+
+```bash
+.venv/bin/python -m workshop catalog --run RUN_ID revoke --item kept-lamp@1 --reason "rights issue"
+```
+
+| Action | New deliveries and drawings | Existing graphics, previews and Master | Derived items |
 | --- | --- | --- | --- |
-| `retire` | 막음 | 계속 사용 | 계속 사용 |
-| `revoke` | 막음 | 막음 | 막음 |
+| `retire` | Block | Allow | Allow |
+| `revoke` | Block | Block | Block |
 
-둘 다 이 기기의 모든 Run에 적용되고 **되돌릴 수 없습니다.** 그래서 사용자가 자신의 터미널에서 직접 실행하고, 화면에 나온 범위를 읽은 뒤 `kept-lamp@1`처럼 그 `ID@버전`을 그대로 입력해야 확정됩니다. 터미널이 아니거나 입력이 다르면 아무것도 바꾸지 않고 멈춥니다. 모델 세션은 대신 실행하거나 입력하지 않습니다.
+Both actions are **irreversible across all Runs on this machine**. Read the impact in your terminal and type the exact ID, for example `kept-lamp@1`. A noninteractive terminal or a mismatch stops without change. Models cannot confirm for you.
 
-재료와 키트에도 쓸 수 있습니다. 퇴역은 `ID@버전` 하나에만 적용합니다. 철회는 다음까지 함께 막습니다.
+Materials and kits follow the same rules. Retirement affects one version. Revocation also blocks derived templates through every generation and identical template source under other names or versions.
 
-- 철회한 재료나 키트로 만든 템플릿과, 그 템플릿을 다시 바탕으로 한 템플릿
-- 철회한 템플릿과 소스가 같은 다른 이름과 버전
+On `revoke`, the specified Run loses deliveries immediately, including releases and deliveries containing derived graphics. Other Runs clean up at their next command. If `withdraw` or `revoke` reports IDs and `unfinished`, the command failed to finish cleanup. Recorded withdrawals stand. Stop the receiving session, remove the obstacle and repeat the command to continue.
 
-철회하면 지정한 Run의 전달본을 바로 거두고, 그 재료로 그린 그림이 든 해제와 전달본도 닫습니다. 다른 Run의 전달본은 그 Run의 다음 명령에서 거둡니다.
+### What still needs your judgment
 
-`withdraw`나 `revoke`가 정리를 끝내지 못하면 거둔 번호와 `unfinished`를 보여 주고 실패로 끝납니다. 이미 적은 철회는 그대로 남습니다. 받은 세션을 멈추고, 막힌 까닭을 없앤 뒤 같은 명령을 다시 실행하면 이어서 거둡니다.
+- Unmatched English names or lines, silhouettes and motion hidden in numbers can escape detection. Read the source.
+- Even a single edit can prevent automatic attribution. The Director declares materials. Compare them with deliveries before `gfx export` and look for lightly altered revoked sources.
+- Read-only files cannot prevent tampering by someone with sufficient access. You decide if the stated scope covers the new film.
+- Saving never executes draft code. See the result in the next isolated render. The draft still contains source from the film until you choose to clear it.
+- Revoking the original graphic later does not automatically revoke a saved template. Use `catalog revoke` separately if necessary. Previously shared copies cannot be guaranteed recoverable.
 
-### 자동으로 확인하지 못하는 것
-
-- 영어로 적은 이름이나 대사가 작품의 자막, 지명과 다르면 알아내지 못합니다. 촬영분의 윤곽이나 움직임을 옮긴 수치도 마찬가지입니다. 사용자가 소스를 읽고 판단합니다.
-- 받은 템플릿을 한 글자라도 고친 소스는 어느 템플릿에서 왔는지 알아내지 못합니다. 감독이 `materials`에 적고, 사용자가 `gfx export` 전에 전달한 목록과 맞춰 봅니다. 철회한 소스를 조금 고쳐 다시 쓰는 일도 사용자가 살핍니다.
-- 유래 기록과 고정한 버전은 이 기기의 읽기 전용 파일입니다. 파일을 직접 고칠 수 있는 사람까지 막지는 못합니다.
-- 사용 범위는 전달할 때 사용자에게 보여 주는 글입니다. 새 작품이 그 범위에 맞는지는 사용자가 정합니다.
-- 초안을 고친 소스는 보관할 때 실행하지 않습니다. 실제 모습은 새 작품의 격리된 렌더에서 확인합니다.
-- 초안 폴더에는 작품에서 쓴 소스가 남습니다. 보관한 뒤에도 지우지 않으므로 필요 없으면 사용자가 정리합니다.
-- 원래 작품에서 그래픽을 나중에 거둬도 보관본은 저절로 철회되지 않습니다. 필요하면 `catalog revoke`를 따로 실행합니다.
-- 이미 전달한 사본의 회수는 보장하지 않습니다.
-
-재료를 고르는 기준은 [연출 방향](creative-direction.md)에 있습니다. 편집 데이터가 화면으로 바뀌는 과정은 [Workshop CLI](../workshop/README.md)에서 확인할 수 있습니다.
+See [creative direction](creative-direction.md) and [Workshop](../workshop/README.md).

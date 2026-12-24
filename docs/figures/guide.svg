@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" class="fig" role="img" lang="en" aria-labelledby="guide-title guide-desc">
+<title id="guide-title">A route through the guide</title>
+<desc id="guide-desc">Start with one moment at the harbor and follow the decisions it leads to. Story · Compare two Pilots · Workflow. Craft · Choose a pause · Materials. Delivery · Watch the exact file · Approvals. Setting up a Mac? Start with Getting started, then open Workspace.</desc>
+<defs><style>text{font-family:Geist,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","DejaVu Sans",sans-serif}.strong{font-weight:700}.serif{font-family:Georgia,"Apple SD Gothic Neo","Noto Sans KR",serif}.mono{font-family:"SFMono-Regular",Consolas,monospace}.paper{fill:#faf6ed}text,.ink{fill:#163f35}.soft{fill:#e4ebe3}.minor{fill:#4a645a}.accent{fill:#a23f2b}.reverse{fill:#faf6ed}.wire{stroke:#4a645a}.rule{stroke:#c3cabd}.signal{stroke:#a23f2b}</style></defs>
+<rect x="0" y="0" width="960" height="600" rx="0" class="paper"/>
+<g transform="translate(44 24) scale(1.25)" color="#163f35"><path class="ink" fill-rule="evenodd" d="M2 10Q2 4 8 4H24Q30 4 30 10V22Q30 28 24 28H8Q2 28 2 22ZM6 10V22Q6 24 8 24H16L18 16H22L24 24Q26 24 26 22V10Q26 8 24 8H8Q6 8 6 10ZM7 10L17 12V14L7 16ZM18 11H22V14H18Z"/></g>
+<text x="96" y="54" text-anchor="start" font-size="26" class="serif strong">Film Me</text>
+<text x="912" y="52" text-anchor="end" font-size="16" class="mono minor">V1.2   /   GUIDE</text>
+<path d="M48 80L912 80" class="rule" stroke-width="1" fill="none"/>
+<text x="48" y="136" text-anchor="start" font-size="42" class="serif strong">A route through the guide</text>
+<text x="48" y="176" text-anchor="start" font-size="20" class="minor">Start with one moment at the harbor and follow the decisions it leads to.</text>
+<rect x="48" y="236" width="264" height="224" rx="12" class="soft"/>
+<text x="68" y="280" text-anchor="start" font-size="20" class="minor mono">01</text>
+<text x="68" y="336" text-anchor="start" font-size="27" class="strong ">Story</text>
+<text x="68" y="372" text-anchor="start" font-size="18" class="">Compare two Pilots</text>
+<text x="68" y="432" text-anchor="start" font-size="18" class="strong minor">Workflow</text>
+<path d="M318 344L340 344" class="wire" stroke-width="2" fill="none"/>
+<path transform="translate(340 344) rotate(0)" d="M-9 -5L0 0L-9 5" class="wire" fill="none" stroke-width="2"/>
+<rect x="348" y="236" width="264" height="224" rx="12" class="soft"/>
+<text x="368" y="280" text-anchor="start" font-size="20" class="minor mono">02</text>
+<text x="368" y="336" text-anchor="start" font-size="27" class="strong ">Craft</text>
+<text x="368" y="372" text-anchor="start" font-size="18" class="">Choose a pause</text>
+<text x="368" y="432" text-anchor="start" font-size="18" class="strong minor">Materials</text>
+<path d="M618 344L640 344" class="wire" stroke-width="2" fill="none"/>
+<path transform="translate(640 344) rotate(0)" d="M-9 -5L0 0L-9 5" class="wire" fill="none" stroke-width="2"/>
+<rect x="648" y="236" width="264" height="224" rx="12" class="ink"/>
+<text x="668" y="280" text-anchor="start" font-size="20" class="reverse mono">03</text>
+<text x="668" y="336" text-anchor="start" font-size="27" class="strong reverse">Delivery</text>
+<text x="668" y="372" text-anchor="start" font-size="18" class="reverse">Watch the exact file</text>
+<text x="668" y="432" text-anchor="start" font-size="18" class="strong reverse">Approvals</text>
+<path d="M48 524L912 524" class="rule" stroke-width="1" fill="none"/>
+<rect x="48" y="550" width="6" height="24" rx="0" class="accent"/>
+<text x="72" y="570" text-anchor="start" font-size="19" class="strong">Setting up a Mac? Start with Getting started, then open Workspace.</text>
+</svg>

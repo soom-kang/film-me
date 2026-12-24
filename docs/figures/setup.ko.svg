@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" class="fig" role="img" lang="ko" aria-labelledby="setup-title setup-desc">
+<title id="setup-title">첫 보호본을 보기까지</title>
+<desc id="setup-desc">각 시점에 실제 환경을 확인합니다. 01 · 설치 · Film Flow v1.2.0 · Workshop 1.2. 02 · Run 생성 전 · 역할별 격리와 권한 확인. 03 · Run 생성 후 · 사용자가 private/boundary.json 작성. 04 · 원본 등록 · 전원을 가린 뒤 로컬에서 확인. 05 · 장면 관찰 · 허락받은 사본의 화면과 소리 확인. 격리를 확인할 수 없다면 미디어를 열지 않고 Brief만 상의합니다.</desc>
+<defs><style>text{font-family:Geist,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","DejaVu Sans",sans-serif}.strong{font-weight:700}.serif{font-family:Georgia,"Apple SD Gothic Neo","Noto Sans KR",serif}.mono{font-family:"SFMono-Regular",Consolas,monospace}.paper{fill:#faf6ed}text,.ink{fill:#163f35}.soft{fill:#e4ebe3}.minor{fill:#4a645a}.accent{fill:#a23f2b}.reverse{fill:#faf6ed}.wire{stroke:#4a645a}.rule{stroke:#c3cabd}.signal{stroke:#a23f2b}</style></defs>
+<rect x="0" y="0" width="960" height="600" rx="0" class="paper"/>
+<g transform="translate(44 24) scale(1.25)" color="#163f35"><path class="ink" fill-rule="evenodd" d="M2 10Q2 4 8 4H24Q30 4 30 10V22Q30 28 24 28H8Q2 28 2 22ZM6 10V22Q6 24 8 24H16L18 16H22L24 24Q26 24 26 22V10Q26 8 24 8H8Q6 8 6 10ZM7 10L17 12V14L7 16ZM18 11H22V14H18Z"/></g>
+<text x="96" y="54" text-anchor="start" font-size="26" class="serif strong">Film Me</text>
+<text x="912" y="52" text-anchor="end" font-size="16" class="mono minor">V1.2   /   SETUP</text>
+<path d="M48 80L912 80" class="rule" stroke-width="1" fill="none"/>
+<text x="48" y="136" text-anchor="start" font-size="36" class="serif strong">첫 보호본을 보기까지</text>
+<text x="48" y="176" text-anchor="start" font-size="20" class="minor">각 시점에 실제 환경을 확인합니다.</text>
+<rect x="48" y="216" width="864" height="56" rx="4" class="soft"/>
+<text x="68" y="251" text-anchor="start" font-size="18" class="mono strong minor">01</text>
+<text x="160" y="251" text-anchor="start" font-size="20" class="strong">설치</text>
+<text x="488" y="251" text-anchor="start" font-size="19" class="">Film Flow v1.2.0 · Workshop 1.2</text>
+<text x="68" y="307" text-anchor="start" font-size="18" class="mono strong minor">02</text>
+<text x="160" y="307" text-anchor="start" font-size="20" class="strong">Run 생성 전</text>
+<text x="488" y="307" text-anchor="start" font-size="19" class="">역할별 격리와 권한 확인</text>
+<rect x="48" y="328" width="864" height="56" rx="4" class="soft"/>
+<text x="68" y="363" text-anchor="start" font-size="18" class="mono strong minor">03</text>
+<text x="160" y="363" text-anchor="start" font-size="20" class="strong">Run 생성 후</text>
+<text x="488" y="363" text-anchor="start" font-size="19" class="">사용자가 private/boundary.json 작성</text>
+<text x="68" y="419" text-anchor="start" font-size="18" class="mono strong minor">04</text>
+<text x="160" y="419" text-anchor="start" font-size="20" class="strong">원본 등록</text>
+<text x="488" y="419" text-anchor="start" font-size="19" class="">전원을 가린 뒤 로컬에서 확인</text>
+<rect x="48" y="440" width="864" height="56" rx="4" class="soft"/>
+<text x="68" y="475" text-anchor="start" font-size="18" class="mono strong accent">05</text>
+<text x="160" y="475" text-anchor="start" font-size="20" class="strong">장면 관찰</text>
+<text x="488" y="475" text-anchor="start" font-size="19" class="">허락받은 사본의 화면과 소리 확인</text>
+<path d="M48 524L912 524" class="rule" stroke-width="1" fill="none"/>
+<rect x="48" y="550" width="6" height="24" rx="0" class="accent"/>
+<text x="72" y="570" text-anchor="start" font-size="19" class="strong">격리를 확인할 수 없다면 미디어를 열지 않고 Brief만 상의합니다.</text>
+</svg>

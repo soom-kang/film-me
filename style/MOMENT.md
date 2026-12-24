@@ -1,143 +1,136 @@
-# 순간 노트
+# Moment notes
 
-자기에게 해제된 보호본에서 실제로 보고 들은 것을 적는 양식입니다. 소스마다 복사해서 쓰고, 이 파일에는 실제 촬영 내용이나 개인정보를 적지 않습니다. 모르는 칸은 추측하지 말고 `확인 필요`로 남깁니다.
+**English** · [한국어](MOMENT.ko.md) · [Film Me](../README.md) · [Guide](../docs/README.md)
 
-모델은 원본을 직접 열지 않습니다. 이 노트에서 원본을 다시 본다는 말은 그 시각에 대응하는 해제본을 다시 본다는 뜻입니다. 해제본으로 판단할 수 없으면 사용자에게 묻습니다. 다 쓴 노트는 근거가 된 해제 번호와 함께 [Workshop에 등록](../workshop/README.md#허락-해제-전달)합니다.
+Copy this template once per source. Record only what you personally saw and heard in a protected copy released to your session. Keep real footage details and personal data out of this tracked template. Mark unknowns `확인 필요` (needs confirmation).
 
-## 좌표 규칙
+![Connect the observed time to a source presentation timestamp before handing a cut to the Director.](../docs/figures/moment.svg)
 
-- 노트의 시간은 소스에서 처음 표시되는 프레임을 0으로 둔 밀리초(ms)입니다. 선행 음성은 음수이고 소리만 있으면 첫 소리가 0입니다.
-- 컷의 시간은 원본의 정수 PTS와 `time_base`로 적습니다.
-- 구간은 시작을 포함하고 끝은 포함하지 않습니다.
-- 그림과 소리의 구간은 따로 적습니다.
-- 가변 프레임 영상은 평균 fps로 환산하지 않습니다. Workshop이 원본 프레임의 실제 PTS를 읽습니다.
-- 프록시 시간을 원본까지 되짚을 수 없으면 그 컷은 보류합니다.
-- 프록시 설정, 사람 가림, 방향이 바뀌면 관련 프록시와 노트를 다시 만듭니다.
-- 소스 ID와 버전은 정확히 파일 하나를 가리킵니다. 파일이 바뀌면 새 버전으로 적습니다.
+[Full-size figure](../docs/figures/moment.svg) · [HTML source](../docs/figures/moment.html)
 
-원본 PTS를 노트 시간으로 바꾸는 식은 그림과 소리가 같습니다.
+Models never open originals. Revisiting the source means replaying the released copy at the corresponding time. Ask the user when the copy is insufficient. Have the user read and [register the note](../workshop/README.md#grant-release-and-deliver) with the release IDs behind it.
+
+## Time coordinates
+
+- Note time is in milliseconds from the first displayed video frame. Earlier audio is negative. For audio alone the first sound is zero.
+- Cut times use integer source presentation timestamps (PTS) and `time_base`. Include the start and exclude the end. Record picture and sound separately.
+- For variable frame rate, Workshop reads actual PTS. Avoid converting from average frame rate.
+- Hold a cut if its proxy time cannot be traced to the source. Rebuild affected proxies and notes after changes to proxy settings, masks or orientation.
+- A source ID and version identify one file. Changed files require a new version.
+
+Use the same origin for picture and sound.
 
 ```text
-origin = video.first_pts × video.time_base    (영상이 있을 때)
-origin = audio.first_pts × audio.time_base    (소리만 있을 때)
+origin = video.first_pts × video.time_base    (with video)
+origin = audio.first_pts × audio.time_base    (audio only)
 ms = (pts × time_base − origin) × 1000
 source_ms = proxy_ms + offset_ms
 ```
 
----
+## 1. Source
 
-## 1. 소스
-
-| 항목 | 기록 |
+| Field | Record |
 | --- | --- |
-| 소스 ID와 버전 | |
-| 그림 `time_base` / `first_pts` | |
-| 소리 `time_base` / `first_pts` | |
-| 본 해제 번호 (`R0001`) / `offset_ms` | |
-| 관찰한 사람 또는 역할 | |
-| 관찰한 날짜 | |
+| Source ID and version | |
+| Video `time_base` / `first_pts` | |
+| Audio `time_base` / `first_pts` | |
+| Viewed release ID (`R0001`) / `offset_ms` | |
+| Observer or role | |
+| Date observed | |
 
-원래 파일 이름과 경로는 적지 않습니다. Workshop 전사의 `in_ms`와 `out_ms`는 이미 원본 기준이므로 `offset_ms`를 다시 더하지 않습니다. `pts`로 찾은 시각이 실제 표시 프레임의 경계와 다를 수 있습니다. 해당 순간의 해제본으로 돌아가 말끝과 화면을 결정합니다.
+Omit original names and paths. Workshop transcript `in_ms` and `out_ms` are already source-relative. Never add the offset twice. A time found with `pts` may fall between actual frame boundaries. Revisit the released moment to decide where the line and picture end. Mark photo PTS as not applicable.
 
-사진은 PTS 칸을 `해당 없음`으로 두고 본 내용만 적습니다.
+### Orientation
 
-### 방향
+Cover unused material too. Split rows when orientation changes during recording. Record visible evidence beyond metadata and filenames.
 
-쓰지 않을 자료까지 모두 적습니다. 회전 정보나 파일 이름만으로 정하지 않고 화면에서 본 단서를 적습니다. 촬영 중 방향이 바뀌면 줄을 나눕니다.
-
-| 구간(PTS) | 시계 방향 회전 | 기울기(도) | 바로 세움 / 의도 유지 | 본 단서 | 확정 / 보류 / 제외 |
+| Interval (PTS) | Clockwise rotation | Tilt (degrees) | Upright or intentional | Evidence | Confirm, hold or exclude |
 | --- | --- | --- | --- | --- | --- |
 | | | | | | |
 
-단서로는 지평선, 간판 글자, 서 있는 사람, 매달린 물건, 흐르는 물을 살핍니다. 정리한 값은 배정 폴더의 `orientation.json`에 [정해진 형식](../workshop/README.md#방향-시각-지명)으로 옮깁니다.
+Look at the horizon, lettering, standing people, hanging objects or flowing water. Transfer decisions to the assigned `orientation.json` in [Workshop format](../workshop/README.md#orientation-clocks-and-places).
 
-## 2. 관찰 범위
+## 2. Coverage
 
-직접 재생한 구간만 적습니다. 전사를 읽거나 썸네일을 넘겨 본 것은 재생이 아닙니다.
+Count actual playback only. Reading transcripts and browsing thumbnails do not count.
 
-| 구간(ms) | 그림을 봄 | 소리를 들음 | 배속 | 방법 |
+| Interval (ms) | Picture seen | Sound heard | Speed | Method |
 | --- | --- | --- | --- | --- |
 | | | | | |
 
-### 빈 곳
+### Gaps
 
-| 구간(ms) | 빠진 것 | 이유 | 다음에 할 일 |
+| Interval (ms) | Missing | Reason | Next action |
 | --- | --- | --- | --- |
 | | | | |
 
-빈 곳이 하나라도 있으면 관찰 완료로 적지 않습니다. 검게 비거나 소리가 지워진 구간은 `보류된 구간`이라고만 적고 이유를 짐작하지 않습니다.
+Any gap prevents a claim of complete viewing. For blacked-out or muted sections record only `보류된 구간` (held interval). Avoid guessing the reason.
 
-## 3. 순간
+## 3. Moments
 
-순간 ID는 소스 ID 뒤에 번호를 붙이고, 재료 ID(`M01` 등)와 겹치지 않게 합니다. 해석은 적지 않습니다.
+Append a number to the source ID. Keep IDs distinct from material IDs such as `M01`. Save interpretation for section 5.
 
-| 순간 ID | 그림(ms) | 소리(ms) | 본 것 | 들은 것 | 확실한 정도 |
+| Moment ID | Picture (ms) | Sound (ms) | Seen | Heard | Confidence |
 | --- | --- | --- | --- | --- | --- |
 | | | | | | |
 
-- **본 것**: 행동, 표정, 시선, 빛, 화면의 변화
-- **들은 것**: 말, 말투, 숨, 웃음, 현장음, 침묵
-- **확실한 정도**: `확실함`, `불분명`, `확인 필요`
+Record actions, expressions, gaze, light and frame changes. Listen for words, tone, breaths, laughter, ambience and silence. Use `확실함` (clear), `불분명` (unclear) or `확인 필요` (needs confirmation).
 
-### 시각과 장소의 단서
+### Clocks and places
 
-같은 사건이 다른 기기에도 있으면 두 녹음에 함께 들리는 소리나 함께 보이는 동작을 적습니다. 장소는 간판, 대화, 랜드마크처럼 직접 본 근거만 적고 집, 숙소, 병원, 직장은 `사적인 장소`라고만 적습니다. 좌표는 적지 않습니다.
+Match cameras by shared sound or movement. Cite observed signs, conversation or landmarks. Record homes, accommodation, hospitals and workplaces only as `사적인 장소` (private location). Omit coordinates.
 
-| 순간 ID | 같은 순간인 다른 소스와 ms | 오차(ms) | 장소의 근거 | 지난 일을 언급한 말 |
+| Moment ID | Other source and matching ms | Error (ms) | Place evidence | Words recalling an earlier event |
 | --- | --- | --- | --- | --- |
 | | | | | |
 
-## 4. 전사 대조
+## 4. Transcript comparison
 
-전사는 찾아보기 위한 보조 자료입니다. 자막에는 직접 들은 말을 씁니다.
+Use transcripts for navigation. Caption the words you hear. Leave the speaker unknown if neither picture nor voice identifies them.
 
-| 순간 ID | 전사에 적힌 말 | 직접 들은 말 | 말한 사람 | 다르거나 빠진 부분 |
+| Moment ID | Transcript | Heard | Speaker | Differences or omissions |
 | --- | --- | --- | --- | --- |
 | | | | | |
 
-말한 사람을 화면이나 목소리로 확인하지 못했으면 이름을 추측하지 않습니다.
+## 5. Interpretation
 
-## 5. 해석
+Treat each entry as a proposal supported by a moment ID.
 
-사실이 아니라 제안입니다. 근거가 되는 순간 ID를 함께 적습니다.
-
-| 순간 ID | 무엇이 달라지는가 | 꼭 필요한 앞뒤 맥락 | 쓰지 않을 이유 |
+| Moment ID | What changes | Necessary context | Reason to omit |
 | --- | --- | --- | --- |
 | | | | |
 
-## 6. 조사와 레퍼런스
+## 6. Research and references
 
-원본에 없는 정보는 여기에만 적습니다. 3번의 순간과 섞지 않습니다.
+Keep outside information here, separate from observed moments. Never attribute a scene from a reference to this shoot.
 
-| 내용 | 출처 | 확인 상태 | 관련 순간 ID |
+| Information | Source | Confirmation status | Related moment ID |
 | --- | --- | --- | --- |
 | | | | |
 
-레퍼런스에서 본 장면을 우리 원본에 있던 일처럼 적지 않습니다.
+## 7. People and rights
 
-## 7. 사람과 권리
-
-| 순간 ID | 살필 점 | 동의 또는 권리 상태 | 필요한 조치 |
+| Moment ID | Concern | Consent or rights | Action |
 | --- | --- | --- | --- |
 | | | | |
 
-얼굴, 어린이, 차량 번호, 주소, 화면 속 메시지, 주변에서 들리는 음악을 살핍니다. 개인정보 자체는 옮겨 적지 않고 종류와 위치만 적습니다. 가려지지 않은 사람이나 정보를 발견하면 관찰을 멈추고 소스 ID와 구간만 바로 알립니다.
+Look for faces, children, license plates, addresses, messages on screens and music in the surroundings. Record categories and positions only. If a protected person or information is exposed, stop viewing and immediately report only the source ID and interval.
 
-## 8. 인계
+## 8. Handoff
 
-컷으로 넘길 후보만 적습니다. PTS는 Workshop의 `pts`로 구한 정수입니다. `place_ms`는 해당 편집판의 시작부터 세며 최종 배치는 감독이 `edit.json`에 적습니다.
+Include cut candidates only. Use integer PTS from Workshop `pts`. `place_ms` starts at the beginning of this edit. The Director sets final placement in `edit.json`.
 
-| 순간 ID | 그림 `in_pts` / `out_pts` | 그림 `time_base` | 소리 `in_pts` / `out_pts` | 소리 `time_base` |
+| Moment ID | Picture `in_pts` / `out_pts` | Picture `time_base` | Sound `in_pts` / `out_pts` | Sound `time_base` |
 | --- | --- | --- | --- | --- |
 | | | | | |
 
-| 항목 | 기록 |
+| Field | Record |
 | --- | --- |
-| 자르면 안 되는 말, 숨, 반응 | |
-| 함께 써야 하는 앞뒤 순간 | |
-| 보류한 컷과 이유 | |
-| 쓴 재료 ID와 버전 | |
-| 남은 빈 곳과 `확인 필요` | |
-| 받는 역할 | |
+| Words, breaths or reactions to preserve | |
+| Adjacent moments to keep together | |
+| Held cuts and reasons | |
+| Material IDs and versions used | |
+| Remaining gaps and `확인 필요` | |
+| Receiving role | |
 
-인계는 승인이 아닙니다. 다음 작업자와 승인 여부는 Film Flow에서 정합니다.
+Film Flow assigns the next worker and governs approval. A handoff on its own grants no approval.

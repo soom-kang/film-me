@@ -1,76 +1,63 @@
-# 모델과 역할
+# Models and roles
 
-[문서 목록](README.md)
+**English** · [한국어](models.ko.md) · [Film Me](../README.md) · [Guide](README.md)
 
-모델은 맡을 일에 맞춰 배정합니다. 기준 문서는 전역 Film Flow v1.2.0, workflow v7의 `SKILL.md`입니다. 그래픽 기능이 늘어도 역할, 세션 수, 승인은 늘지 않습니다.
+In [the harbor film](workflow.md#the-harbor-film), Astra 6.3 coordinates. Astra 6.3 and Claude Opus 5.6 each make a Pilot. If you choose Opus, a fresh Astra watches the full preview as the first Audience. Coordinator, candidate and Audience each get a separate session, even when they share a model.
 
-![Coordinator, Director, Scout, Audience의 역할과 필요할 때만 쓰는 기술 자문](figures/roles.svg)
+![The Coordinator manages the Run, the Director edits, the Audience watches and specialists join only as needed.](figures/roles.svg)
 
-[도식 원본](figures/roles.html)
+[Full-size figure](figures/roles.svg) · [HTML source](figures/roles.html)
 
-## 역할별 배정
+## Model assignments
 
-| 역할 | 모델과 effort | 맡는 일 |
-| --- | --- | --- |
-| Coordinator | Codex Astra 6.3 xhigh | 새 Run 시작, 진행 관리, Master 발행 |
-| Director | Astra 6.3 xhigh 또는 Claude Opus 5.6 xhigh | Story부터 Polish까지 연출 |
-| Scout | Gemini Helium medium | 대규모 촬영분의 필수 구간 관찰 |
-| Close look | Gemini Neon high | 의미가 모호한 구간의 정밀 관찰 |
-| Audience | 감독과 다른 계열의 high | 완성된 흐름을 처음 보는 관객으로 감상 |
-| 기술 자문 | Sol 6.2 medium | 코덱과 렌더 장애 자문 |
+Orca uses `--agent` for the agent, `--model` for the model ID and `--effort` for reasoning effort. These are the [Film Flow v1.2.0 assignments](https://github.com/soom-kang/film-flow/blob/v1.2.0/skills/film-flow/SKILL.md#roles-and-models). Adding graphics leaves the role count, session count and three film approvals unchanged.
 
-요청한 모델과 effort를 Orca가 보고한 값과 따로 기록합니다. 일치하지 않으면 중단합니다. 감독을 비교하면 Astra와 Opus가 한 명씩 참여합니다.
+| Role | When | Job | `--agent` | `--model` | `--effort` |
+| --- | --- | --- | --- | --- | --- |
+| Coordinator | Brief through Master | Open and manage the Run, initiate Master | `codex` | `gpt-6.3-astra` | `xhigh` |
+| Astra Director | Named or competing | Direct Story through Polish | `codex` | `gpt-6.3-astra` | `xhigh` |
+| Opus Director | Named or competing | Direct Story through Polish | `claude` | `claude-opus-5-6` | `xhigh` |
+| Audience for Astra | Once at Review | Watch with fresh eyes | `claude` | `claude-opus-5-6` | `high` |
+| Audience for Opus | Once at Review | Watch with fresh eyes | `codex` | `gpt-6.3-astra` | `high` |
+| Scout | Large shoots at Discover | Observe required intervals | `antigravity` | `gemini-helium` | `medium` |
+| Close look | Optional, where the Scout is uncertain | Resolve ambiguous action | `antigravity` | `gemini-4-neon` | `high` |
+| Technical advice | Optional codec or render blocker | Read sanitized errors and suggest remedies, without editing or writing code | `codex` | `gpt-6.2-sol` | `medium` |
 
-Director는 Coordinator와 분리된 세션을 씁니다. 선정된 감독은 Polish까지 같은 세션을 유지합니다. 항구 장면에서 정한 웃음의 호흡을 마지막 조정까지 이어 가기 위해서입니다.
+The Coordinator records requested and reported model and effort separately. On a mismatch, pause that role and ask the user. A comparison has one Astra and one Opus candidate. The other candidate stops after Pilot. Keep the selected Director in the same session through Polish to carry the timing of the joke into the last cut. Obtain permission for each additional call and transfer.
 
-## 역할별로 받는 자료
+## What each role can receive
 
-모든 역할은 격리된 세션에서 자기에게 해제된 사본만 봅니다. Coordinator도 원본이나 다른 역할의 사본을 열지 않습니다.
+Each session sees only its own released copies. Even the Coordinator cannot inspect originals or another role's copies.
 
-| 역할 | 해제할 수 있는 자료 |
+| Role | Permitted material |
 | --- | --- |
-| Coordinator | 감독 미정인 소규모 작품에서 관찰할 사건 하나, 진행에 필요한 기록 |
-| Director | 맡은 범위의 보호 영상과 소리, 전사, 지명 요약, 자기 판의 부분 렌더와 전체 시사본. 지정했거나 승인 1에서 고른 뒤에는 사용자가 고른 재료, 키트, 스킬 지침, 참고 카드 |
-| Scout, Close look | 배정된 구간의 보호 영상과 소리 |
-| 비교 후보 | 두 후보에게 똑같은 사건 하나의 보호본과 소리 |
-| Audience | 첫 번째 안전한 전체 `preview.mp4` |
-| 기술 자문 | 정리된 오류 문구. 미디어는 주지 않음 |
+| Coordinator | Progress records and, on a small shoot without a Director, one event to observe |
+| Director | Assigned protected picture and sound, transcript, place summary, excerpts and full preview for the assigned revision. Once named or selected, your chosen materials, kit, guides and cards |
+| Scout, Close look | Protected picture and sound for assigned intervals |
+| Competing candidates | Identical protected picture and sound for one event, neutral Brief and shared direction notes |
+| Audience | First safe full `preview.mp4` and a short description of the intended viewer |
+| Technical adviser | Sanitized errors only |
 
-얼굴, 음성, 모델, 세션은 사용자가 따로 허락합니다. 첫 전달 전에는 packet 하나를 역할, 모델, 세션, 목적 하나에 묶고 격리가 걸려 있는지 확인합니다. 세션이나 모델이 바뀌면 허락이 이어지지 않으므로, 그 역할을 멈추고 이전 packet과 허락을 거둔 뒤 새로 시작합니다. 방법은 [허락, 해제, 전달](../workshop/README.md#허락-해제-전달)에 있습니다.
+Authorize faces, voices, models and sessions separately. Before sharing, bind each packet to one role, model, session and purpose and confirm isolation. A different session or model requires stopping the role, retiring the packet, revoking permission and starting afresh. See [grant, release and delivery](../workshop/README.md#grant-release-and-deliver).
 
-## 세션 수
+## Session count
 
-| 구성 | 기본 세션 |
-| --- | --- |
-| 소규모, 감독 지정 | Coordinator, Director, Audience로 3개 |
-| 대규모 | Scout 1개 추가 |
-| 감독 후보 비교 | 비교 후보 1개 추가 |
+A small shoot with a named Director uses three sessions, Coordinator, Director and Audience. Add one Scout for a large shoot and one candidate for a comparison. A large shoot with a comparison uses five sessions before any Close look or technical advice. Count calls separately for cost, since a session may make several.
 
-대규모 촬영분으로 두 감독을 비교하면 기본 5개 세션을 씁니다. 정밀 관찰과 기술 자문은 필요할 때 별도로 추가합니다. 한 세션에서 모델을 여러 번 호출할 수 있으므로 비용을 계산할 때는 호출량도 따로 확인해야 합니다.
+## The first viewing
 
-## Audience의 첫 감상
+![An Opus Audience watches an Astra edit and an Astra Audience watches an Opus edit. Each watches once.](figures/audience.svg)
 
-![Astra 감독은 Opus가, Opus 감독은 Astra가 독립 시청을 맡는 구성](figures/audience.svg)
+[Full-size figure](figures/audience.svg) · [HTML source](figures/audience.html)
 
-[도식 원본](figures/audience.html)
+A fresh isolated session gets the preview and a short viewer description. It watches once without rewinding. You see the response only after watching the same cut in full. If the Audience missed why your friend left, compare that reaction with your own before changing the scene. You watch every revision in full. A second independent viewing needs additional approval.
 
-Astra가 감독이면 Opus 5.6 high가, Opus가 감독이면 Astra 6.3 high가 Audience를 맡습니다. 새 격리 세션에 첫 안전한 전체 `preview.mp4`와 짧은 대상 관객 설명만 전달합니다. Audience는 되감지 않고 한 번 봅니다.
+Both files must have the same hash. If a face or voice cannot be released to the Audience, hold Review. A substitute cut would change the viewing. If a drawing appears, watch the whole file first, then release it personally from your terminal. Workshop cannot recognize a face or text drawn into an image.
 
-사용자가 같은 판을 끝까지 본 뒤 Audience의 감상을 공개합니다. 예를 들어 친구가 걸어 나간 이유를 Audience가 이해하지 못했다면, 사용자는 자신의 첫인상과 비교해 수정 여부를 정합니다. 수정본은 사용자가 전체를 다시 보며 Audience의 감상은 첫 판에만 해당합니다. 다른 판을 독립 시청하려면 추가 호출 승인이 필요합니다.
+Keep personal taste, cards, skills, materials, kits, shared folders and release records away from both competitors and the Audience. Stop before access if tools cannot enforce isolation.
 
-Audience가 받는 파일은 사용자가 보는 파일과 해시가 같아야 합니다. Audience에게 허락할 수 없는 얼굴이나 소리가 들어 있으면 다른 판으로 대신하지 않고 Review를 보류합니다.
+## How calls are limited
 
-직접 그린 그림이 보이는 시사본은 사용자가 끝까지 본 뒤 자신의 터미널에서 해제해야 Audience에게 갑니다. 그림으로 그린 글자나 얼굴은 Workshop이 알아낼 수 없기 때문입니다.
+Small shoots skip Scout. Large shoots limit Close look to 10% of total source duration observed in Discover. Both candidates work on the same short event. The Audience normally watches once. Rendering, compositing and tracking run locally without a model, though writing or revising graphic source may require more calls. Master uses Workshop alone.
 
-비교 후보와 Audience에게는 개인 취향, 카드, 스킬, 재료 목록과 제작 키트, 공유 폴더, 해제 기록을 전달하지 않습니다. 어떤 역할이든 도구로 격리를 강제할 수 없으면 접근 전에 멈춥니다.
-
-## 사용량을 줄이는 근거
-
-- 소규모 작품에서는 Scout를 생략합니다.
-- 대규모 관찰은 Scout가 맡고, Close look은 Discover에서 관찰한 원본 총길이의 10% 이내로 제한합니다.
-- 감독 후보는 같은 짧은 사건으로 비교합니다.
-- Audience는 기본적으로 한 번만 참여합니다.
-- 그래픽 렌더, 합성, 추적은 로컬 도구가 하므로 모델을 부르지 않습니다. 감독이 소스를 쓰고 고치는 호출은 늘 수 있습니다.
-- Master에서는 새로운 모델 작업 없이 Workshop으로 출력합니다.
-
-이 항목은 작업 범위를 줄이는 설계 근거입니다. 실제 작품의 절감액, 절감률, 소요 시간은 측정하지 않았습니다. 유료 사용 기본 한도는 0입니다. 사용자가 정한 총한도를 넘길 수 있거나 필요한 사용량을 측정할 수 없으면 다음 호출을 보류합니다. 모델과 자료별 전송 승인, 건별 비용 승인도 [제작 흐름](workflow.md)의 진행 조건과 함께 확인해야 합니다.
+These choices limit the workload. Savings and turnaround have yet to be measured on real footage. The default paid budget is zero. Pause if usage cannot be measured or the next call could exceed the total limit. Confirm model and material permissions and each charge alongside the [stage requirements](workflow.md).

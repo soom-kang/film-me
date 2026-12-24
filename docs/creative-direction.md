@@ -1,97 +1,101 @@
-# 연출 방향
+# Directing a scene
 
-[문서 목록](README.md)
+**English** · [한국어](creative-direction.ko.md) · [Film Me](../README.md) · [Guide](README.md)
 
-Film Me의 Hybrid 연출은 장면에서 출발합니다. 대화의 재미, 얼굴에 스치는 감정, 풍경이 주는 쉼을 한 작품 안에 엮습니다.
+Film Me's Hybrid approach starts with the scene. A joke, a passing expression and the quiet of a landscape can all belong in the same film.
 
-## 장면을 먼저 봅니다
+![In this L-cut, the next shot begins while the waves are still audible.](figures/direction.svg)
 
-감독은 촬영분에서 실제로 일어난 일을 먼저 살핍니다. 누가 말했는지, 누가 반응했는지, 그 뒤 화면에 무엇이 남았는지 확인합니다. 장면 기록에는 [순간 노트](../style/MOMENT.md) 양식을 씁니다.
+[Full-size figure](figures/direction.svg) · [HTML source](figures/direction.html)
 
-항구에서 친구가 질문하고 화면 밖으로 걸어 나가는 장면을 떠올려 보세요. 재미는 질문, 상대의 표정, 질문한 친구가 사라진 화면에서 차례로 생깁니다. 감독은 세 순간이 모두 읽히도록 컷의 길이를 정합니다.
+## Watch before deciding
 
-## 유머와 표정에 시간을 줍니다
+Who spoke? Who reacted? What was left in the frame? Record the evidence in [moment notes](../style/MOMENT.md).
 
-대화의 웃음은 말이 끝난 뒤에 오기도 합니다. 뒤늦은 한마디나 당황한 표정이 있다면 충분히 보여 줍니다. 자막이나 효과로 웃을 지점을 거듭 설명할 필요는 없습니다.
+At the harbor a friend asks a question and walks away. The joke comes in three beats, the question, the listener's face and the space where the speaker stood. Give each enough time to register.
 
-실제 감정도 존중합니다. 인물이 불편해하거나 슬퍼하는 순간을 농담으로 바꾸지 않습니다. 앞뒤 맥락을 잘라 다른 감정처럼 보이게 만드는 편집도 피합니다.
+## Leave room for the reaction
 
-## 풍경에 여백을 둡니다
+Sometimes the laugh arrives after the words. Stay for a late reply or a baffled look. Let the expression carry the joke without a second explanation in the captions.
 
-파도, 빈 길, 멀리 지나가는 배는 다음 대화를 기다리는 시간이 될 수 있습니다. 풍경 컷은 앞 장면의 감정이 가라앉거나 새로운 장소가 열리는 곳에 둡니다. 비슷한 컷이 이어져 흐름이 느슨해지면 줄입니다.
+Respect the person's actual mood. Never turn distress or sadness into a punchline or cut away the context that explains a reaction.
 
-## 움직임의 리듬을 고릅니다
+## Let the landscape breathe
 
-완성본은 언제나 30fps입니다. 그 안에서 장면마다 화면이 바뀌는 리듬을 고를 수 있습니다.
+Waves, an empty road or a distant boat can give a feeling time to settle or introduce a new place. Trim similar views when they slow the story.
 
-| 장면 | 출발점 |
+## Choose a cadence
+
+Delivery stays at 30 fps. Within it you can change how often the image changes.
+
+| Scene | Starting point |
 | --- | --- |
-| 대화, 걷기, 카메라가 옆으로 도는 장면 | 30 |
-| 움직임이 적은 풍경, 가라앉은 순간 | 24나 25를 비교해 보고 거슬리면 30 |
-| 떨어지는 물건, 짧은 충격 | 60fps로 찍은 원본을 절반 속도로 |
+| Conversation, walking, panning | 30 |
+| Quiet landscape or a still moment | Compare 24 and 25. Return to 30 if movement looks uneven |
+| Falling object or brief impact | Half speed from 60 fps footage |
 
-24와 25는 같은 화면을 가끔 반복하므로 움직임이 고르지 않습니다. 말과 입 모양이 함께 보이는 장면은 1배속을 지킵니다.
+A cadence of 24 or 25 repeats some frames. Keep visible synchronized speech at normal speed.
 
-## 확대는 강조할 때만 씁니다
+## Zoom for a reason
 
-표정이 바뀌는 순간, 손에서 물건이 미끄러지는 순간, 대화가 뒤집히는 순간에 화면을 당길 수 있습니다. 확대를 쓴다면 분명히 느껴지도록 기본 구도의 130% 이상까지 갑니다. 전경으로 돌아오는 움직임이나 고정된 화면 안에서 시선을 옮기는 구도도 쓸 수 있습니다. 화질이 무르면 원래 구도나 다른 앵글을 고릅니다.
+A face changes, something slips from a hand, a conversation turns. If you punch in, make it deliberate, reaching at least 130% of the base framing. Consider a pullback or shifting the focus within a stationary shot. If detail goes soft, return to the original framing or another angle.
 
-## 시간순으로 엮고 실제 장면으로 돌아봅니다
+## Follow time and return to real events
 
-이야기의 뼈대는 시간순입니다. 두 기기로 찍은 사건은 같은 소리나 동작으로 확인한 뒤 한쪽 소리를 이어 두고 손, 표정, 풍경을 엮습니다. 인물이 지난 일을 이야기하면 실제 그때의 장면을 잠시 보여 주고 대화로 돌아옵니다. 다른 때의 표정을 지금의 반응처럼 붙이지 않습니다.
+Build the story chronologically. Align two cameras with a shared sound or action. Keep one recording continuous across hands, faces and scenery. When someone recalls an earlier event, briefly show the real moment and return to the conversation. Keep reactions with the events that caused them.
 
-장소 이름은 간판이나 대화로 확인한 것만 장소가 바뀔 때 왼쪽 위에 한 번 띄웁니다. 확실하지 않으면 더 넓은 지역 이름을 쓰거나 생략합니다.
+Confirm a place through signs or speech. Show its public name once at the upper left on arrival. When uncertain, use a broader region or omit the label.
 
-## 사람을 먼저 지킵니다
+## Protect people
 
-사용자가 고른 주인공 외의 사람은 둥글게 가립니다. 구도를 고를 때 가림이 이야기를 방해하면 가림을 줄이는 대신 구도를 바꾸거나 다른 컷을 고릅니다.
+Keep round masks on everyone except the leads the user has cleared. If a mask competes with the story, reframe or choose another shot while keeping the protection intact.
 
-## 소리는 현장을 살립니다
+## Keep the sound of the place
 
-목소리, 발소리, 바람, 파도는 장소를 느끼게 합니다. 귀에 부담을 주는 과도한 저음만 절제하고 현장의 질감은 남깁니다. 항구 장면에서는 친구가 떠난 뒤에도 파도 소리를 이어 빈 화면을 살릴 수 있습니다.
+Voices, footsteps, wind and water carry the location. Ease only the intrusive low end. After the friend leaves, the waves can make an empty frame feel alive.
 
-## 자막은 화면과 어울리게 씁니다
+## Give the words a place
 
-질문한 친구의 표정이 화면 아래에 있다면 자막을 위로 옮겨 봅니다. [Workshop](../workshop/README.md)의 기본 자막은 아래쪽(`bottom`)과 위쪽(`top`)에 놓을 수 있습니다. 자막은 말이 들리는 순간에 띄우고 농담의 끝말을 먼저 보여 주지 않습니다. 줄바꿈은 뜻이 끊기는 곳에 둡니다.
+If a face sits low, try a higher caption. [Workshop](../workshop/README.md) offers `bottom` and `top`. Time text to what you hear. Avoid giving away the punchline and break lines at natural pauses.
 
-혼잣말처럼 작게 들린 말은 조금 작은 글자로, 장소 이름은 넓은 자간으로 바꿔 볼 수 있습니다. 글자의 움직임은 작게 두고 첫 프레임부터 읽히게 합니다. 감독은 모양과 자리만 고르며, 대사와 나오는 때는 실제 소리에서 정해집니다. 모든 자막을 꾸미지 않고 한두 곳에만 써야 그 말이 눈에 들어옵니다.
+A quiet aside might read better slightly smaller. A place name can take wider spacing. Keep movement slight and the first frame legible. The Director chooses style and placement. The recording determines the words and timing. A single change in emphasis can make one line stand out.
 
-## 필요할 때만 그립니다
+## When to draw
 
-`장면의 의도 → 기존 컷으로 충분한지 → 재료 고르기 → 고치기·새로 그리기·빼기 → 구간으로 보기` 순으로 생각합니다. 앞에서 답이 나오면 거기서 멈춥니다. 고치기, 새로 그리기, 쓰지 않기는 모두 같은 무게의 선택입니다.
+Decide what the scene needs. Try the existing cut first. If something is still missing, choose a material, adapt it, draw from scratch or leave it out. Play the passage again.
 
-예를 들어 항구가 어두워질 때 “어, 불 켜졌다”라는 말이 들립니다. 카메라는 아직 하늘을 보고 있습니다.
+At dusk someone says, “Oh, the light's on.” The camera is still pointed at the sky.
 
-- 소리만으로 웃음이 생기면 아무것도 더하지 않습니다.
-- 불빛의 느낌을 살리고 싶으면 손으로 그린 등대를 하늘 옆에 작게 두고 두 번만 깜박이게 합니다.
-- 장소가 바뀐 때라면 공개를 확인한 지명을 그 곁에 띄웁니다. 이름은 그림으로 그리지 않고 Workshop의 지명으로 붙입니다.
-- 구간을 다시 보니 그림이 표정보다 먼저 눈에 띄면 그림을 뺍니다.
+- If the sound alone gets a laugh, leave the sky empty.
+- To echo the light, draw a small lighthouse at the edge of the sky. Let it blink twice.
+- On arrival, place a confirmed public label beside it through Workshop. Keep the name separate from the drawing.
+- If the drawing steals the smile, remove the drawing.
 
-그림 안에 대사나 확인하지 않은 지명, 실제 사람을 닮은 모습을 그려 넣지 않습니다. 템플릿에서 시작했다면 모양과 움직임을 이번 장면에 맞게 바꾸고, 원래 템플릿은 그대로 둡니다.
+Keep dialogue, unconfirmed locations and likenesses of real people out of graphics. When adapting a template, change its form and timing for this scene and preserve the original.
 
-## 화면을 겹칠 때는 까닭이 있어야 합니다
+## Give each layer a job
 
-| 장면 | 써 볼 합성 | 빼는 때 |
+| Moment | Try | Leave it out when |
 | --- | --- | --- |
-| 사람이 지명 앞을 지나감 | 글자를 사람 뒤에 놓기 | 머리카락이나 손이 글자를 자주 가를 때, 꼭 읽어야 할 글자가 가려질 때 |
-| 두 사람이 동시에 웃음 | 같은 순간의 두 앵글을 나란히 놓고 한 녹음만 이어 듣기 | 같은 때인지 확인하지 못했거나, 번갈아 보여 주는 편이 표정에 좋을 때 |
-| 회상이나 사진으로 넘어감 | 화면이 작아지며 움직이기, 그린 모양으로 넘기기 | 소리나 동작만으로 자연스럽게 이어질 때 |
-| 손이나 물건이 화제가 됨 | 그 움직임을 따라 작은 그림 붙이기 | 대상이 자주 가리거나 화면 밖으로 나갈 때 |
+| Someone crosses a place label | Put the label behind the person | Hair or hands keep breaking the letters or essential text disappears |
+| Two people laugh together | Synchronized side-by-side views with one recording | Timing is uncertain or alternating faces works better |
+| A memory or photo opens | Shrink and move the frame or use a drawn transition | A sound or gesture already joins the shots |
+| A hand or object becomes the subject | Follow it with a small drawing | The target keeps disappearing |
 
-서로 다른 때의 두 표정을 나란히 놓고 같은 순간처럼 보이게 하지 않습니다. 합성은 이미 가린 화면에 적용되므로 가려진 사람을 다시 드러내는 데 쓸 수 없습니다. 추적이 끊겨 멈추면 고정된 자리로 바꾸거나 뺍니다. 쓰는 방법은 [Workshop의 장면 합성](../workshop/README.md#장면-합성)에 있습니다.
+Never suggest simultaneity with unrelated reactions. Composition works on protected frames and cannot reveal a masked bystander. If tracking fails, consider a fixed position or omit the optional layer. See [scene composition](../workshop/README.md#scene-composition).
 
-## 색과 피부는 덜어 냅니다
+## Keep color and skin natural
 
-색은 보정하지 않은 화면에서 시작합니다. 자연스러우면 그대로 두고 필요할 때만 노출, 화이트밸런스, 대비를 맞춥니다. 색을 다듬을 때는 얼굴에 닿는 빛을 먼저 살핍니다. 노을이 드는 장면이라면 낮 장면과 피부색을 억지로 맞추다가 해가 지는 느낌까지 지우지 않도록 합니다.
+Begin with the untreated image. Adjust exposure, white balance and contrast only as needed. Look at the light on the face. Matching skin to a daytime shot can erase the sunset.
 
-피부 보정은 사용자가 허락한 주인공에게만, 필요한 컷에만 약하게 씁니다. 표정과 피부결, 얼굴 윤곽이 남아야 합니다. 질감이 뭉개지거나 깜박이면 끕니다.
+Use light skin treatment only where needed on permitted leads. Keep expression, texture and contours. Turn it off if texture smears or flickers.
 
-## 길이는 이야기가 정합니다
+## Let the story set the length
 
-사용자가 정하지 않은 러닝타임을 감독이 임의로 목표로 삼지 않습니다. 필요한 순간이 충분히 전달되고 반복이 정리된 지점에서 길이를 판단합니다. 두 감독을 비교하는 Pilot은 보통 60~90초이며, 촬영분이 짧으면 같은 범위로 줄입니다.
+Unless the user has chosen a runtime, finish when the important moments land and the repetition is gone. Comparison Pilots normally run 60–90 seconds. Shorten both to the same scope if footage is brief.
 
-## 감독의 자율성
+## The Director's discretion
 
-선정된 감독은 합의된 범위 안에서 순서, 컷, 자막, 그래픽과 합성, 재료의 사용 여부를 정합니다. 한 장면도 꾸미지 않아도 됩니다. Brief에서 필수로 정한 효과를 만들 수 없을 때만 스스로 바꾸지 않고 해당 구간과 이유를 알립니다. 레퍼런스 카드와 편집 재료도 생략할 수 있습니다. 작품 방향을 바꾸려면 승인 1로 돌아갑니다.
+Within the Brief the chosen Director decides sequence, cuts, captions, graphics, composition and materials. A whole film can go without decoration. Stop and report the interval and reason if a required effect cannot be made. Reference cards and [editing materials](materials.md) are optional. A change of direction reopens approval 1.
 
-개인 취향은 로컬 `style/DIRECTION.md`에 둡니다. 개인용 자료이므로 공개하지 않으며, 비교 후보와 Audience에게도 전달하지 않습니다. 구체적인 기법은 [편집 재료](materials.md)에서 살펴볼 수 있습니다.
+Personal preferences live in `style/DIRECTION.md`. Keep them private and away from comparison candidates and the Audience.

@@ -1,73 +1,127 @@
-# 제작 흐름
+# From Brief to Master
 
-[문서 목록](README.md)
+**English** · [한국어](workflow.ko.md) · [Film Me](../README.md) · [Guide](README.md)
 
-작품은 Brief에서 Master까지 9단계를 거칩니다. 각 단계의 진행 조건을 충족하면 다음으로 넘어갑니다.
+Follow a short travel film through nine stages, then use the [stage table](#stage-by-stage) to find the conditions for moving on.
 
-![Brief부터 Master까지 이어지는 9단계와 세 승인 지점](figures/workflow.svg)
+![Brief, Ingest and Discover prepare the footage. Pilot, Review and Master each end with a decision from you.](figures/workflow.svg)
 
-[도식 원본](figures/workflow.html)
+[Full-size figure](figures/workflow.svg) · [HTML source](figures/workflow.html)
 
-## 단계별 작업
+## The harbor film
 
-| 단계 | 담당 | 입력 | 작업과 결과 | 진행 조건 |
-| --- | --- | --- | --- | --- |
-| Brief | 사용자, Coordinator | 제작 요청 | 미디어를 열지 않고 범위, 버전, 역할별 격리, 모델, 매체, 주인공과 음성, 필수 효과와 선택 효과, 납품, 비용을 `brief.md`에 정리 | 조건 합의 |
-| Ingest | Coordinator, 로컬 Workshop, 사용자 | 촬영 원본 | 사용자가 [실작 허용 기록](workspace.md#실작-허용-기록)을 적은 뒤 Workshop이 등록하고 모든 사람을 가림. 사용자가 로컬에서 주인공과 보류를 결정 | 허용 기록, 원본 등록, 사용자 확인 |
-| Discover | 규모에 따라 배정 | 해제된 보호본 | 장면을 관찰해 `moments.md` 작성. 방향, 기기 시각, 지명의 근거 기록 | 맡은 구간 관찰 완료 |
-| Story | Director | 장면 기록 | 지정 감독은 전체 `story.md`, 비교 후보는 짧은 구상 작성 | 구상 완료 |
-| Pilot | Director | 구상과 사건 | 시안 제작 | 승인 1 |
-| Edit | 선정된 Director | 전체 이야기와 촬영분 | `edit.json`으로 가편집 | 전체 편집 연결 |
-| Polish | 같은 Director | 가편집 | 호흡, 소리, 자막을 조정하고 전체 시사본 확인 | 감독의 전편 확인 |
-| Review | Audience, 사용자 | 전체 `preview.mp4` | 감상과 수정 의견 정리 | 승인 2 |
-| Master | Coordinator, Workshop, 사용자 | 승인된 판 | `master.mp4` 출력, 사용자의 전편 시청 | 승인 3 |
+The people, dialogue and choices in this example are fictional. There is no recorded end-to-end delivery yet.
 
-Ingest에서는 모델이 화면의 내용을 판단하지 않습니다. 이후 모든 단계에서 모델은 자기에게 해제된 사본만 봅니다. 첫 사본을 주기 전에 사용자가 packet마다 받는 세션 하나를 정합니다. 다른 세션에 넘길 노트와 이야기는 사용자가 읽고 등록합니다. 단계별 명령은 [Workshop CLI](../workshop/README.md#제작-순서)에 있습니다.
+### The first request
 
-본편 편집 전에 담당자들이 허용된 촬영분을 소리와 함께 모두 보고 사진도 빠짐없이 살핍니다. 고르지 않은 자료까지 모든 영상과 사진의 방향도 근거와 함께 정합니다. 사건에 쓰는 자료의 방향은 Pilot 전에 정합니다. [참고작 최초 연구](references.md)도 완료되어야 합니다. 필수 화면이나 소리를 재생할 수 없으면 `시청하지 못함`으로 기록하고 관련 작업을 멈춥니다. 애초에 소리가 없는 원본은 그 사실을 기록합니다. Polish 조정 후에는 감독이 전체 시사본을 보고 듣습니다.
+After a day at the harbor with friends, you confirm access restrictions and put two videos and a photo in `input/harbor/`. In Orca you open an Astra 6.3 xhigh Coordinator session and send [a first request](getting-started.md#make-the-first-request) with `$film-flow`.
 
-Orca가 보고한 모델이나 effort가 요청한 값과 다르면 작업을 중단합니다.
+> Keep the bit where my friend asks a question and walks out of frame.
 
-단계마다 새 세션을 열지 않습니다. 승인 1에서 결정된 감독이 이야기 구성부터 마감까지 같은 세션에서 맡습니다.
+You want to compare two short cuts of the same event before choosing a Director. Without opening any footage, the Coordinator asks who can appear, whose voice can be heard, which models may participate and how much you can spend. You agree that graphics are optional. These decisions make up the **Brief**.
 
-## 그래픽과 장면 합성이 들어가는 자리
+You and the operator confirm [file and network isolation](getting-started.md#isolation-and-playback) for each role. Once isolation, versions and permissions are in place, the Coordinator opens a **Run** for this film and records the details in `run.json` and `brief.md`.
 
-9단계와 세 승인은 늘어나지 않습니다. 그래픽은 정해진 감독이 Pilot부터 Polish까지 필요할 때 여는 작은 반복입니다.
+### Protect the people at the pier
 
-1. **고르기.** 기존 컷과 기본 자막으로 충분하면 여기서 끝냅니다. 필요하면 사용자가 재료, 키트, 카드 가운데 몇 가지를 감독의 packet에 전달합니다.
-2. **그리기.** 감독이 자기 편집 폴더에 소스와 요청을 씁니다. Coordinator는 번호만 전하고 디자인을 승인하지 않습니다.
-3. **받아들이기.** 사용자가 VM으로 옮겨 그린 결과를 보고 확인합니다. 코드를 이 기기에서 실행하지 않습니다.
-4. **구간으로 보기.** 감독이 `range`로 앞뒤 대화까지 봅니다. 표정을 가리면 옮기거나 뺍니다.
-5. **전편으로 보기.** 다른 수정과 똑같이 새 판의 전체 미리보기에서 확인합니다.
+You write the [boundary record](workspace.md#boundary-record) yourself. Ingest can now begin. Workshop registers the originals and places a round mask over everyone. On your own machine, play the originals and choose the friends who may appear. Leave the passing tourists masked. This treatment of both picture and sound produces a **protected copy**. Each model sees only copies released to its session.
 
-Brief에서 **필수**로 정한 효과를 만들 수 없으면 임의로 빼거나 바꾸지 않고, 해당 구간과 이유를 사용자에게 알린 뒤 멈춥니다. **선택** 효과는 쓸 수 없다고 감독에게 돌려주고 감독이 다른 방법을 고릅니다. 입력 형식은 [Workshop의 그래픽](../workshop/README.md#그래픽)과 [장면 합성](../workshop/README.md#장면-합성)에 있습니다.
+### Two Pilots and approval 1
 
-승인 2를 받은 판의 그래픽은 사용자가 따로 승인하면 다음 작품의 템플릿으로 [보관](../workshop/README.md#다음-작품에-보관하기)할 수 있습니다. 보관은 세 승인과 별개이며 하지 않아도 됩니다.
+Discover is the first time a model studies the footage. On a small shoot with no Director yet, the Coordinator watches and listens to just one event. The horizon establishes orientation. The Coordinator writes who asked what and when they left in `moments.md` and marks the observation `pilot_only`.
 
-## 감독 선정
+Astra and Opus each receive a **packet**, a set of materials authorized for a single session. Both get the same protected footage, location sound and neutral Brief. Neither sees the other's work. Each writes a short `story.md` and instructions in `edit.json`. The Coordinator checks the scope. Workshop makes the Pilots for a shuffled, anonymous comparison.
 
-![같은 사건으로 만든 두 Pilot에서 감독을 고르는 과정](figures/pilot.svg)
+In `pilot-a.mp4` we cut to another friend's reaction as the question ends. In `pilot-b.mp4` we stay on the empty pier. The pause makes you laugh. You choose B. **Approval 1** selects the Director and direction. Only then does the Coordinator reveal that Opus made B.
 
-[도식 원본](figures/pilot.html)
+### Let the waves carry the cut
 
-지정된 감독은 전체 이야기를 쓰고 Pilot 한 편을 만듭니다.
+The Coordinator confirms that the same Opus session continues and hands authorship of `moments.md` to the Director. Access covered only one event, so you issue a [fresh packet and grant](architecture.md#after-the-first-approval) for the film.
 
-감독이 미정이면 Astra와 Opus가 한 명씩 후보로 참여합니다. 두 후보는 별도 격리 환경에서 같은 사건의 똑같은 보호본, 현장음, 중립 Brief로 작업합니다. 두 후보에게는 개인 취향, 참고 카드, 프로젝트 스킬, 재료 목록이나 공유 작업 폴더를 제공하지 않습니다. 그래픽, 글자 스타일, 장면 합성, 피부 보정도 쓰지 않고 기존 편집 기능만으로 비교합니다. 지정된 감독은 Pilot부터 이 기능을 쓸 수 있습니다. 비교 Pilot은 720p, 60~90초이며, 촬영분이 짧으면 두 편을 똑같이 줄입니다.
+The Director studies the remaining footage and photo, settles orientation, completes `moments.md` and writes the full `story.md` in `revisions/r01/`. Before Edit, confirm that [all ten reference works](getting-started.md#reference-records-before-edit) have been studied.
 
-Coordinator는 신원 단서를 지우고 순서를 섞어 보여 줍니다. 모델 이름은 사용자가 승인 1에서 선택한 뒤 공개합니다. 둘 다 마음에 들지 않으면 Brief를 다시 논의합니다. 추가 Pilot에는 별도 승인이 필요합니다.
+In the rough cut the pier disappears too quickly. The Director keeps the picture a beat longer and lets the waves run into the next shot. There is room to laugh. In `edit.json` the picture and sound now end at different times. A `range` request lets the Director hear the cut with the dialogue on either side.
 
-## 촬영분 규모에 따른 분기
+### A little lighthouse
 
-![소규모와 대규모 촬영분의 관찰 경로](figures/discovery.svg)
+“Oh, the light's on.” The words arrive before the next image. The Director wants a tiny lighthouse to blink twice. You share the [lamp example](../workshop/kit/templates/lamp.tsx). The Director retimes it to the line, writes `gfx/lamp/index.tsx` and submits `requests/q07.json`.
 
-[도식 원본](figures/discovery.html)
+The Coordinator relays `q07`. When you run `gfx export`, Workshop assigns a separate job ID, here `j01`. You carry the bundle to a [render VM](../workshop/renderer/README.md) with no network or footage, inspect the transparent result and accept it with `gfx accept`.
 
-**소규모**에서는 지정된 감독이 모든 구간을 관찰합니다. 감독이 미정이면 Coordinator가 사건 하나만 관찰해 `pilot_only`로 정리합니다. 대상은 사용자가 고른 사건이나 촬영순으로 첫 번째 완결된 사건입니다. 승인 1 뒤에는 선정된 감독이 나머지를 관찰하고 전체 Story를 씁니다.
+The Director places `j01` in `edit.json`. In the excerpt the lighthouse covers a smile. Moving it up into the sky saves both the smile and the light. The drawing was optional, so it could also have come out.
 
-**대규모**는 한 감독 세션이 소화할 수 있을지 불확실하거나 날짜·사건별 분할이 필요한 경우입니다. 사용자 승인 후 Scout가 모든 필수 범위를 보고 듣습니다. 감독은 필요한 구간을 다시 확인합니다.
+### A first viewer and approval 2
 
-Close look은 Scout가 판단을 보류한 구간 가운데 의미가 바뀔 수 있는 모호한 곳에만 씁니다. 별도 승인을 받아야 하며, 분량은 Discover 대상 원본 총길이의 10% 이내입니다. 겹친 시간은 한 번만 계산합니다.
+At Polish the Director adjusts timing, sound and captions and requests a full `preview.mp4`. Workshop **freezes** the edit, source versions, masks and graphics used for this preview. The Director watches and listens to a permitted copy from start to finish.
 
-## 뒤로 돌아갈 때
+Because the film includes a drawing, you first watch it all the way through for private content. Release the copy to another session from your own terminal. This safety decision is separate from approval 2.
 
-작품 방향이 바뀌면 승인 1부터 다시 진행합니다. 편집이나 원본이 바뀌면 새 revision을 만들고 승인 2를 다시 받습니다. 그래픽 하나만 빼거나 옮겨도 같습니다. 보호 대상이 노출됐거나 허락을 철회했다면 영향을 받은 가장 이른 단계로 돌아갑니다. 역할별 모델은 [모델과 역할](models.md)에서, 승인 규칙은 [승인과 납품](delivery.md)에서 확인합니다.
+Review starts with the first safe full preview. With Opus directing, a fresh Astra session is the Audience. It watches and listens once without rewinding. Its words go verbatim into `audience.md`.
+
+Only after watching and hearing the same `r01` in full do you read the response. The viewer wondered if the friend would come back. You keep the pause. **Approval 2** fixes this preview, its frozen edit and output settings. A longer pause would require `r02` and another full viewing by you.
+
+### Master and approval 3
+
+The Coordinator requests output. Workshop uses the frozen `r01` and the originals to make `output/film-flow/RUN_ID/r01/a01/master.mp4`. No new model decision is needed.
+
+Watch and listen to that exact file in full. The question ends, the pier empties and the next shot opens over the waves. Accepting this file records **approval 3** and completes delivery. Sharing or uploading needs separate permission.
+
+[Models](models.md#model-assignments) · [Tools](architecture.md#feature-guide) · [New Mac](getting-started.md#installation-guide)
+
+## Stage by stage
+
+| Stage | Owner | Work and record | Proceed when |
+| --- | --- | --- | --- |
+| Brief | You, Coordinator | Agree on scope, versions, isolation, models, media, visible faces, voices, required and optional effects, delivery and cost in `brief.md` without opening media | Terms agreed |
+| Ingest | You, Coordinator, Workshop | After your boundary record, register originals and mask everyone. Decide locally who may appear and which cases to hold | Registration and your review complete |
+| Discover | Depends on scale | Observe released copies. Record evidence for moments, orientation, clocks and names | Assigned coverage complete |
+| Story | Director | Full `story.md` for a named Director, a short treatment per competitor | Treatment ready |
+| Pilot | Director | Cut the event | Approval 1 |
+| Edit | Selected Director | Assemble the full story in `edit.json` | Complete rough cut |
+| Polish | Same Director | Refine pacing, sound and captions | Director watches and hears the full preview |
+| Review | Audience, you | First impressions and revisions on the full preview | Approval 2 |
+| Master | Coordinator, Workshop, you | Render `master.mp4` and watch it in full with sound | Approval 3 |
+
+Models make no picture judgments during Ingest. Bind each packet to one session before its first delivery. Read and register notes or stories yourself before they cross sessions. See [Workshop steps](../workshop/README.md#production-sequence).
+
+Before Pilot, establish orientation for that event. Before Edit, collectively watch all permitted footage with sound, examine every photo and justify orientation even for unused sources. Complete the [initial study](references.md). Record `시청하지 못함` (could not watch) and stop dependent work if required picture or sound is unavailable. Document genuinely silent originals separately. Watch the complete preview after polishing.
+
+Stop if Orca reports a different model or effort. Keep the selected Director in one session through finishing.
+
+## Graphics inside the edit
+
+A named or selected Director can use this loop from Pilot through Polish within the same nine stages.
+
+1. **Choose.** Stop here if cuts and ordinary captions suffice. Otherwise you can send selected materials, kit entries or cards.
+2. **Draw.** The Director writes source and a request in the assigned edit folder. The Coordinator relays an ID without judging the design.
+3. **Accept.** You transfer the bundle, then inspect and accept the VM result. Keep code execution off the host.
+4. **Watch an excerpt.** Request a `range` with neighboring dialogue. Move or remove anything that hides an expression.
+5. **Watch the film.** Inspect the result in the new revision's full preview.
+
+If a **required** effect fails, stop and tell the user where and why. If an **optional** one fails, report it to the Director for another approach. See [graphics](../workshop/README.md#graphics) and [scene composition](../workshop/README.md#scene-composition). After approval 2, saving a [template](materials.md#keep-a-template) is a separate, optional decision.
+
+## Choosing a Director
+
+![Two candidates cut the same protected event independently. You pick a shuffled Pilot before finding out who made it.](figures/pilot.svg)
+
+[Full-size figure](figures/pilot.svg) · [HTML source](figures/pilot.html)
+
+A named Director writes the full story and makes one Pilot. Otherwise Astra and Opus work separately from identical protected picture, sound and a neutral Brief. Neither gets personal taste, reference cards, project skills, materials or a shared folder. Comparison excludes graphics, styled lettering, scene composition and skin treatment. A named Director may use these from Pilot onward. Compare at 720p for 60–90 seconds. Shorten both equally for short footage.
+
+The Coordinator removes identity clues and presents the shuffled pair. Reveal authors only after approval 1. If neither works, revisit the Brief. Another Pilot requires permission.
+
+## Who watches first
+
+![A small shoot goes to the named Director or starts with one event. A large shoot uses an approved Scout.](figures/discovery.svg)
+
+[Full-size figure](figures/discovery.svg) · [HTML source](figures/discovery.html)
+
+**Small shoot.** A named Director covers everything. Without one, the Coordinator records just your chosen event or the first complete event in shooting order as `pilot_only`. After approval 1 the selected Director covers the rest and writes the full Story.
+
+**Large shoot.** If one Director session may struggle or the material needs dividing by date or event, obtain approval for a Scout to watch and hear all required intervals. The Director revisits relevant moments.
+
+Reserve Close look for unresolved ambiguity that could change the meaning. Obtain separate approval and stay within 10% of total Discover source duration, counting overlaps once.
+
+## When to go back
+
+Reopen approval 1 if the direction changes. A source or edit change, even moving one graphic, requires a new revision and approval 2. Exposure or revocation sends you back to the earliest affected step. See [roles](models.md) and [delivery](delivery.md).

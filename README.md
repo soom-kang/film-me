@@ -1,83 +1,77 @@
-![기차 창 너머로 석양이 비치는 바다와 해안 철길](docs/figures/cover.svg)
+![Film Me. A lighthouse at sunset through the window of a coastal train.](docs/film-me.png)
 
 # Film Me
 
-Film Me는 여행과 일상에서 직접 찍은 영상과 사진을 한국어 브이로그로 엮는 macOS용 작업실입니다. AI 감독이 장면을 고르고 편집하며, 사람은 중요한 갈림길에서 직접 보고 결정합니다. 기본 납품물은 대화와 현장음을 담은 `master.mp4` 한 편입니다.
+**English** · [한국어](README.ko.md) · [Guide](docs/README.md)
 
-## 현재 상태
+**Film Me is the macOS filmmaking harness for [Film Flow](https://github.com/soom-kang/film-flow/tree/v1.2.0).** Together they turn your travel footage and everyday photos into a Korean-language vlog. Film Flow assigns the work and sets the approval points. A dedicated AI Director chooses the shots and decides where to cut. Film Me provides the local tools to try the edit, protect people in the frame and render the film.
 
-[Film Me v1.2.0](https://github.com/soom-kang/film-me/releases/tag/v1.2.0)은 [Film Flow v1.2.0](https://github.com/soom-kang/film-flow/releases/tag/v1.2.0)의 workflow v7, Workshop 계약 1.2, 엔진 5와 함께 씁니다. v1.0.0과 v1.1.0으로 시작한 Run은 [원래 계약](workshop/README.md#앞선-계약의-run-이어-가기)으로 이어 갑니다. 실제 작품을 Run 하나로 끝까지 납품한 기록은 아직 없습니다.
+You choose the direction, approve the full edit and watch the exact file you accept. The default delivery is one `master.mp4` at 1920×1080, 30 fps, with the dialogue and ambient sound you recorded.
 
-v1.2.0에서 더한 기능은 다음과 같습니다.
+## Start with a scene
 
-- 감독이 장면에 필요한 그래픽을 TSX나 HTML로 직접 그립니다. 코드는 네트워크와 촬영본이 없는 별도 VM에서만 실행하고, 돌아온 무음 투명 영상을 사용자가 보고 받아들입니다.
-- 자막과 지명의 글자 모양과 작은 움직임을 고릅니다. 문구와 시각은 그대로 Workshop이 정합니다.
-- 사람 뒤에 놓기, 움직이는 화면, 나란한 두 앵글, 그린 모양으로 넘기기, 대상 따라가기를 편집에 적습니다.
-- 사용자가 고른 재료, 제작 키트, 스킬 지침, 참고 카드만 감독에게 전달하고, 승인한 그래픽을 다음 작품의 템플릿으로 보관합니다.
-- 첫 명령 전에 사용자가 [실작 허용 기록](docs/workspace.md#실작-허용-기록)을 적어야 시작합니다.
+A friend asks a question and walks out of frame. Do you cut to a reaction or stay on the empty pier for another beat? [Follow the harbor film](docs/workflow.md#the-harbor-film) from two different Pilots to the last sound in the Master.
 
-v1.1.0의 기능은 그대로 이어집니다.
+| What do you want to know? | Open |
+| --- | --- |
+| How does Film Flow direct Film Me? | [Architecture and handoffs](docs/architecture.md#how-film-flow-connects-to-film-me) |
+| Which model handles each job? | [Models and effort](docs/models.md#model-assignments) |
+| Can I change captions, draw a route or track a person? | [Tools and limits](docs/architecture.md#feature-guide) |
+| What do I need on another Mac? | [Setup](docs/getting-started.md#installation-guide) |
+| What comes with the repository? | [Clone contents](docs/skills.md#what-a-clone-contains) · [All 27 skills](docs/skills.md#all-27-skills) |
 
-- 사용자가 고른 주인공 외의 사람을 따라가며 둥글게 가립니다. 확인하기 전에는 모두 가리고 보류합니다.
-- 모델에게는 원본 대신 사용자가 허락한 보호본만 파일별로 전달합니다.
-- 영상과 사진의 방향을 화면 근거로 정하고 한 번만 적용합니다.
-- 30fps 한 편 안에서 24·25·30의 리듬, 절반 속도, 확대, 지명, 약한 피부 보정을 장면에 맞게 고를 수 있습니다.
-- 승인한 미리보기의 판단을 동결해 같은 내용으로 Master를 만듭니다.
+**A v1.2.0 clone contains 27 project-written guides and 13 `SKILL.md` files.** Seven match the development machine. Six are earlier project editions. Fourteen have a guide only. The 20 external installations on that machine are separate. You can [share a guide with the Director](docs/skills.md#send-a-guide-to-the-director) without installing the external skill.
 
-[첫 작품 시작하기](docs/getting-started.md) · [문서 목록](docs/README.md) · [제작 9단계](docs/workflow.md) · [작업 권한](AGENTS.md)
+## How a film is made
 
-## 구조
+![Film Flow coordinates separate Orca sessions. Film Me renders local requests and returns only permitted copies.](docs/figures/architecture.svg)
 
-![Orca, Film Flow, Film Me, 사람의 역할이 이어지는 구조도](docs/figures/architecture.svg)
+[Full-size figure](docs/figures/architecture.svg) · [HTML source](docs/figures/architecture.html)
 
-Orca는 에이전트를 실행하고, Film Flow는 다음 단계로 넘어갈 권한을 관리합니다. Film Me는 원본 등록부터 출력까지 필요한 로컬 도구를 제공합니다. 방향과 완성 여부는 사람이 판단합니다.
+The Coordinator runs Film Flow in Orca. A separate Director writes the story and `edit.json`. Workshop reads the edit, handles the original files locally and makes previews. Your permissions determine which copies each session can see.
 
-## 빠른 시작
+| Stages | What happens | Your decision |
+| --- | --- | --- |
+| Brief → Ingest → Discover | Agree on scope, protect the sources and watch the permitted footage. | Who can see and hear what |
+| Story → Pilot | A named Director cuts one sample, or two candidates edit the same event independently. | **1** · Director and direction |
+| Edit → Polish → Review | The same Director finishes the edit. A fresh Audience watches the first safe full preview once. | **2** · Exact preview and output settings |
+| Master | The Coordinator asks Workshop to render the approved revision. | **3** · Accept the exact file you watched and heard |
 
-macOS Apple Silicon에서 Python 3.12.x, uv, ffmpeg-full, ffplay, Swift 도구를 준비한 뒤 저장소 루트에서 실행합니다.
+## Set up a Mac
+
+Use [Film Me v1.2.0](https://github.com/soom-kang/film-me/releases/tag/v1.2.0) with [Film Flow v1.2.0](https://github.com/soom-kang/film-flow/releases/tag/v1.2.0), workflow v7, Workshop contract `1.2` and engine `5`. [Older Runs](workshop/README.md#earlier-contracts) keep their original versions.
+
+On Apple silicon, prepare Python 3.12.x, uv, the locked packages in a local cache, ffmpeg-full, ffplay and Swift. [Install the global skill and prepare the offline environment](docs/getting-started.md#connect-film-flow). From the repository root, run
 
 ```bash
 uv sync --offline --frozen
 .venv/bin/python -m workshop --help
 ```
 
-전역 `film-flow` 스킬과 로컬 패키지가 필요합니다. 음성 전사에는 미리 준비한 MLX Whisper large v3를 씁니다. 감독이 그래픽을 직접 그리는 작품에만 [오프라인 렌더 VM](docs/getting-started.md#그래픽을-쓸-때만-준비할-것)이 더 필요합니다.
+The help screen only tells you the CLI is available. **Before adding footage or starting a Run, confirm that the environment actually isolates every role.** If you cannot, discuss the Brief without opening any footage. The user records that isolation [before the first Workshop action](docs/workspace.md#boundary-record).
 
-영상과 사진을 `input/`에 둔 뒤 Orca에서 이 프로젝트와 Astra 6.3 xhigh 세션을 선택합니다. [첫 요청 예시](docs/getting-started.md#첫-요청-보내기)를 참고해 `$film-flow`로 제작을 요청하세요.
+Once isolation is in place, put the footage under `input/`. Open the Film Me project in Orca with an Astra 6.3 xhigh Coordinator. Use [the first request](docs/getting-started.md#make-the-first-request) with `$film-flow`. Local transcription requires MLX Whisper large v3. A new TSX or HTML graphic also requires an [offline render VM](workshop/renderer/README.md).
 
-## 예시로 보는 작업
+## What the Director can change
 
-가령 항구에서 친구가 질문을 던지고, 답을 듣기 전에 화면 밖으로 걸어 나갑니다. 감독은 이 순간을 `moments.md`에 기록합니다. 편집에서는 빈 화면과 파도 소리를 잠시 남겨 웃음이 생길 시간을 줍니다. 사용자는 Pilot에서 이 호흡이 마음에 드는지 확인합니다.
+- **Timing and sound.** Hold the empty pier and let the waves continue over the next shot. Choose framing, zoom, half speed or a 24, 25 or 30 fps cadence within the 30 fps film.
+- **The image.** Choose caption styling, place names, subtle skin treatment, a moving frame, two synchronized angles or a title behind a person. Workshop applies orientation once and maintains the privacy mask.
+- **Original graphics.** Adapt a kit example, draw a lighthouse from scratch or leave the shot alone. Only an isolated VM executes the code. You inspect the silent transparent result before it enters the edit. Saving it as a template requires a separate decision.
 
-다음 장면에서 “어, 불 켜졌다”라는 말이 먼저 들립니다. 감독은 손으로 그린 등대가 두 번 깜박이는 그림을 만들어 하늘 옆에 놓아 봅니다. 구간본에서 그림이 웃는 표정을 가리면 자리를 옮기거나 뺍니다. 한 장면도 꾸미지 않는 것도 감독의 선택입니다.
+The original [reference study](docs/references.md) covered 10 works and produced 61 private cards. Confirm coverage before Edit. Card use is optional. Record observations of new footage in [moment notes](style/MOMENT.md).
 
-## 세 번의 승인
+## Read by topic
 
-1. **방향 승인**에서는 Pilot을 보고 감독과 작품 방향을 정합니다.
-2. **편집 승인**에서는 전체 미리보기를 소리와 함께 보고 편집본, 소스 버전, 출력 조건을 고정합니다.
-3. **납품 승인**에서는 사용자가 완성된 바로 그 `master.mp4`를 처음부터 끝까지 보고 들은 뒤 수락합니다.
-
-## 문서 바로가기
-
-| 분류 | 문서 |
+| Area | Guides |
 | --- | --- |
-| Overview | [문서 목록](docs/README.md), [구조](docs/architecture.md), [시작하기](docs/getting-started.md) |
-| Creative | [연출 방향](docs/creative-direction.md), [레퍼런스 연구](docs/references.md), [편집 재료](docs/materials.md) |
-| Production | [제작 흐름](docs/workflow.md), [모델과 역할](docs/models.md), [승인과 납품](docs/delivery.md) |
-| Engineering | [작업공간](docs/workspace.md), [로컬 스킬](docs/skills.md), [Workshop CLI](workshop/README.md), [렌더 VM](workshop/renderer/README.md) |
+| Direction | [Creative decisions](docs/creative-direction.md) · [Materials and reuse](docs/materials.md) · [References](docs/references.md) |
+| Production | [Nine stages](docs/workflow.md) · [Roles](docs/models.md) · [Approvals and retries](docs/delivery.md) |
+| Engineering | [Workspace](docs/workspace.md) · [Catalog](docs/skills.md) · [Workshop CLI](workshop/README.md) · [Renderer](workshop/renderer/README.md) · [Project rules in Korean](AGENTS.md) |
 
-## 참고작을 활용하는 방법
+## What remains unconfirmed
 
-[참고작 10편을 조사해 정리한 카드 61장](docs/references.md)에서 장면과 어울리는 아이디어만 골라 씁니다. 매번 참고작을 다시 보지 않아도 됩니다. 새 촬영분은 별도로 보고 듣고 [순간 노트](style/MOMENT.md)에 기록합니다.
+There is no documented end-to-end delivery with this version. The Python CLI, compositing and graphics path have not been exercised on a real film. Remotion 4.0.550 and React 19.3.1 are pinned. The development setup lacks the render browser and VM. HyperFrames is separate.
 
-자동 점수로 영상 품질을 판정하지 않습니다. 감독과 사용자가 직접 보고 들은 범위를 기준으로 판단합니다.
+Role isolation in Orca and actual picture and sound access remain unconfirmed. Stop affected work if playback fails. A person must check masks, especially in crowds and reflections. Typography, transparent edges, tracking quality, cost and duration still need real-world observation.
 
-## 알려진 한계
-
-- Python CLI, 그래픽 렌더, 장면 합성, 실제 영상 편집은 실행하지 않았습니다. 투명 경계, 한글 글꼴, 머리카락과 손의 앞뒤 관계도 실제 화면으로 확인하지 못했습니다.
-- Remotion 4.0.550과 React 19.3.1은 의존성만 설치했습니다. 렌더용 브라우저와 VM은 준비하지 않았고 이 기기에서 그래픽 코드를 실행하지 않습니다. HyperFrames는 의존성에 넣지 않았습니다.
-- 자동 추적은 반사, 뒷모습, 먼 얼굴, 군중을 놓칠 수 있습니다. 사용자의 로컬 확인이 필요합니다.
-- Orca에서 모델이 영상과 소리에 실제로 접근할 수 있는지, 역할별 격리를 강제할 수 있는지 확인하지 못했습니다. 확인하기 전에는 실제 작품을 시작하지 않습니다.
-- 작품별 비용과 소요 시간은 측정하지 않았습니다.
-- 영상, 사진, 전사, 연출 자료는 Git에서 제외됩니다. 저장소만 받으면 일부 로컬 자료가 보이지 않습니다.
-- 외부 모델 전송, 건별 비용, 작품 공개는 각각 명시적인 승인이 필요합니다.
+Originals, transcripts and personal direction material stay out of Git. Sending material to a model, incurring a charge and publishing a film each require explicit permission. Judge the film by watching it and listening to it.

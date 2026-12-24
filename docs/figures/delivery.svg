@@ -1,4 +1,29 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg width="960" height="600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="delivery-title delivery-desc" id="delivery-root"><title id="delivery-title">편집을 바꿀 때와 출력만 다시 할 때</title><desc id="delivery-desc">방향이 바뀌면 승인 1로 돌아갑니다. 출력만 다시 할 때도 새 파일을 보고 승인합니다.</desc>
-<defs><marker id="delivery-tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#52675f"/></marker></defs>
-<rect width="960" height="600" fill="#faf6ed"/><text x="48" y="48" text-anchor="start" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="15" font-weight="650" fill="#a9442c">F I L M   M E     /     STUDIO     +     13</text><text x="48" y="105" text-anchor="start" font-family="Georgia, AppleMyungjo, serif" font-size="34" font-weight="700" fill="#183f35">편집을 바꿀 때와 출력만 다시 할 때</text><path d="M48 132H912 M48 524H912" stroke="#bdb39d"/><text x="48" y="565" text-anchor="start" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="500" fill="#183f35">방향이 바뀌면 승인 1로 돌아갑니다. 출력만 다시 할 때도 새 파일을 보고 승인합니다.</text><path d="M296 304H316q8 0 8 -8V240q0 -8 8 -8H352" stroke="#52675f" stroke-width="2" fill="none" marker-end="url(#delivery-tip)"/><path d="M604 232H628q8 0 8 8V296q0 8 8 8H660" stroke="#52675f" stroke-width="2" fill="none" marker-end="url(#delivery-tip)"/><path d="M296 344H316q8 0 8 8V408q0 8 8 8H352" stroke="#52675f" stroke-width="2" fill="none" marker-end="url(#delivery-tip)"/><path d="M604 416H628q8 0 8 -8V352q0 -8 8 -8H660" stroke="#52675f" stroke-width="2" fill="none" marker-end="url(#delivery-tip)"/><rect x="48" y="280" width="248" height="88" rx="8" fill="#eee5d4"/><text x="172" y="320" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="21" font-weight="650" fill="#183f35">승인한 편집판</text><text x="172" y="347" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="500" fill="#494f47">r01 · 첫 출력 a01</text><rect x="356" y="188" width="248" height="88" rx="8" fill="#eee5d4"/><text x="480" y="228" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="21" font-weight="650" fill="#183f35">편집 변경</text><text x="480" y="255" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="500" fill="#494f47">r02 · 승인 2 다시</text><rect x="356" y="372" width="248" height="88" rx="8" fill="#eee5d4"/><text x="480" y="412" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="21" font-weight="650" fill="#183f35">같은 조건의 재출력</text><text x="480" y="439" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="500" fill="#494f47">r01 · 새 시도 a02</text><rect x="664" y="280" width="248" height="88" rx="8" fill="#183f35"/><text x="788" y="320" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="21" font-weight="650" fill="#faf6ed">승인 3</text><text x="788" y="347" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="500" fill="#faf6ed">해당 파일 전체 시청</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" class="fig" role="img" lang="en" aria-labelledby="delivery-title delivery-desc">
+<title id="delivery-title">Change the cut or retry?</title>
+<desc id="delivery-desc">A revision changes the film. An attempt records another output of that revision. New edit · r01 → r02 · Approval 2 again. Same edit · a01 → a02 · Same frozen inputs. Watch and hear the exact Master before approval 3.</desc>
+<defs><style>text{font-family:Geist,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","DejaVu Sans",sans-serif}.strong{font-weight:700}.serif{font-family:Georgia,"Apple SD Gothic Neo","Noto Sans KR",serif}.mono{font-family:"SFMono-Regular",Consolas,monospace}.paper{fill:#faf6ed}text,.ink{fill:#163f35}.soft{fill:#e4ebe3}.minor{fill:#4a645a}.accent{fill:#a23f2b}.reverse{fill:#faf6ed}.wire{stroke:#4a645a}.rule{stroke:#c3cabd}.signal{stroke:#a23f2b}</style></defs>
+<rect x="0" y="0" width="960" height="600" rx="0" class="paper"/>
+<g transform="translate(44 24) scale(1.25)" color="#163f35"><path class="ink" fill-rule="evenodd" d="M2 10Q2 4 8 4H24Q30 4 30 10V22Q30 28 24 28H8Q2 28 2 22ZM6 10V22Q6 24 8 24H16L18 16H22L24 24Q26 24 26 22V10Q26 8 24 8H8Q6 8 6 10ZM7 10L17 12V14L7 16ZM18 11H22V14H18Z"/></g>
+<text x="96" y="54" text-anchor="start" font-size="26" class="serif strong">Film Me</text>
+<text x="912" y="52" text-anchor="end" font-size="16" class="mono minor">V1.2   /   DELIVERY</text>
+<path d="M48 80L912 80" class="rule" stroke-width="1" fill="none"/>
+<text x="48" y="136" text-anchor="start" font-size="42" class="serif strong">Change the cut or retry?</text>
+<text x="48" y="176" text-anchor="start" font-size="20" class="minor">A revision changes the film. An attempt records another output of that revision.</text>
+<rect x="48" y="224" width="412" height="116" rx="12" class="soft"/>
+<text x="72" y="272" text-anchor="start" font-size="25" class="strong">New edit</text>
+<text x="72" y="308" text-anchor="start" font-size="19" class="minor">r01 → r02</text>
+<path d="M476 282L532 282" class="wire" stroke-width="2" fill="none"/>
+<path transform="translate(532 282) rotate(0)" d="M-9 -5L0 0L-9 5" class="wire" fill="none" stroke-width="2"/>
+<rect x="548" y="224" width="364" height="116" rx="12" class="ink"/>
+<text x="730" y="290" text-anchor="middle" font-size="23" class="reverse strong">Approval 2 again</text>
+<rect x="48" y="368" width="412" height="116" rx="12" class="soft"/>
+<text x="72" y="416" text-anchor="start" font-size="25" class="strong">Same edit</text>
+<text x="72" y="452" text-anchor="start" font-size="19" class="minor">a01 → a02</text>
+<path d="M476 426L532 426" class="wire" stroke-width="2" fill="none"/>
+<path transform="translate(532 426) rotate(0)" d="M-9 -5L0 0L-9 5" class="wire" fill="none" stroke-width="2"/>
+<rect x="548" y="368" width="364" height="116" rx="12" class="ink"/>
+<text x="730" y="434" text-anchor="middle" font-size="23" class="reverse strong">Same frozen inputs</text>
+<path d="M48 524L912 524" class="rule" stroke-width="1" fill="none"/>
+<rect x="48" y="550" width="6" height="24" rx="0" class="accent"/>
+<text x="72" y="570" text-anchor="start" font-size="19" class="strong">Watch and hear the exact Master before approval 3.</text>
+</svg>

@@ -1,90 +1,134 @@
-# 구조
+# Architecture
 
-[문서 목록](README.md)
+**English** · [한국어](architecture.ko.md) · [Film Me](../README.md) · [Guide](README.md)
 
-Film Me는 실행, 진행 권한, 로컬 도구, 사용자의 판단을 네 영역으로 나눕니다. 각 영역의 책임을 알면 문제가 생겼을 때 어디를 살펴볼지 금방 찾을 수 있습니다.
+Who stops an edit before approval? Who turns a cut into a frame? The answer depends on which of four jobs you mean. For a scene-by-scene example, follow [the harbor film](workflow.md#the-harbor-film). For an effect, use the [feature guide](#feature-guide).
 
-![실행, 진행 권한, 로컬 도구, 사용자의 판단의 연결 관계](figures/architecture.svg)
+![Orca hosts the sessions. Film Flow coordinates them, Film Me makes the edit visible, and you approve it.](figures/architecture.svg)
 
-[도식 원본](figures/architecture.html)
+[Full-size figure](figures/architecture.svg) · [HTML source](figures/architecture.html)
 
-## 네 영역의 책임
-
-| 영역 | 맡는 일 | 항구 장면의 예 |
+| Part | Responsibility | At the harbor |
 | --- | --- | --- |
-| Orca | 에이전트 세션을 실행합니다 | 감독 세션을 엽니다 |
-| Film Flow | 단계 순서와 진행 권한을 관리합니다 | 방향 승인 전에는 전체 편집을 멈춥니다 |
-| Film Me | 등록, 프록시, 전사, 미리보기, 출력 도구를 제공합니다 | 질문이 들리는 구간을 찾고 미리보기를 만듭니다 |
-| 사람 | 방향, 편집본, 최종 파일을 승인합니다 | 친구가 떠난 뒤의 여백이 좋은지 판단합니다 |
+| Orca | Run separate agent sessions | Open a Director session |
+| Film Flow | Set the order of work and who may proceed | Hold the full edit until you choose a direction |
+| Film Me | Register, protect, transcribe, preview and render footage | Locate the question and play the cut |
+| You | Decide on the direction, edit and finished file | Decide how long to stay on the empty pier |
 
-감독이 그래픽을 직접 그리는 작품에서는 네트워크와 촬영본이 없는 **렌더 VM**을 하나 더 씁니다. VM은 역할이 아니라 도구이며, 사용자가 그래픽 묶음과 결과를 직접 옮깁니다.
+New TSX or HTML artwork needs one additional environment, an offline **render VM** with no footage. You move the job and result yourself.
 
-전역 Film Flow v1.2.0의 workflow v7을 사용합니다. 모델 배정은 해당 `SKILL.md`를 따릅니다. 저장소 안의 권한은 [작업 지침](../AGENTS.md)가, 명령 사용법은 [Workshop CLI](../workshop/README.md)가 기준입니다.
+## How Film Flow connects to Film Me
 
-## 작업실을 구성하는 여섯 영역
+Open the Film Me project in Orca and invoke `$film-flow`. The Coordinator follows the globally installed skill from the separate Film Flow repository. A Director chooses the shots and cuts in a separate session, even when both roles use the same model.
 
-![기반부터 제작 엔진까지 쌓인 여섯 구축 층](figures/layers.svg)
+**The harness is the workspace Film Me gives the Director.** The Director can use a material you share, adapt it, draw something new or leave the shot alone. Cuts go in `edit.json` and drawings in `gfx/`. Workshop processes the request. The Director watches the permitted result and revises the edit. Even a [guide search](skills.md#send-a-guide-to-the-director) reaches only the material you sent.
 
-[도식 원본](figures/layers.html)
+| Responsibility | Location | Details |
+| --- | --- | --- |
+| Roles, stages, approvals | Global `film-flow` v1.2.0 | [Skill](https://github.com/soom-kang/film-flow/blob/v1.2.0/skills/film-flow/SKILL.md) · [Stages](https://github.com/soom-kang/film-flow/blob/v1.2.0/skills/film-flow/references/stages.md) · [Handoff](https://github.com/soom-kang/film-flow/blob/v1.2.0/skills/film-flow/references/handoff.md) |
+| Coordinator, Director and Audience | Isolated Orca sessions | [Roles](models.md) |
+| Ingest, protection, editing, export | Local `workshop/` | [CLI](../workshop/README.md) · [Entry point](../workshop/__main__.py) |
+| Write permissions | Project rules | [AGENTS.md](../AGENTS.md) |
 
-P1~P6는 프로젝트를 구축한 묶음에 붙인 이름입니다. [로컬 스킬](skills.md)과 제작 키트에 적힌 P1·P2는 v1.2.0 기능의 개발 순서로, 이 표와 다릅니다. 작품 한 편을 만드는 단계는 [제작 흐름](workflow.md)에서 따로 설명합니다.
+A **Run** is the work and record for one film. New Runs require skill `1.2.0`, workflow `v7`, Workshop contract `1.2` and engine `5`. Workshop compares `run.json` with [core.py](../workshop/core.py).
 
-| 구분 | 내용 |
+### Where the files live
+
+| Location | Contents and access |
 | --- | --- |
-| P1 | 프로젝트 기반 |
-| P2 | 취향과 재생 |
-| P3 | 로컬 스킬 |
-| P4 | 최초 레퍼런스 연구 |
-| P5 | 편집 재료 |
-| P6 | 제작 엔진 |
+| `input/` | Originals for you and local Workshop only |
+| `work/film-flow/RUN_ID/` | Film records. Each session has a specific assignment |
+| `packets/` inside the Run | A packet holds copies you permit one session to use |
+| `pilot/` and `revisions/` | Edit inputs. Each author works in their own folder |
+| `private/` | Protection decisions, excerpts, previews and frozen inputs for you and Workshop |
+| `output/film-flow/RUN_ID/r01/a01/master.mp4` | First output attempt (`a01`) of the first revision (`r01`) |
 
-Coordinator는 담당자를 정하고 승인과 진행 상태를 기록합니다. Director는 장면을 고르고 대화의 호흡을 결정합니다. 두 역할이 같은 모델을 쓰더라도 세션은 분리합니다. [모델별 역할 보기](models.md)
+A **release** singles out a file for one session within an existing grant. Workshop delivers a copy to that session's packet. See the [workspace](workspace.md) and [delivery steps](../workshop/README.md#grant-release-and-deliver).
 
-## 장면 하나가 지나가는 길
+## Six parts of the project
 
-항구 영상을 등록하면 Workshop이 번호와 버전을 `sources.json`에 남기고 화면 속 모든 사람을 가립니다. 사용자는 자신의 기기에서 원본을 확인하고 주인공을 고릅니다. 감독은 허락된 보호본을 보고 친구가 질문한 뒤 걸어 나가는 순간을 기록합니다. 이어서 이 장면을 이야기와 편집 데이터에 배치합니다.
+![Six project layers from foundations and viewing to materials and the production engine.](figures/layers.svg)
 
-Workshop은 편집 데이터를 읽어 미리보기를 만들고, 그때의 추적, 방향, 지명, 피부 보정 자리, 편집 판단을 함께 동결합니다. 감독이 받은 보호본에 없던 구간, 얼굴, 소리는 편집에 적어도 나오지 않습니다. 결과는 감독의 편집 폴더가 아니라 `private/`에 두고, 감독도 해제된 사본으로 봅니다. 사용자가 편집본을 승인하면 동결한 판단과 원본으로 Master를 출력하며, 이때 얼굴을 다시 찾지 않습니다. 그사이 허락을 철회했거나, 보호가 더 엄격해졌거나, 도구가 바뀌었다면 출력하지 않습니다.
+[Full-size figure](figures/layers.svg) · [HTML source](figures/layers.html)
 
-## 직접 그린 그래픽이 지나가는 길
+The labels P1–P6 describe how the project was built. P1 and P2 in the [skill guides](skills.md) and kit refer to a separate v1.2 feature sequence. A film follows [nine stages](workflow.md).
 
-```text
-감독      gfx/lamp/index.tsx 와 requests/q07.json 작성
-  ↓ 번호만 전달
-사용자    gfx export 로 소스와 키트를 고정 → 묶음을 VM으로 옮김
-  ↓
-렌더 VM   네트워크·촬영본 없음. 무음 투명 영상과 영수증만 남김
-  ↓ 사용자가 다시 옮김
-사용자    gfx accept 에서 그림을 보고 받아들임 → j07
-  ↓
-감독      edit.json 에 j07 배치 → range 로 앞뒤 대화와 함께 확인
-```
-
-Workshop은 감독의 코드를 이 기기에서 실행하지 않습니다. 돌아온 영상은 다시 인코딩해 투명 그림으로만 얹습니다. 자막과 지명은 그림에 맡기지 않고 Workshop이 확인한 대사와 공개 지명으로만 그립니다.
-
-장면 합성은 원본이 아니라 **이미 가린 화면**에만 적용합니다. 사람의 윤곽과 따라갈 대상의 위치는 미리보기를 만들 때 한 번 구해 `private/`에 동결합니다. Master는 그래픽 코드를 다시 실행하거나 윤곽을 다시 찾지 않습니다.
-
-## 로컬 엔진의 역할 분담
-
-| 도구 | 맡는 일 |
+| Layer | Contents |
 | --- | --- |
-| Python | 계약, 시간 계산, 허락과 철회, 캐시 |
-| FFmpeg | 디코드, 색 변환, 합성, 소리, 인코딩 |
-| FilmVision | 사람 추적, 가림, 피부, 방향과 확대, 합성에 쓸 사람 윤곽과 대상 추적. macOS의 Vision과 Core Image를 쓰는 작은 Swift 도구 |
-| MLX Whisper | 한국어 전사 |
-| 렌더 VM | TSX(Remotion)나 HTML(HyperFrames) 그래픽 한 조각. 이 기기와 분리된 오프라인 환경에서만 |
+| P1 | Project foundations |
+| P2 | Taste and playback |
+| P3 | Local skills |
+| P4 | Initial reference study |
+| P5 | Editing materials |
+| P6 | Production engine |
 
-VM을 뺀 나머지는 모두 이 기기 안에서 동작합니다. FilmVision은 누구인지 판단하지 않으며 네트워크를 쓰지 않습니다.
+## Follow one scene
 
-## 지켜야 할 경계
+Workshop assigns each harbor source an ID and version in `sources.json` and masks everyone. On your own machine, look at the original and choose whom to show. In the harbor example the Director is still undecided, so the Coordinator records the moment the friend asks a question and leaves, using a permitted protected copy. The winning Director brings that moment into the film.
 
-- 원본, 추적 좌표, 위치 정보, 원래 파일 이름은 사용자와 로컬 Workshop만 다룹니다.
-- Coordinator를 포함한 모든 모델 세션은 자기에게 해제된 사본만 볼 수 있어야 합니다. 도구로 격리를 강제할 수 없으면 자료에 접근하기 전에 멈춥니다.
-- v1.2.0 Run은 사용자가 [실작 허용 기록](workspace.md#실작-허용-기록)을 적기 전에는 어떤 Workshop 명령도 시작하지 않습니다.
-- 감독이 쓴 코드는 렌더 VM에서만 실행합니다. VM이 없다는 이유로 이 기기에서 대신 실행하지 않습니다.
-- 외부 모델에 자료를 보내려면 모델별, 자료별로 명시적인 승인을 받습니다.
-- 비용이 드는 작업과 작품 공개도 각각 승인을 받습니다.
+When making a preview, Workshop **freezes** the tracks, orientation, place names, skin regions and edit inputs together. The Director can use only the intervals, faces and sound released to that session. The preview stays in `private/`. Even the Director needs a released copy. After approval, Workshop renders from the frozen inputs and originals without detecting faces again. Revoked permission, stricter protection or a tool change stops output.
 
-자세한 권한은 [보호 계약](../workshop/README.md#보호-계약)에 있습니다.
+## After the first approval
 
-Orca에서 영상과 소리에 접근하는 경로는 아직 실제 작품으로 확인하지 못했습니다. 따로 시험 작업을 만들지 않습니다. 실제 작업에서 필요한 화면이나 소리를 확인할 수 없으면 해당 작업과 그 결과에 의존하는 작업을 멈춥니다.
+Model sessions do not run Workshop directly. They write requests or files. The Coordinator relays values and receives IDs and status. Here is how a Pilot becomes the first excerpt.
+
+| Step | Who | Input | Result |
+| --- | --- | --- | --- |
+| 1 | Coordinator | Your words of approval | Approval 1 in `run.json` and a short follow-up without film content |
+| 2 | Coordinator | The Director's question and Orca's session record | Confirm the Pilot author and record `director` in `run.json` |
+| 3 | You | Confirmed session and enforced isolation | Updated boundary record, fresh packet and grant for `r01` alone |
+| 4 | Workshop | Released asset IDs | Protected copies in `packets/` |
+| 5 | Director | Copies and your decision | `story.md`, `edit.json` in `revisions/r01/` and a requested interval |
+| 6 | Workshop | The exact `range` relayed by the Coordinator | Excerpt in `private/` and its ID |
+| 7 | Workshop | Authorized release | A copy of the excerpt in the Director's packet |
+
+Pilot permissions expire at the handoff. Stop at step 2 if the session changed or its identity is uncertain. See [renew access](../workshop/README.md#renew-access-after-approval-1).
+
+## Follow an original graphic
+
+1. The Director writes `gfx/lamp/index.tsx` and `requests/q07.json`. The Coordinator passes on `q07`.
+2. You run `gfx export` to freeze the source and kit. Workshop assigns a [separate job ID](../workshop/gfx.py), here `j01`. Carry the bundle into the VM.
+3. The VM returns a silent transparent clip and a receipt. Bring both back.
+4. Inspect the result for `j01` and accept it with `gfx accept`. The Coordinator relays its ID and status.
+5. The Director places `j01` in `edit.json` and requests a `range` to hear the surrounding conversation.
+
+Only the VM runs the Director's code. Workshop re-encodes the returned image layer. Workshop draws captions and place names from confirmed dialogue and public labels.
+
+Compositing starts on **already masked frames**. Preview generation computes and freezes the person outline and target positions in `private/`. Master reuses these and the accepted frames without running graphic code or finding outlines again.
+
+## Feature guide
+
+Only newly drawn graphics need the render VM. The Python CLI, VM path, compositing and editing still lack a real-film demonstration.
+
+| Goal | Command or field | Tool | VM | Limit |
+| --- | --- | --- | --- | --- |
+| Hide bystanders | `guard scan`, `guard review` | FilmVision | No | Inspect reflections, backs, crowds and distant faces |
+| Locate dialogue | `transcribe` | MLX Whisper large v3 | No | Stage the model first and listen to the recording |
+| Correct orientation | `orient` | FilmVision | No | Require visible evidence |
+| Align cameras | `clock` | Python | No | Match a sound or action |
+| Cut picture and sound | `edit.json` | Python, FFmpeg | No | Recorded dialogue and ambience only |
+| Convert HDR | HLG, PQ input | FFmpeg | No | One conversion from source to SDR Rec.709 |
+| Zoom or change rhythm | `zoom`, `cadence`, `speed` | Python, FilmVision | No | 24, 25 or 30 fps cadence inside a 30 fps delivery |
+| Style dialogue or labels | `captions`, `titles`, `style_ref` | FFmpeg | No | Workshop controls speech timing and public labels |
+| Soften skin | `skin` | FilmVision | No | Only the permitted protagonist's face |
+| Layer existing artwork | `overlays` with `source` | Python, FFmpeg | No | Register transparent PNG or alpha MOV and protect anyone in it |
+| Draw a new graphic | `gfx export`, `gfx accept` | Remotion or HyperFrames, FFmpeg | Yes | Up to 900 frames. Install HyperFrames separately in the VM |
+| Place art behind a person or follow a target | `behind_person`, `follow` | FilmVision, FFmpeg | For new art | Up to 30 seconds. Stop on a lost outline or target |
+| Animate a frame or show two angles | `moving_frame`, `split` | Python, FFmpeg | No | Align clocks for simultaneous action |
+| Cut through a drawn shape | `matte_transition` | FFmpeg | Yes | Needs an accepted graphic and two cuts overlapping in a `dissolve` |
+| Preview and deliver | `preview`, `master` | Python, FFmpeg, FilmVision | No | Approval 2 before a 1920×1080, 30 fps Master |
+
+A separate vertical 9:16 delivery, stabilization, third-party LUTs, target LUFS normalization, object occlusion and background reconstruction are outside the contract. See [edit fields](../workshop/README.md#editjson), [protection](../workshop/protected.py), [composition](../workshop/compose.py), [lettering](../workshop/lettering.py) and [graphics](../workshop/gfx.py).
+
+## Local tools
+
+Python handles contracts, timing, grants, revocation and caches. FFmpeg decodes, converts color, composites, mixes and encodes. FilmVision is a small Swift tool built on Vision and Core Image for tracking, masking, skin treatment, orientation, zoom, silhouettes and target positions. It runs offline without identifying people. MLX Whisper transcribes Korean. Only a TSX (Remotion) or HTML (HyperFrames) graphic leaves this machine for the offline VM.
+
+## Access boundaries
+
+- Only you and local Workshop handle originals, tracking coordinates, location data and original filenames.
+- Each model, including the Coordinator, needs enforced isolation and sees only its own released copies. Stop before access if isolation fails.
+- Record the [boundary](workspace.md#boundary-record) before any Workshop action on a v1.2.0 Run. Never execute the Director's code on the host.
+- Approve transfers separately by model and material. Charges and publication each require their own approval.
+
+See the [protection contract](../workshop/README.md#protection-contract). Actual Orca picture and sound access remains unconfirmed. If either is unavailable during real work, stop that task and its dependents. Do not stage a trial Run.

@@ -1,120 +1,126 @@
-# 격리 렌더러
+# Isolated graphics renderer
 
-감독이 쓴 그래픽 코드 한 건을 네트워크가 없는 일회용 VM에서 투명한 무음 영상으로 만듭니다. v1.2 Run에서만 씁니다.
+**English** · [한국어](README.ko.md) · [Film Me](../../README.md) · [Guide](../../docs/README.md)
 
-**호스트에는 이 코드를 실행하는 명령이 없습니다.** 빠뜨린 것이 아니라 일부러 두지 않았습니다. 호스트의 Workshop은 묶음을 만들고 돌아온 영상을 받기만 하며, 옮기는 일은 사용자가 직접 합니다. VM이 없으면 새 그래픽만 쓰지 않고 편집은 그대로 이어 갈 수 있습니다. 호스트에 `/etc/film-me-renderer`를 만들어 이 제한을 우회하지 마세요.
+Turn one Director-authored graphic into a silent transparent clip in a disposable offline VM. Use this worker only for a contract 1.2 Run.
 
-> 이 버전은 실제 VM에서 아직 돌려 보지 않았습니다. 설치, 투명도, 한국어 글꼴, HyperFrames의 PNG 출력 옵션, 걸리는 시간은 모두 확인이 필요합니다.
+![The user moves a frozen bundle to the offline VM. Only the transparent clip and receipt come back.](../../docs/figures/render.svg)
 
-## 한 건을 그리는 순서
+[Full-size figure](../../docs/figures/render.svg) · [HTML source](../../docs/figures/render.html)
 
-호스트에서 하는 1, 3번은 사용자의 터미널에서 직접 확인을 입력해야 합니다.
+**The host has no command to execute Director code.** Host Workshop prepares the bundle and receives the clip. You move both by hand. Without a VM omit optional artwork. Stop and report a missing required effect. Never create `/etc/film-me-renderer` on the host.
 
-1. 호스트에서 요청을 묶음으로 만듭니다. Pilot이면 `--rev` 대신 `--candidate`를 씁니다.
+> This version has yet to run in a real VM. Installation, alpha, Korean type, HyperFrames PNG options and timing remain unconfirmed.
 
-   ```bash
-   .venv/bin/python -m workshop gfx export --run RUN_ID --rev r01 --request q07
-   ```
+## Render one job
 
-   Run의 `private/graphics/j07/bundle/`에 묶음이 생깁니다. 그 폴더만 VM에 읽기 전용으로 옮깁니다. 파일은 소유자만 읽을 수 있으므로 VM의 렌더 계정이 소유하게 둡니다.
+Start with an authorized [graphics request](../README.md#graphics). Steps 1 and 3 require your confirmation in the host terminal. Replace `RUN_ID` and use the job ID reported by export. Request `q07` and job `j01` are independent examples.
 
-2. VM에서 그립니다. `--output`은 비어 있어야 하고 `--input` 밖에 있어야 합니다.
+**1. Export on the host.** For a named Director's Pilot use `--candidate` in place of `--rev`.
 
-   ```bash
-   node /opt/film-me-renderer/worker.mjs \
-     --input /mnt/bundle --output /home/render/out \
-     --browser /opt/chrome-headless-shell/chrome-headless-shell --ffmpeg /usr/bin/ffmpeg
-   ```
+```bash
+.venv/bin/python -m workshop gfx export --run RUN_ID --rev r01 --request q07
+```
 
-   끝나면 `{"id":"j07","state":"rendered","frames":75}`처럼 알립니다. `rendered`는 VM에서 그리기를 마쳤다는 뜻일 뿐, 아직 쓸 수 있는 그래픽이 아닙니다.
+Transfer only `private/graphics/j01/bundle/` into the VM, read-only. Files are owner-readable only. Make the VM render account the owner there.
 
-3. VM에서 나온 `output.mov`와 `receipt.json`만 `private/graphics/j07/return/`에 두고 받아들입니다. 검은 바탕과 흰 바탕에서 재생되는 그림을 끝까지 본 뒤 확인합니다.
+**2. Render in the VM.** Use an empty output folder outside the input folder.
 
-   ```bash
-   .venv/bin/python -m workshop gfx accept --run RUN_ID --id j07
-   ```
+```bash
+node /opt/film-me-renderer/worker.mjs \
+  --input /mnt/bundle --output /home/render/out \
+  --browser /opt/chrome-headless-shell/chrome-headless-shell --ffmpeg /usr/bin/ffmpeg
+```
 
-   확인을 마치면 호스트가 그린 packet, `run.json`의 감독, `private/boundary.json`의 역할·모델·세션, 자료와 재료의 허락을 다시 읽습니다. 보는 동안 하나라도 바뀌었으면 받아들이지 않습니다. `ready`는 여기까지 통과한 그래픽에 호스트만 붙이는 상태입니다.
+An example response is `{"id":"j01","state":"rendered","frames":75}`. Only the VM step is complete at `rendered`.
 
-4. 쓴 VM은 버리고, 다음 그래픽은 준비해 둔 이미지에서 새로 시작합니다.
+**3. Accept on the host.** Bring back only `output.mov` and `receipt.json`. Place them in `private/graphics/j01/return/`. Start acceptance, watch the entire drawing against black and white and confirm.
 
-`gfx status --run RUN_ID [--id j07]`로 상태를 보고 `gfx revoke --run RUN_ID --id j07 --reason 이유`로 거둡니다. 거둔 그림은 이름이나 요청 번호를 바꿔도 다시 들어오지 못합니다. 받아들인 뒤에도 packet을 거두거나 감독이나 실작 허용 기록이 바뀌면, 재료를 쓰지 않은 그래픽까지 `ready`가 아니라 `held`로 나옵니다.
+```bash
+.venv/bin/python -m workshop gfx accept --run RUN_ID --id j01
+```
 
-## worker 옵션
+The host rereads the authoring packet, Director in `run.json`, role, model and session in `private/boundary.json` and permissions for media and materials. Any change during viewing blocks acceptance. Only the host marks a usable graphic `ready`.
 
-| 옵션 | 값 |
-|---|---|
-| `--input` | 묶음 폴더. 필수 |
-| `--output` | 빈 폴더. 필수 |
-| `--browser` | chrome-headless-shell 실행 파일의 절대 경로. 필수 |
-| `--ffmpeg` | `prores_ks` 인코더가 있는 ffmpeg의 절대 경로. 필수 |
-| `--hyperframes` | 설치한 hyperframes 패키지 폴더의 절대 경로. HyperFrames 그래픽에만 필수 |
-| `--font` | 한국어 글꼴 파일. 빼면 아래 표의 기본 경로 |
-| `--work` | 임시 폴더를 만들 곳. 빼면 시스템 임시 폴더 |
-| `--minutes` | 전체 시간 한도. 1~240, 기본 20 |
+**4. Discard the VM.** Start the next graphic from a fresh image.
 
-## VM 준비
+Inspect `gfx status --run RUN_ID [--id j01]`. To withdraw, use `gfx revoke --run RUN_ID --id j01 --reason REASON`. Renaming or renumbering a revoked graphic cannot bring it back. A withdrawn packet or changed Director or boundary can turn a previously accepted job into `held` even if it used no materials. See [job states](../README.md#new-artwork).
 
-내려받기는 이미지를 준비할 때만 합니다. 이때 묶음, 촬영본, 호스트 폴더를 연결하지 않습니다. 준비가 끝나면 네트워크 장치를 빼고 그 상태를 이미지로 저장합니다.
+## Worker options
 
-1. Node.js 20 이상, ffmpeg, chrome-headless-shell, `/bin/ps`를 설치합니다. Debian 계열에서 `ps`는 `procps`에 있습니다.
-2. 이 폴더의 `package.json`, `package-lock.json`, `*.mjs`, `*.tsx`를 고치지 않고 `/opt/film-me-renderer/`에 복사합니다. 호스트의 `node_modules`는 옮기지 않습니다. 그 폴더에서 다음을 실행합니다.
+| Option | Value |
+| --- | --- |
+| `--input` | Required bundle directory |
+| `--output` | Required empty directory |
+| `--browser` | Required absolute path to chrome-headless-shell |
+| `--ffmpeg` | Required absolute path to FFmpeg with `prores_ks` |
+| `--hyperframes` | Absolute path to the installed HyperFrames package, required for that engine |
+| `--font` | Korean font file. Defaults below |
+| `--work` | Parent for temporary work. Defaults to system temp |
+| `--minutes` | Overall limit from 1 to 240, default 20 |
 
-   ```bash
-   npm ci --ignore-scripts --no-audit --no-fund
-   ```
+## Prepare the VM
 
-   `npm install`은 `package-lock.json`을 고칠 수 있으므로 VM에서 쓰지 않습니다. 이 파일이 없거나 한 바이트라도 다르면 worker가 그리지 않고, 호스트에 없으면 `gfx export`가 멈춥니다.
-3. HyperFrames를 쓰려면 0.10.58을 다른 폴더에 설치합니다. 이 버전이 아니면 실행하지 않습니다.
-4. 시스템 글꼴 폴더에 한국어 글꼴을 둡니다. 렌더링 중에는 임시 홈을 쓰므로 사용자 글꼴 폴더는 보이지 않습니다.
+Download only while preparing the image, without a job, source media or host folders. Remove the network device before saving the image.
 
-   | 게스트 | 글꼴 | 기본 경로 |
-   |---|---|---|
-   | macOS | Apple SD Gothic Neo | `/System/Library/Fonts/AppleSDGothicNeo.ttc` |
-   | Linux | Noto Sans CJK KR | `/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc` |
+1. Install Node.js 20 or later, FFmpeg, chrome-headless-shell and `/bin/ps`. Debian provides `ps` in `procps`.
+2. Copy this directory's unchanged `package.json`, `package-lock.json`, `*.mjs` and `*.tsx` to `/opt/film-me-renderer/`. Leave host `node_modules` behind. Inside that guest directory run
 
-   Workshop의 자막과 지명은 호스트에서 Apple SD Gothic Neo로 그립니다. Linux 게스트에서 그린 글자는 자막과 모양이 다릅니다.
-5. 관리자 권한으로 빈 파일 `/etc/film-me-renderer`를 만들고, worker를 실행할 일반 계정을 따로 만듭니다.
-6. 네트워크 장치, 공유 클립보드, 호스트 소켓을 모두 뺍니다. 공유 폴더를 쓰면 묶음은 읽기 전용으로, 빈 출력 폴더 하나만 쓰기로 연결합니다. 메모리와 디스크 한도는 VM 설정에서 정합니다.
+```bash
+npm ci --ignore-scripts --no-audit --no-fund
+```
 
-Remotion, HyperFrames, 브라우저, 글꼴의 사용 조건은 각각 확인하세요. Remotion은 회사 규모에 따라 유료 라이선스가 필요할 수 있습니다.
+Avoid `npm install` in the VM because it may change the lockfile. The worker stops on any missing or changed lockfile. A missing host lockfile blocks `gfx export`.
 
-`workshop/renderer`를 고치거나 올리면 이미지도 다시 준비해야 합니다. 묶음에 적힌 값과 VM의 렌더러 파일이 다르면 그리지 않습니다.
+3. If needed, install HyperFrames **0.10.58** separately in another directory. Other versions are rejected.
+4. Install a system-wide Korean font. The temporary home hides per-user fonts.
 
-## 묶음과 영수증
+| Guest | Font | Default path |
+| --- | --- | --- |
+| macOS | Apple SD Gothic Neo | `/System/Library/Fonts/AppleSDGothicNeo.ttc` |
+| Linux | Noto Sans CJK KR | `/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc` |
 
-묶음에는 다음 파일만 있습니다. 다른 파일이 있으면 거절하고, 이름이 점으로 시작하는 숨은 파일은 무시합니다.
+Host Workshop uses Apple SD Gothic Neo for captions and places. Guest Linux lettering will look different.
 
-| 파일 | 내용 |
-|---|---|
+5. As administrator create the empty marker `/etc/film-me-renderer` **in the guest only**. Create a separate unprivileged worker account.
+6. Remove network devices, shared clipboard and host sockets. If mounting anything, expose the bundle read-only and a single empty writable output folder. Set disk and memory limits in VM settings.
+
+Check rights separately for Remotion, HyperFrames, browser and fonts, including applicable commercial terms. Rebuild the image when `workshop/renderer` changes. The worker rejects a renderer differing from the bundle.
+
+## Bundle and receipt
+
+The worker ignores dotfiles and rejects unexpected visible files.
+
+| File | Contents |
+| --- | --- |
 | `job.json` | `id`, `engine`, `size`, `frames`, `fps`, `seed`, `props`, `renderer`, `bundle_digest` |
-| `index.tsx` 또는 `index.html` | 감독의 소스 하나 |
-| `kit/` | 소스가 키트를 쓸 때만. Remotion은 `.ts`와 `.tsx` 전체, HyperFrames는 `film.css` |
+| `index.tsx` or `index.html` | One source file |
+| `kit/` | Only for kit use. Remotion includes all `.ts` and `.tsx` files. HyperFrames includes `film.css` |
 
-`receipt.json`에는 `id`, `engine`, `bundle_digest`, `input_digest`, `runtime`, `sha256`만 있습니다.
+`receipt.json` contains exactly `id`, `engine`, `bundle_digest`, `input_digest`, `runtime` and `sha256`.
 
-- 파일마다 바이트의 SHA-256을 구해 이름순으로 `해시  이름` 한 줄씩 잇고, 그 글의 SHA-256을 묶음의 값으로 씁니다.
-- `bundle_digest`는 소스와 키트의 값입니다. worker가 다시 세어 `job.json`과 다르면 멈춥니다.
-- `input_digest`는 `job.json`까지 더한 값입니다. worker가 실제로 읽은 바이트에서 세며, 호스트는 기록해 둔 값과 다르면 받지 않습니다.
-- `renderer`는 `package.json`, `package-lock.json`, `*.mjs`, `*.tsx`를 같은 식으로 센 값입니다. `node_modules`는 들어 있지 않습니다. 설치할 버전은 `package-lock.json`이 정하고, worker는 직접 쓰는 패키지의 설치된 버전만 따로 맞춰 봅니다.
-- `runtime`에는 엔진과 Node.js의 버전, 브라우저와 ffmpeg와 글꼴 파일 해시의 앞 16자리를 적습니다.
+- Hash each file's bytes with SHA-256. Order by name and hash the combined lines of `hash  name` with SHA-256.
+- `bundle_digest` covers source and kit. The worker compares its own result with `job.json`.
+- `input_digest` adds `job.json` and describes the bytes actually read. A mismatch with the recorded host value prevents acceptance.
+- `renderer` covers `package.json`, `package-lock.json`, `*.mjs` and `*.tsx` the same way. It excludes `node_modules`. The lockfile fixes the install and the worker separately checks direct package versions.
+- `runtime` records engine and Node.js versions and the first 16 characters of the browser, FFmpeg and font file hashes.
 
-영수증은 다른 job의 결과를 잘못 가져오거나 옮기다 파일이 바뀐 것을 찾아냅니다. 서명이 아니므로 조작된 VM이 거짓으로 적은 값은 가려내지 못합니다.
+The receipt catches mixed-up jobs or changed files in transit. It has no signature. A compromised VM can fabricate it.
 
-## 받는 소스
+## Accepted source
 
-- TSX는 `./kit`, `react`, `remotion`에서만 가져옵니다. `frame`, `fps`, `width`, `height`, `durationFrames`, `seed`, `props`를 받는 컴포넌트 하나를 기본으로 내보냅니다.
-- HTML은 화면 안에 놓을 조각입니다. `window.film`에 `frames`, `fps`, `width`, `height`, `seed`, `props`가 있고 움직임은 CSS로 만듭니다.
-- HTML에서 `kit-` 클래스나 `var(--ink)`, `var(--accent)`를 쓰면 `film.css`가 함께 들어갑니다. 쓰지 않으면 글꼴 말고는 정해진 모양이 없습니다.
-- 크기는 16부터 1920x1080까지의 짝수, 길이는 30fps로 900프레임까지, 소스는 256KB, `props`는 16KB까지입니다.
-- 주소, 외부 파일, 통신, 현재 시각, 난수는 쓰지 못합니다.
-- 보관한 템플릿의 소스를 그대로 쓰면 그 `ID@버전`을 `materials`에 적습니다. 적지 않으면 새 요청을 받지 않습니다.
-- `props`는 값의 종류까지 맞춰 봅니다. `true`와 `1`은 다른 그림으로 보므로 바꾸면 새로 요청합니다.
+- TSX may import only `./kit`, `react` and `remotion`. Default-export one component receiving `frame`, `fps`, `width`, `height`, `durationFrames`, `seed` and `props`.
+- HTML is a fragment with CSS motion. `window.film` supplies `frames`, `fps`, `width`, `height`, `seed` and `props`.
+- A `kit-` class, `var(--ink)` or `var(--accent)` brings in `film.css`. Otherwise only the font is predefined.
+- Use even dimensions from 16 up to 1920×1080, at most 900 frames at 30 fps, 256 KB of source and 16 KB of `props`.
+- Exclude addresses, outside files, communication, wall-clock time and random values.
+- Declare unchanged template source as `ID@VERSION` in `materials`. Missing declarations block new requests.
+- Property types matter. Changing `true` to `1` requires a new request.
 
-키트 파일은 감독이 `materials`에 적지 않아도 `ID@버전`으로 기록합니다. 나중에 그 버전을 철회하면 키트를 쓴 그래픽이 막힙니다. 퇴역은 새 요청만 막고 이미 만든 그래픽은 막지 않습니다. 키트 없이 그린 그래픽은 어느 쪽에도 영향을 받지 않습니다.
+Kit versions are recorded even without a manual declaration. Revoking a kit blocks dependent graphics. Retirement only blocks new requests. Independent graphics remain unaffected.
 
-## 멈출 때
+## If rendering stops
 
-시간이 다 되거나, 중단하거나, 실패하면 worker는 번들러, 브라우저와 거기서 갈라진 프로세스를 모두 끝낸 뒤에 임시 폴더를 지웁니다. 끝냈는지 확인하지 못하면 임시 폴더를 남기고 결과도 내지 않습니다. 이때는 VM을 끄고 폐기하세요. worker 자체를 강제로 종료하면 브라우저가 남을 수 있으므로 역시 VM을 폐기합니다.
+On timeout, interruption or failure, the worker terminates bundler, browser and descendants before removing temporary files. If it cannot confirm termination, it keeps temporary files and produces no result. Shut down and discard the VM. Do the same after forcibly terminating the worker because the browser may remain active.
 
-`output.mov`만 있고 `receipt.json`이 없으면 완성되지 않은 결과입니다. 쓰지 마세요.
+Never use `output.mov` without `receipt.json`.

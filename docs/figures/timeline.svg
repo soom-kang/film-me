@@ -1,4 +1,53 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg width="960" height="600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="timeline-title timeline-desc" id="timeline-root"><title id="timeline-title">시사본에서 들은 한마디를 다시 찾는 법</title><desc id="timeline-desc">감상을 남긴 편집판의 시간표에서 화면과 소리를 따로 찾아 다음 판에 반영합니다.</desc>
-<defs><marker id="timeline-tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#52675f"/></marker></defs>
-<rect width="960" height="600" fill="#faf6ed"/><text x="48" y="48" text-anchor="start" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="15" font-weight="650" fill="#a9442c">F I L M   M E     /     STUDIO     +     12</text><text x="48" y="105" text-anchor="start" font-family="Georgia, AppleMyungjo, serif" font-size="34" font-weight="700" fill="#183f35">시사본에서 들은 한마디를 다시 찾는 법</text><path d="M48 132H912 M48 524H912" stroke="#bdb39d"/><text x="48" y="565" text-anchor="start" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="17" font-weight="500" fill="#183f35">감상을 남긴 편집판의 시간표에서 화면과 소리를 따로 찾아 다음 판에 반영합니다.</text><path d="M392 232H564" stroke="#52675f" stroke-width="2" fill="none" marker-end="url(#timeline-tip)"/><path d="M720 276V372" stroke="#52675f" stroke-width="2" fill="none" marker-end="url(#timeline-tip)"/><path d="M568 420H396" stroke="#52675f" stroke-width="2" fill="none" marker-end="url(#timeline-tip)"/><rect x="88" y="188" width="304" height="88" rx="8" fill="#eee5d4"/><text x="240" y="228" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="21" font-weight="650" fill="#183f35">시사본 피드백</text><text x="240" y="255" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="500" fill="#494f47">예시 · r01의 02:10</text><rect x="568" y="188" width="304" height="88" rx="8" fill="#eee5d4"/><text x="720" y="228" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="21" font-weight="650" fill="#183f35">timeline.json</text><text x="720" y="255" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="500" fill="#494f47">r01 시간표</text><rect x="568" y="376" width="304" height="88" rx="8" fill="#eee5d4"/><text x="720" y="416" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="21" font-weight="650" fill="#183f35">원본 구간</text><text x="720" y="443" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="500" fill="#494f47">화면과 소리 다시 확인</text><rect x="88" y="376" width="304" height="88" rx="8" fill="#183f35"/><text x="240" y="416" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="21" font-weight="650" fill="#faf6ed">다음 편집판</text><text x="240" y="443" text-anchor="middle" font-family="Geist, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="16" font-weight="500" fill="#faf6ed">r02 전체 시사</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" class="fig" role="img" lang="en" aria-labelledby="timeline-title timeline-desc">
+<title id="timeline-title">Two clocks for one cut</title>
+<desc id="timeline-desc">An example at normal speed. The same interval starts at a different time. Source · 10 s · 14 s. Film · 2 s · 6 s. Four seconds of source occupy four seconds in the film.</desc>
+<defs><style>text{font-family:Geist,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","DejaVu Sans",sans-serif}.strong{font-weight:700}.serif{font-family:Georgia,"Apple SD Gothic Neo","Noto Sans KR",serif}.mono{font-family:"SFMono-Regular",Consolas,monospace}.paper{fill:#faf6ed}text,.ink{fill:#163f35}.soft{fill:#e4ebe3}.minor{fill:#4a645a}.accent{fill:#a23f2b}.reverse{fill:#faf6ed}.wire{stroke:#4a645a}.rule{stroke:#c3cabd}.signal{stroke:#a23f2b}</style></defs>
+<rect x="0" y="0" width="960" height="600" rx="0" class="paper"/>
+<g transform="translate(44 24) scale(1.25)" color="#163f35"><path class="ink" fill-rule="evenodd" d="M2 10Q2 4 8 4H24Q30 4 30 10V22Q30 28 24 28H8Q2 28 2 22ZM6 10V22Q6 24 8 24H16L18 16H22L24 24Q26 24 26 22V10Q26 8 24 8H8Q6 8 6 10ZM7 10L17 12V14L7 16ZM18 11H22V14H18Z"/></g>
+<text x="96" y="54" text-anchor="start" font-size="26" class="serif strong">Film Me</text>
+<text x="912" y="52" text-anchor="end" font-size="16" class="mono minor">V1.2   /   TIMELINE</text>
+<path d="M48 80L912 80" class="rule" stroke-width="1" fill="none"/>
+<text x="48" y="136" text-anchor="start" font-size="42" class="serif strong">Two clocks for one cut</text>
+<text x="48" y="176" text-anchor="start" font-size="20" class="minor">An example at normal speed. The same interval starts at a different time.</text>
+<path d="M196 236L196 252" class="wire" stroke-width="1" fill="none"/>
+<text x="196" y="224" text-anchor="middle" font-size="15" class="minor">0s</text>
+<path d="M240 236L240 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M284 236L284 252" class="wire" stroke-width="1" fill="none"/>
+<text x="284" y="224" text-anchor="middle" font-size="15" class="minor">2s</text>
+<path d="M328 236L328 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M372 236L372 252" class="wire" stroke-width="1" fill="none"/>
+<text x="372" y="224" text-anchor="middle" font-size="15" class="minor">4s</text>
+<path d="M416 236L416 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M460 236L460 252" class="wire" stroke-width="1" fill="none"/>
+<text x="460" y="224" text-anchor="middle" font-size="15" class="minor">6s</text>
+<path d="M504 236L504 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M548 236L548 252" class="wire" stroke-width="1" fill="none"/>
+<text x="548" y="224" text-anchor="middle" font-size="15" class="minor">8s</text>
+<path d="M592 236L592 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M636 236L636 252" class="wire" stroke-width="1" fill="none"/>
+<text x="636" y="224" text-anchor="middle" font-size="15" class="minor">10s</text>
+<path d="M680 236L680 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M724 236L724 252" class="wire" stroke-width="1" fill="none"/>
+<text x="724" y="224" text-anchor="middle" font-size="15" class="minor">12s</text>
+<path d="M768 236L768 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M812 236L812 252" class="wire" stroke-width="1" fill="none"/>
+<text x="812" y="224" text-anchor="middle" font-size="15" class="minor">14s</text>
+<path d="M856 236L856 244" class="wire" stroke-width="1" fill="none"/>
+<path d="M900 236L900 252" class="wire" stroke-width="1" fill="none"/>
+<text x="900" y="224" text-anchor="middle" font-size="15" class="minor">16s</text>
+<text x="48" y="326" text-anchor="start" font-size="22" class="strong">Source</text>
+<rect x="196" y="280" width="704" height="76" rx="6" class="soft"/>
+<rect x="636" y="280" width="176" height="76" rx="4" class="ink"/>
+<text x="652" y="326" text-anchor="start" font-size="19" class="reverse strong">10 s</text>
+<text x="724" y="326" text-anchor="middle" font-size="20" class="reverse">→</text>
+<text x="796" y="326" text-anchor="end" font-size="19" class="reverse strong">14 s</text>
+<text x="48" y="450" text-anchor="start" font-size="22" class="strong">Film</text>
+<rect x="196" y="404" width="704" height="76" rx="6" class="soft"/>
+<rect x="284" y="404" width="176" height="76" rx="4" class="ink"/>
+<text x="300" y="450" text-anchor="start" font-size="19" class="reverse strong">2 s</text>
+<text x="372" y="450" text-anchor="middle" font-size="20" class="reverse">→</text>
+<text x="444" y="450" text-anchor="end" font-size="19" class="reverse strong">6 s</text>
+<path d="M48 524L912 524" class="rule" stroke-width="1" fill="none"/>
+<rect x="48" y="550" width="6" height="24" rx="0" class="accent"/>
+<text x="72" y="570" text-anchor="start" font-size="19" class="strong">Four seconds of source occupy four seconds in the film.</text>
+</svg>
