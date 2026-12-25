@@ -2,7 +2,7 @@
 
 **English** · [한국어](getting-started.ko.md) · [Film Me](../README.md) · [Guide](README.md)
 
-Prepare Film Me v1.4.0 once, then make every film from chat. Go straight to [your first request](#make-the-first-request) if the tools are ready. A **Run** holds the work and records for one film.
+Prepare Film Me v1.4.1 once, then make every film from chat. Go straight to [your first request](#make-the-first-request) if the tools are ready. A **Run** holds the work and records for one film.
 
 ## Installation guide
 
@@ -24,7 +24,7 @@ Prepare Film Me v1.4.0 once, then make every film from chat. Go straight to [you
 | Python 3.12.x, uv, [cached locked packages](#prepare-python) | Workshop |
 | ffmpeg-full and ffplay | Preview, output, playback |
 | Swift toolchain | Local FilmVision build |
-| Selected `film-flow` v1.4.0 | Roles, stages and decisions |
+| Selected `film-flow` v1.4.1 | Roles, stages and decisions |
 | Orca with the Film Me project, `orca-cli` and `orchestration` skills | Model sessions |
 | Astra 6.3 xhigh for the Coordinator and at least one Director model | [Assignments](models.md#model-assignments) |
 
@@ -46,7 +46,7 @@ Prepare the tools, select Film Flow and prepare Python. Add optional tools only 
 
 ## Connect Film Flow
 
-1. Install [Film Flow](https://github.com/soom-kang/film-flow) v1.4.0 globally or in the project. Film Me and Film Flow must both be v1.4.0, with workflow v7, contract `1.4` and engine `6`. Preserve earlier versions separately for existing Runs.
+1. Install [Film Flow](https://github.com/soom-kang/film-flow) v1.4.1 globally or in the project. Film Me and Film Flow must both be v1.4.1, with workflow v7, contract `1.4` and engine `6`. Preserve earlier versions separately for existing Runs.
 2. Open the Film Me project in Orca with a `gpt-6.3-astra xhigh` Coordinator. The Coordinator checks the session information Orca provides. If the model or effort cannot be read, it keeps your brief and tells you which session is needed. You never look up or enter a session ID.
 
 ## Prepare Python

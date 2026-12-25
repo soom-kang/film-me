@@ -4,7 +4,7 @@
 
 A friend leaves the frame before anyone can answer. [Start at the harbor](workflow.md#the-harbor-film) to see how a Director turns that moment into a film. For the division of work between the global skill and the local tools, open [Film Flow and Film Me](architecture.md#how-film-flow-connects-to-film-me).
 
-**These guides describe v1.4.0.** You ask in chat and decide on the Pilot, the full preview and the final file. Sections titled “Resume only” cover films started under contracts 1.0–1.3. Do not apply them to a new film.
+**These guides describe v1.4.1.** You ask in chat and decide on the Pilot, the full preview and the final file. Sections titled “Resume only” cover films started under contracts 1.0–1.3. Do not apply them to a new film.
 
 ![A reading route from the harbor story through the creative choices to setup and delivery.](figures/guide.svg)
 

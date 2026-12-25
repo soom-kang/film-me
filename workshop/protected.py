@@ -1017,10 +1017,10 @@ def working(run, kind, directory):
     return lock(private_dir(run, f"locks/{kind}/{directory.name}"))
 
 
-def heed(plan):
+def heed(plan, check=None):
     """사용자가 쓰지 말라고 한 원본이나 구간이 편집에 들었으면 만들지 않는다."""
     limits = run_record(plan.run)[1].get("limits")
-    if not limits:
+    if not limits and not check:
         return
     rows = [(item.id, item.entry, "picture", item) for item in plan.cuts]
     rows += [(item.id, item.entry, "sound", item) for item in plan.clips]
@@ -1029,8 +1029,10 @@ def heed(plan):
         whole = item is None or entry["kind"] == "still"
         given = {"picture": [], "sound": []} | {
             kind: "all" if whole else [in_ms(entry, item.begin, item.end)]}
-        if production.barred(limits, entry, given):
+        if limits and production.barred(limits, entry, given):
             raise WorkshopError(f"{name}: 사용자가 쓰지 말라고 한 원본이나 구간입니다. 빼고 다시 편집하세요.")
+        if check:
+            check(entry, given)
 
 
 def open_direct(run, directory, data, bare=False, kept=None, frozen=None):
@@ -1188,6 +1190,26 @@ def revive_direct(run, kind, directory, room):
                            sealed=file_digest(home / "binding.json"))
 
 
+def range_frames(plan, start_ms, end_ms):
+    """구간본의 실제 첫 프레임과 끝 다음 프레임. 관찰 시각에는 반올림 전의 시작점을 쓴다."""
+    low = math.floor(Fraction(start_ms, 1000) * plan.fps)
+    high = min(plan.frames, math.ceil(Fraction(end_ms, 1000) * plan.fps))
+    if not 0 <= low < high:
+        raise WorkshopError("편집 안에 있는 구간이 아닙니다.")
+    return low, high
+
+
+def make_range(plan, room, low, high, used, *, size=None, sealed=None):
+    """일반 range와 편집 관찰이 같이 쓰는 임시 구간본. 캐시로 발행할지는 호출자가 정한다."""
+    if not sealed:
+        settle_look(plan, room / "scene", low, high)
+    path = room / "out.mp4"
+    assemble(plan, low, high, "preview", path, segment, size)
+    same_tools(used)
+    path.chmod(0o400)
+    return path
+
+
 def range_direct(run, kind, name, start_ms, end_ms, full=False, packet=None):
     """편집의 일부. 이미 동결한 판이면 그 판의 자료로, 아니면 지금의 편집으로 만든다."""
     gfx.without_packet(packet)
@@ -1199,10 +1221,7 @@ def range_direct(run, kind, name, start_ms, end_ms, full=False, packet=None):
             plan, sealed = past.plan, past.sealed
         else:
             plan = open_direct(run, directory, read_bytes(directory / "edit.json", "edit.json"))
-        low = math.floor(Fraction(start_ms, 1000) * plan.fps)
-        high = min(plan.frames, math.ceil(Fraction(end_ms, 1000) * plan.fps))
-        if not 0 <= low < high:
-            raise WorkshopError("편집 안에 있는 구간이 아닙니다.")
+        low, high = range_frames(plan, start_ms, end_ms)
         size = FULL if full else frame_size(plan, "preview")
         # 가림의 자리는 편집, 원본, 방향, 도구에서 정해지므로 그 값들로 충분히 구별된다.
         key = cache_key(run, "range", kind, directory.name, plan.digest, plan.bindings, size,
@@ -1210,13 +1229,9 @@ def range_direct(run, kind, name, start_ms, end_ms, full=False, packet=None):
                         sealed)
         target = cache_dir(run, "ranges") / f"{key}.mp4"
         if not ready(target):
-            if not sealed:
-                settle_look(plan, room / "scene", low, high)
-            assemble(plan, low, high, "preview", room / "out.mp4", segment, size)
-            same_tools(used)
-            (room / "out.mp4").chmod(0o400)
+            movie = make_range(plan, room, low, high, used, size=size, sealed=sealed)
             unchanged(directory, plan)
-            os.replace(room / "out.mp4", target)
+            os.replace(movie, target)
         else:
             unchanged(directory, plan)
     return {"rev": plan.rev, "kind": kind, "path": placed_at(target), "size": list(size),
@@ -1280,7 +1295,8 @@ def compared(run, record, directory):
                 "edit_sha256": digest(read_bytes(directory / "edit.json", "edit.json")),
                 "preview_sha256": row["result"].get("preview_sha256")})):
         raise WorkshopError(f"{directory.name}: 시안이 만들 때의 기록과 다릅니다. 새 시안을 만드세요.")
-    return given | {"binding": binding}
+    task = production.pick(record, given["task"])
+    return given | {"binding": binding, "basis": production.pilot_basis(task)}
 
 
 def neutral_direct(run, packet, names):
@@ -1293,6 +1309,8 @@ def neutral_direct(run, packet, names):
     home, rows, book = private_dir(run, "neutral") / packet, [], load_book(run)
     with production.ledger(run, owned=False, wait=True) as record:
         given = [compared(run, record, directory) for directory in folders]
+        if given[0]["basis"] != given[1]["basis"]:
+            raise WorkshopError("같은 원본 판과 화면·소리 구간, 기준 편집으로 맡긴 두 시안만 비교하세요.")
     for directory, past in zip(folders, given):
         movie, binding = regular(stored(run, "pilot", directory) / "preview.mp4", "시안"), past["binding"]
         content = file_digest(movie)

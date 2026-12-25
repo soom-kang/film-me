@@ -25,7 +25,7 @@ $film-flow input/harbor/로 첫 편을 만들어 줘.
 
 | 이렇게 말하면 | 이렇게 진행합니다 |
 | --- | --- |
-| “이 폴더로 만들어 줘” | v1.4.0의 새 Run을 시작합니다 |
+| “이 폴더로 만들어 줘” | v1.4.1의 새 Run을 시작합니다 |
 | “이어서 해 줘” | 기존 Run을 처음의 버전과 계약으로 재개합니다 |
 | “같은 촬영분으로 새로 만들어 줘” | 이전 작업이 끝났거나 취소됐다면 새 Run을 만듭니다. 원본 경로와 연출 메모만 가져옵니다 |
 
@@ -49,7 +49,7 @@ $film-flow input/harbor/로 첫 편을 만들어 줘.
 
 ## Mac 준비하기
 
-새 작품은 Film Me v1.4.0과 [Film Flow](https://github.com/soom-kang/film-flow) v1.4.0, workflow v7, Workshop 계약 `1.4`, 엔진 `6`을 함께 씁니다. 고를 모드는 없습니다. 두 버전이 맞지 않으면 이전 방식으로 Run을 만들지 않고 필요한 버전을 알려 줍니다.
+새 작품은 Film Me v1.4.1과 [Film Flow](https://github.com/soom-kang/film-flow) v1.4.1, workflow v7, Workshop 계약 `1.4`, 엔진 `6`을 함께 씁니다. 고를 모드는 없습니다. 두 버전이 맞지 않으면 이전 방식으로 Run을 만들지 않고 필요한 버전을 알려 줍니다.
 
 Apple Silicon Mac에서 Python 3.12.x, uv, 잠금 파일에 맞는 로컬 패키지, ffmpeg-full, ffplay, Swift 도구를 준비합니다. [오프라인 환경 만들기](docs/getting-started.ko.md#환경-만들기)를 읽은 뒤 저장소 루트에서 한 번 실행합니다.
 

@@ -385,6 +385,27 @@ def ranges(value, where):
     return value
 
 
+def source_scope(rows):
+    """같은 판이라도 화면과 소리의 구간은 합치지 않는다. 교체한 원본의 옛 판은 쓸 수 없다."""
+    from .guard import merge
+    result = {}
+    for row in rows:
+        if row["revision"] is None:
+            continue
+        given = result.setdefault(row["source"], {"picture": [], "sound": []})
+        for kind in given:
+            past, more = given[kind], ranges(row[kind], kind)
+            given[kind] = "all" if "all" in (past, more) else merge(past + more)
+    return result
+
+
+def pilot_basis(task):
+    """관찰과 비교본 양쪽에서 대조할 배정 근거. 완성한 두 편집의 컷 선택은 서로 달라도 된다."""
+    return {"scope": source_scope(task["inputs"]),
+            "revisions": {row["source"]: row["revision"] for row in task["inputs"]},
+            "base": task["base"], "cuts": task["cuts"], "basis": task.get("basis")}
+
+
 def meets(first, second):
     if not first or not second:
         return False
@@ -421,6 +442,21 @@ def materials(run, record, rows):
     return result
 
 
+def cut_media(book, versions, cut):
+    """기준 판과 관찰할 편집을 똑같은 원본 구간으로 읽는다. 오버레이는 화면 전체가 필요하다."""
+    def source(name):
+        return library.find(book, name, versions[name])
+
+    entry = source(cut["source"])
+    spans = {"picture": span_of(entry, "video", cut.get("video")),
+             "sound": span_of(entry, "audio", cut.get("audio"))}
+    if not any(spans.values()):
+        spans = {"picture": "all", "sound": "all"}
+    yield entry, spans
+    for name in laid(cut):
+        yield source(name), {"picture": "all", "sound": []}
+
+
 def grounds(run, record, base, names, inputs):
     """기준 판에서 이 요청이 기대는 컷과 원본. cuts를 적지 않았으면 판 전체다.
 
@@ -435,14 +471,7 @@ def grounds(run, record, base, names, inputs):
     for cut in (cut for row in edit["sequences"] for cut in row["cuts"]):
         if names and cut["id"] not in names:
             continue
-        entry = library.find(book, cut["source"], versions[cut["source"]])
-        spans = {"picture": span_of(entry, "video", cut.get("video")),
-                 "sound": span_of(entry, "audio", cut.get("audio"))}
-        if not any(spans.values()):
-            spans = {"picture": "all", "sound": "all"}
-        used = [(entry, spans), *((library.find(book, name, versions[name]),
-                                   {"picture": "all", "sound": []}) for name in laid(cut))]
-        for entry, spans in used:
+        for entry, spans in cut_media(book, versions, cut):
             if barred(record["limits"], entry, spans):
                 raise WorkshopError(f"기준 판의 {cut['id']}: 사용자가 쓰지 말라고 한 원본이나 구간입니다. 쓸 수 "
                                     "있는 컷만 cuts에 적어 맡기세요.")
@@ -472,15 +501,19 @@ def leading(record):
          if task["role"] == "director" and task["session"] == record["director"]), None)
 
 
-def staffed(record, role, model, asked):
-    """v7 역할 표와 사용자가 둔 제한. 표에 없는 모델은 사용자가 따로 요청한 말이 있어야 쓴다."""
-    limits = record["limits"]
-    skip = ("가능한 로컬 준비까지만 하고 사용자에게 알리세요." if role == "director"
-            else "이 역할은 생략하고 진행하세요.")
-    if not limits["external"]:
+def transport(limits, model, skip):
+    """최초 관찰과 이후의 배정에 같은 전송 제한을 적용한다."""
+    if limits["external"] is not True:
         raise WorkshopError(f"사용자가 외부 전송을 금지했습니다. {skip}")
     if not {model, model.split()[0]}.isdisjoint(limits["models"]):
         raise WorkshopError(f"사용자가 쓰지 말라고 한 모델입니다. {skip}")
+
+
+def staffed(record, role, model, asked):
+    """v7 역할 표와 사용자가 둔 제한. 표에 없는 모델은 사용자가 따로 요청한 말이 있어야 쓴다."""
+    skip = ("가능한 로컬 준비까지만 하고 사용자에게 알리세요." if role == "director"
+            else "이 역할은 생략하고 진행하세요.")
+    transport(record["limits"], model, skip)
     lead = leading(record)
     if model not in ROLES[role] and not asked and not (role == "director" and model == lead):
         raise WorkshopError(f"{role}의 모델은 {', '.join(ROLES[role])}입니다. 자동으로 바꾸지 않습니다. 사용자가 "
@@ -592,6 +625,10 @@ def assign(run, record, body):
     if task["takes_over"]:
         for past in waiting(record):
             past["takes_over"] = False
+    if place.startswith("pilot/"):
+        # 배정이 겹친 시안만 비교한다. 먼저 끝난 쪽도 상대 요청 ID로 찾을 수 있게 새 요청에만 적는다.
+        task["pilot_peers"] = [past["id"] for past in waiting(record)
+                               if past["output"].startswith("pilot/") and not past["expired"]]
     if place.startswith("revisions/"):
         retire(record, [row for row in record["approvals"] if row["approval"] != 1],
                "새 본편 편집을 시작했습니다.")
@@ -622,15 +659,32 @@ def connect(record, task, body):
     seat(record, task)
 
 
+def audio_route(task, tool):
+    """Coordinator가 바로 이 세션에서 확인한 음성 입력 도구 이름. 도구를 실행하거나 청취를 증명하지 않는다."""
+    role, model = task["role"], task["model"]
+    if (not worded(tool) or not session.SESSION.fullmatch(tool) or not task["session"]
+            or role not in ("director", "audience", "scout", "close_look")
+            or model not in ROLES[role] or model.split()[0] == OPUS
+            or task["output"].startswith("pilot/")):
+        raise WorkshopError("이 요청과 세션에 확인된 소리 입력 도구가 없습니다. --audio 없이 관찰하세요.")
+
+
 def update(run, record, body):
     """보낸 뒤 확인한 세션과 상태. 상태를 모르면 unknown으로 두며, 그동안 다시 맡기지 않는다."""
-    shape(body, {"id"}, {"state", "session", "dispatch"})
+    shape(body, {"id"}, {"state", "session", "dispatch", "audio_tool"})
     task, state = pick(record, body["id"]), body.get("state", "running")
     if task["state"] not in OPEN:
         return told(task)
     if state not in OPEN:
         raise WorkshopError(f"update의 state는 {', '.join(OPEN)}입니다. 끝난 요청은 result나 cancel로 적으세요.")
     connect(record, task, body)
+    if body.get("audio_tool") is not None:
+        if state == "unknown" or task["expired"] or body.get("session") != task["session"]:
+            raise WorkshopError("audio_tool은 진행 상태와 실제 session을 함께 확인한 요청에만 적습니다.")
+        audio_route(task, body["audio_tool"])
+        task["audio_tool"] = body["audio_tool"]
+    elif state == "unknown" or "audio_tool" in body:
+        task.pop("audio_tool", None)
     task["state"] = state
     return told(task)
 

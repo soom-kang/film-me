@@ -103,6 +103,18 @@ def parser():
     item.add_argument("paths", nargs="*", metavar="PATH", help="사용자가 지정한 파일이나 폴더")
     command("task", "v1.4. 작업 배정, 결과, 사용자 결정 기록. 빼면 현재 상태").add_argument(
         "--file", help="Run 폴더의 tasks/ 안에 둔 JSON 파일")
+    item = command("observe", "v1.4. 배정된 구간의 화면 표본과 선택한 소리 자료 만들기", span="must")
+    item.allow_abbrev = False
+    item.add_argument("--task", help="현재 요청 ID. owner의 최초 원본 관찰만 생략")
+    target = item.add_mutually_exclusive_group(required=True)
+    target.add_argument("--source", help="배정된 원본 ID. 원본 ms")
+    target.add_argument("--edit", action="store_true", help="감독이 맡은 편집 구간. 편집 ms")
+    target.add_argument("--preview", action="store_true", help="Audience가 맡은 전체 시사본. 편집 ms")
+    item.add_argument("--fps", type=int, default=1, help="초당 1~24장. 기본 1, 한 번에 30초와 48장 이내")
+    item.add_argument("--no-picture", action="store_true", help="--sound의 소리 자료만 만듦")
+    item.add_argument("--sound", action="store_true", help="음량 추이 포함")
+    item.add_argument("--transcribe", action="store_true", help="--sound 구간만 한국어로 전사")
+    item.add_argument("--audio", action="store_true", help="--sound 구간의 WAV. 전달 도구를 확인한 세션만")
     home = commands.add_parser("personal", help="v1.3 재개 전용. 공유 환경에서 작품별 허락 관리")
     home = home.add_subparsers(dest="action", required=True)
     command("start", "새로 시작할 수 없음. 새 작품은 최상위 start를 씀", home=home)
@@ -427,6 +439,9 @@ def direct(args):
             command not in ("neutral", "catalog") and getattr(args, "packet", None)):
         raise WorkshopError("v1.4 Run에는 없는 옵션입니다. 가림과 소리는 편집의 효과로 정합니다.")
     match command:
+        case "observe":
+            from . import observe
+            return observe.collect(args)
         case "list":
             return library.listing(run)
         case "proxy":
@@ -530,6 +545,8 @@ def main():
                                 "시작한 Personal Run은 나머지 명령으로 이어 갑니다.")
         elif alone := single(args.run):
             result = direct(args)
+        elif args.command == "observe":
+            raise WorkshopError("observe는 계약 1.4에서만 씁니다. 기존 Run은 원래 계약으로 이어 가세요.")
         else:
             # 계약 표시를 남기는 modern보다 먼저, 이미 시작한 이전 Run인지 본다.
             begun(args.run)

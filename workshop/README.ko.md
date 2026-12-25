@@ -4,7 +4,7 @@
 
 ## 개요
 
-Workshop은 원본 열기, 전사, 요청한 효과, 장면 합성, 미리보기, Master 출력을 맡는 Film Me의 로컬 제작 엔진입니다. 감독이 `edit.json`에 장면의 순서와 길이를 적으면 Workshop이 이를 영상으로 만듭니다. 이 문서는 v1.4.0을 기준으로 합니다. 새 작품은 모두 [v1.4 제작](#v14-제작)을 따릅니다. **재개 전용**이라고 적은 곳은 [앞선 계약](#앞선-계약의-run-이어-가기)으로 시작한 Run을 위해 남겨 둔 설명입니다.
+Workshop은 원본 열기, 전사, 요청한 효과, 장면 합성, 미리보기, Master 출력을 맡는 Film Me의 로컬 제작 엔진입니다. 감독이 `edit.json`에 장면의 순서와 길이를 적으면 Workshop이 이를 영상으로 만듭니다. 이 문서는 v1.4.1을 기준으로 합니다. 새 작품은 모두 [v1.4 제작](#v14-제작)을 따릅니다. **재개 전용**이라고 적은 곳은 [앞선 계약](#앞선-계약의-run-이어-가기)으로 시작한 Run을 위해 남겨 둔 설명입니다.
 
 ![원본과 편집 데이터에서 미리보기와 Master를 만드는 엔진 구조](../docs/figures/engine.ko.svg)
 
@@ -20,7 +20,9 @@ Workshop은 원본 열기, 전사, 요청한 효과, 장면 합성, 미리보기
 
 ## v1.4 제작
 
-**Coordinator와 배정받은 작업자를 위한 설명입니다.** 사용자는 채팅에서 요청하고, 보고, 결정합니다. 명령, 번호, JSON 작성을 사용자에게 넘기지 않습니다. 새 작품은 스킬 `1.4.0`, workflow `v7`, 계약 `1.4`, 엔진 `6`을 쓰며 `mode`가 없습니다. packet, 허락, 해제, 실작 허용 기록, 터미널 확인 문구도 없습니다.
+v1.4.0으로 시작한 Run은 처음 사용한 Film Flow 스킬과 기록된 버전을 유지합니다. Workshop은 계약 1.4에서 1.4.0과 1.4.1을 모두 읽고 재개할 때 최초 계약 표시와 대조합니다.
+
+**Coordinator와 배정받은 작업자를 위한 설명입니다.** 사용자는 채팅에서 요청하고, 보고, 결정합니다. 명령, 번호, JSON 작성을 사용자에게 넘기지 않습니다. 새 작품은 스킬 `1.4.1`, workflow `v7`, 계약 `1.4`, 엔진 `6`을 쓰며 `mode`가 없습니다. packet, 허락, 해제, 실작 허용 기록, 터미널 확인 문구도 없습니다.
 
 `workshop`은 프로젝트 루트에서 실행하는 `.venv/bin/python -m workshop`을 줄인 표기입니다. `start`, `task`, `note`, `master`는 작품을 시작한 채팅에서만 실행합니다. 보기와 렌더 명령은 배정받은 작업자도 실행할 수 있습니다.
 
@@ -67,7 +69,8 @@ workshop task --run jeju
 ```json
 {"action": "assign", "id": "dir-a", "role": "director", "model": "gpt-6.3-astra xhigh",
  "output": "pilot/A", "instructions": "항구에 도착하는 장면으로 75초 Pilot을 만드세요.",
- "sources": [{"source": "S001", "picture": [[0, 42000]], "sound": "all"}]}
+ "sources": [{"source": "S001", "picture": [[0, 42000]], "sound": "all"},
+             {"source": "S002", "picture": "all"}]}
 ```
 
 | 필드 | 규칙 |
@@ -97,6 +100,14 @@ workshop task --run jeju
 ```
 
 `update`의 상태는 `assigned`, `running`, `unknown`이고 `result`는 `completed`, `failed`입니다. `outputs`에는 맡은 폴더 안의 파일을 적습니다. `expired`가 붙은 요청은 `"adopted": false`로 닫힙니다. 늦게 온 결과를 쓰지 말고 새 ID로 다시 맡깁니다.
+
+**선택 사항인 음성 입력** · Coordinator가 해당 세션에서 소리 자체를 모델에 전달할 수 있는 허용 도구를 확인한 경우에만 `update`에 실제 `session`과 함께 적습니다. 그 밖에는 생략합니다. 도구 식별자만 적고 명령, 경로, 인증 정보는 넣지 않습니다.
+
+```json
+{"action": "update", "id": "edit-r01", "session": "SESSION_ID", "state": "running", "audio_tool": "TOOL_ID"}
+```
+
+`"audio_tool": null`이나 `"state": "unknown"`을 적으면 연결 기록이 해제됩니다. 도구를 더는 쓸 수 없을 때도 해제하세요. Workshop은 도구를 자동으로 찾거나 실행하거나 시험하지 않습니다. 도구 이름과 WAV 파일만으로 모델이 소리를 받았다고 판단할 수 없습니다.
 
 **제한** · 사용자가 쓰지 말라고 한 것을 적습니다. 부를 때마다 전체를 새로 적습니다. 답의 `stop_and_cancel`에 나온 요청은 멈춘 뒤 취소합니다.
 
@@ -129,6 +140,44 @@ workshop pts --run jeju --source S001 --ms 10000
 ```
 
 `proxy`, `view`, `transcribe`는 프로젝트 기준의 파일 경로를 출력합니다. `proxy`와 `view`는 파일 시각에 더해 [원본 시각](#시간)을 구하는 값도 알려 줍니다. 전사의 시각은 이미 원본 기준입니다. `view --play`는 이 기기에서 바로 재생합니다. 화면과 소리는 촬영된 그대로이며 파일에 적힌 회전을 적용합니다.
+
+### Observe
+
+**계약 1.4**에서 배정받은 구간을 관찰할 때는 `observe`를 씁니다. 전체 프록시나 전사문에는 요청 범위 밖의 자료가 담길 수 있습니다. 다른 명령으로 제한을 피하지 않습니다. Workshop은 Orca가 알려 준 현재 세션 번호를 배정과 대조합니다. 공유 작업공간에서 작업자 사이의 격리를 보장하지는 않습니다. 다음 예시는 요청한 구간이 대상 안에 있다고 가정하며 각 담당 세션에서 실행합니다.
+
+```bash
+workshop observe --run jeju --source S001 --from-ms 0 --to-ms 20000
+workshop observe --run jeju --task dir-a --source S001 --from-ms 1000 --to-ms 5000 --fps 6 --sound --transcribe
+workshop observe --run jeju --task edit-r01 --edit --from-ms 0 --to-ms 2000 --fps 12
+workshop observe --run jeju --task viewer --preview --from-ms 0 --to-ms 20000 --sound
+```
+
+대상은 하나만 고르고 정수 ms로 시작을 포함하고 끝은 제외합니다. 한 번에 최대 30초까지 요청하고 긴 구간은 이어서 나눕니다. 화면은 기본 1 fps입니다. 1~24 사이의 정수를 고르고 `ceil(길이_ms × fps / 1000)`이 48장 이하여야 합니다. 예를 들어 12 fps로 5초를 관찰할 때는 4초에서 나눕니다.
+
+| 대상 | 담당과 범위 |
+| --- | --- |
+| `--source ID` | Scout, Close look, 감독이 `sources`로 받은 원본 판만 씁니다. **화면과 소리의 구간은 각각** 원본 시각으로 확인합니다. 사진은 `"picture": "all"`로 배정하고 0ms부터 요청합니다. |
+| `--edit` | 감독이 자기 배정 폴더에서 편집 중인 `edit.json`을 씁니다. 편집 전체의 컷, 소리, 오버레이가 배정 원본이나 `base`에서 맡긴 컷이 쓴 범위에 들어야 합니다. `base`만으로 원본을 직접 열 수 없습니다. 임시 `range`의 실제 첫 프레임 시각을 더해 요청한 표본만 편집 시각으로 돌려줍니다. |
+| `--preview` | 새 Audience 세션이 최신 전체 시사본만 씁니다. r01이라면 `"base": "revisions/r01"`로 배정하고 `cuts`와 `sources`는 뺍니다. 채택된 편집, 시사본과 기록한 해시가 일치해야 합니다. 같은 판을 편집 시각 순으로 한 번 읽습니다. 관객에게는 해당 표본과 짧은 대상 시청자 설명만 줍니다. |
+
+`--task`는 원래 owner가 감독 배정 전 `prepare`에서 원본을 처음 살필 때만 생략합니다. 앞선 요청이 있다면 모두 종료된 Scout나 Close look이어야 합니다. 작업자는 만료되지 않은 `assigned` 또는 `running` 요청에 실제 `session`이 기록된 뒤 시작합니다.
+
+**시안 비교** · 두 감독 모두에게 같은 사건, 원본 판, 화면과 소리 구간, 기준 편집과 컷을 배정한 뒤 관찰합니다. 표본 지시와 간접 소리 자료도 똑같이 줍니다. Workshop은 시안을 새로 맡길 때 아직 열려 있고 만료되지 않은 다른 시안과 연결합니다. 한쪽 결과를 먼저 채택하거나 렌더해도 비교 조건은 유지합니다. 상대 상태를 모르면 관찰을 보류합니다. 앞선 요청이 모두 끝난 뒤 맡기는 시안은 다른 자료를 쓸 수 있습니다. 시안 수와 비용 제한은 그대로입니다.
+
+초기 1.4에서 양쪽 모두 연결 기록이 없으면 같은 비교일 수 있어 두 배정을 대조합니다. 별개 요청인데 이 때문에 막히면 Orca에서 실제 중지를 확인하고 해당 요청을 닫은 뒤 허용된 작업을 새 ID로 맡깁니다. 앞선 결과는 보존합니다. `neutral`은 고른 두 시안의 배정을 다시 대조하며 원본 판, 구간, 기준 편집과 컷이 같을 때만 재비교할 수 있습니다.
+
+- `--sound`는 음량 추이를 더합니다. 소리만 필요하면 `--no-picture --sound`를 씁니다. `--transcribe`와 `--audio`에는 각각 `--sound`가 필요하며 해당 구간에만 적용됩니다.
+- `--transcribe`는 로컬 MLX Whisper로 한국어를 전사합니다. `--audio`는 [소리 입력 도구를 기록한](#작업-배정과-기록) Astra 본편 감독과 Audience, Scout, Close look에게만 짧은 스테레오 WAV를 더합니다. 최초 owner, 모든 Pilot과 Opus는 음량과 선택 전사를 씁니다. 도구가 소리 자체를 전달할 수 없으면 `--audio`를 빼고 그 한계를 남깁니다.
+- 응답 JSON의 `path`는 `observations/` 아래 매번 새로 만든 폴더입니다. 배정 폴더 기준이고 최초 owner는 Run 루트 기준입니다. 그 안에 명시된 파일만 엽니다. `observation.json`에는 `path`를 제외한 같은 내용이 있습니다. `clock`은 `source` 또는 `edit`이고 `from_ms`, `to_ms`, 요청 `fps`도 기록합니다. 화면을 요청하지 않으면 `fps`는 null입니다. 배정, 렌더 완료, 결정 기록은 바뀌지 않습니다.
+
+| 응답 | 읽는 법 |
+| --- | --- |
+| `picture.frames` | PNG 이름인 `file`과 실제 시각 `at_ms`가 있습니다. 사진 시각은 null입니다. 1/fps초마다 그 안에 들어온 첫 프레임만 남깁니다. 이미지를 시간순으로 열고 표본 사이의 모습은 미확인으로 둡니다. |
+| `sound.levels` | 소리가 있는 부분의 100ms마다 `in_ms`, `out_ms`, `rms_dbfs`를 적습니다. 음량이 null이면 해당 구간의 표본값이 모두 0입니다. WAV를 만들었으면 `sound.file`에 이름이 있습니다. |
+| `sound.transcript.segments` | 시각을 붙인 `text`와 `words`입니다. `ok`인 전사가 비어도 무음으로 여기지 않습니다. `unavailable`은 전사할 소리가 없다는 뜻이고 `failed`는 전사 실패입니다. 나머지 자료를 읽고 판단하지 못한 부분을 밝힙니다. |
+| `picture.status`, `sound.status` | `ok`는 성공, `not_requested`는 미요청, `no_stream`은 해당 줄기 없음, `no_frames`와 `no_samples`는 구간에 표본이 없다는 뜻입니다. 전사도 생략하면 `not_requested`입니다. |
+
+자료를 함께 놓기 직전에 배정, 사용자 제한과 입력을 다시 확인합니다. 추출에 실패하거나 입력이 바뀌면 새 묶음을 놓지 않습니다. 도구 오류는 원인을 고친 뒤 배정이 유효할 때 한 번만 재시도합니다. 요청이 바뀌었거나 상태를 모르면 멈추고 Coordinator가 확인합니다. 원본 판이나 편집이 바뀌면 현재 배정을 확인합니다. 앞선 묶음은 보존하고 이번 입력으로 만든 자료만 씁니다. 실제로 받은 표본, 소리를 직접 들은 범위와 남은 불확실성을 밝힙니다. 근거가 부족한 필수 결정은 보류합니다.
 
 ### v1.4의 edit.json
 
@@ -182,13 +231,13 @@ workshop pts --run jeju --source S001 --ms 10000
 
 ### Pilot부터 Master까지
 
-`pilot`, `preview`, `neutral`은 감독의 `result`가 반영된 뒤에만 쓸 수 있습니다. `range`와 `cue`는 언제든 쓸 수 있습니다.
+`pilot`, `preview`, `neutral`은 감독의 `result`가 반영된 뒤에만 쓸 수 있습니다. 편집 중에 감독은 `cue`와 [`observe --edit`](#observe)를 씁니다.
 
 1. **Pilot** · `pilot/A`를 맡깁니다. 비교하려면 같은 `sources`로 `pilot/B`도 맡깁니다. 편집하는 동안 구간을 살핍니다.
 
    ```bash
    workshop cue --run jeju --candidate A --cut Q01-C01 --from-ms 12500 --to-ms 14000
-   workshop range --run jeju --candidate A --from-ms 0 --to-ms 8000
+   workshop observe --run jeju --task dir-a --edit --from-ms 0 --to-ms 8000 --fps 6 --sound
    ```
 
    `edit.json`을 마치면 감독마다 `result`를 적습니다. 그다음 전체 Pilot을 만들고, 두 편이면 비교본도 만듭니다.
@@ -203,10 +252,10 @@ workshop pts --run jeju --source S001 --ms 10000
 
    `cue`는 말 한마디의 자막 시각을 계산합니다. `neutral`은 비교할 때만 쓰며, 여기서 `--packet`은 비교 묶음에 붙이는 새 이름일 뿐입니다. 사용자에게는 답의 `files`에 나온 두 사본만 보여 줍니다. 어느 사본이 어느 Pilot인지는 `receipts/neutral-map-compare1.json`에 있으며, 사용자가 고를 때까지 알리지 않습니다.
 2. **방향 결정** · Pilot을 보여 준 뒤 `direction`을 적습니다. `output`에는 `pilot/A`처럼 원래 폴더를 적습니다. 고른 감독이 끝까지 맡습니다.
-3. **본편** · `revisions/r01`을 맡기고 `--full`로 1080p 구간을 살핍니다. `result`를 적은 뒤 전체를 만듭니다.
+3. **본편** · `revisions/r01`을 맡깁니다. 감독이 구간을 이어서 살피고 놓친 부분을 알립니다. Coordinator가 `result`를 적은 뒤 전체를 만듭니다.
 
    ```bash
-   workshop range --run jeju --rev r01 --from-ms 0 --to-ms 8000 --full
+   workshop observe --run jeju --task edit-r01 --edit --from-ms 0 --to-ms 8000 --sound
    workshop task --run jeju --file work/film-flow/jeju/tasks/edit-r01-result.json
    workshop preview --run jeju --rev r01
    ```
@@ -226,15 +275,18 @@ workshop pts --run jeju --source S001 --ms 10000
 | 전체 시사본 | `work/film-flow/jeju/private/renders/revisions/r01/preview.mp4` |
 | Master | `output/film-flow/jeju/r01/a01/master.mp4` |
 
-`range`, `pilot`, `preview`는 만든 파일을 `path`로, `master`는 `file`로 알려 줍니다. `range --play`는 결과를 이 기기에서 바로 재생합니다.
+`range`, `pilot`, `preview`는 만든 파일을 `path`로, `master`는 `file`로 알려 줍니다. 로컬에서 1080p 구간본을 만들 때는 `workshop range --run jeju --rev r01 --from-ms 0 --to-ms 8000 --full`을 씁니다. `range --play`는 결과를 이 기기에서 바로 재생합니다.
 
 영상을 만든 판은 고치지 않습니다. 이후의 수정은 다음 판에 담고 시사본과 결정을 새로 받습니다.
 
 ```json
 {"action": "assign", "id": "edit-r02", "role": "director", "model": "gpt-6.3-astra xhigh",
- "output": "revisions/r02", "base": "revisions/r01", "cuts": ["Q01-C01"],
- "instructions": "웃는 장면을 1초 더 길게 두세요."}
+ "output": "revisions/r02", "base": "revisions/r01",
+ "sources": [{"source": "S001", "picture": [[18000, 19000]]}],
+ "instructions": "Q01-C01에서 웃는 모습이 보이는 화면을 1초 더 길게 두세요."}
 ```
+
+이 예시는 허용된 편집 전체를 기준으로 삼고 화면 1초만 더 맡깁니다. `cuts`에 특정 컷만 지정한다면 전체 편집에 쓰는 나머지 자료는 `sources`로 따로 배정해야 합니다.
 
 `master`는 실행 기록과 실패 이유를 스스로 적습니다. 시도 번호는 한 번만 쓸 수 있으므로 원인을 고친 뒤 `a02`로 다시 합니다. 원본이 바뀌면 그 원본을 쓴 판과 결정만 다시 엽니다.
 
@@ -1194,7 +1246,7 @@ workshop play --run jeju --product P0052
 
 ## 앞선 계약의 Run 이어 가기
 
-시작한 Film Flow 버전과 owner로만 이어 갑니다. `run.json`의 버전을 고쳐 새 기능을 열지 않습니다. 새 기능이 필요하면 [v1.4.0으로 새 Run](#작품-시작하기)을 만들고, 같은 작품을 다시 만들 때는 `--restart`를 씁니다. 앞선 계약으로는 새 Run을 만들 수 없습니다. 계약 1.0~1.2에는 `mode`와 Personal 기록을 넣지 않습니다.
+시작한 Film Flow 버전과 owner로만 이어 갑니다. `run.json`의 버전을 고쳐 새 기능을 열지 않습니다. 새 기능이 필요하면 [v1.4.1으로 새 Run](#작품-시작하기)을 만들고, 같은 작품을 다시 만들 때는 `--restart`를 씁니다. 앞선 계약으로는 새 Run을 만들 수 없습니다. 계약 1.0~1.2에는 `mode`와 Personal 기록을 넣지 않습니다.
 
 ### v1.3.0 Run 이어 가기
 

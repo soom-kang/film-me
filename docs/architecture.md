@@ -17,20 +17,20 @@ New TSX or HTML artwork needs one additional environment, an offline **render VM
 
 Open the Film Me project in Orca and invoke `$film-flow`. The Coordinator follows the selected skill from the separate Film Flow repository. A Director chooses the shots and cuts in a separate session, even when both roles use the same model.
 
-**The harness is the workspace Film Me gives the Director.** The Director can use a material, adapt it, draw something new or leave the shot alone. Cuts go in `edit.json` and drawings in `gfx/`. Workshop processes the request. The Director watches the result and revises the edit.
+**The harness is the workspace Film Me gives the Director.** The Director can use a material, adapt it, draw something new or leave the shot alone. Cuts go in `edit.json` and drawings in `gfx/`. Workshop processes the request. The Director inspects the edited samples and revises the edit.
 
 | Responsibility | Location | Details |
 | --- | --- | --- |
-| Roles, stages, decisions | Selected `film-flow` v1.4.0 | [Skill](https://github.com/soom-kang/film-flow/blob/main/skills/film-flow/SKILL.md) · [Stages](https://github.com/soom-kang/film-flow/blob/main/skills/film-flow/references/stages.md) · [Handoff](https://github.com/soom-kang/film-flow/blob/main/skills/film-flow/references/handoff.md) |
+| Roles, stages, decisions | Selected `film-flow` v1.4.1 | [Skill](https://github.com/soom-kang/film-flow/blob/main/skills/film-flow/SKILL.md) · [Stages](https://github.com/soom-kang/film-flow/blob/main/skills/film-flow/references/stages.md) · [Handoff](https://github.com/soom-kang/film-flow/blob/main/skills/film-flow/references/handoff.md) |
 | Coordinator, Director and optional roles | Separate Orca sessions | [Roles](models.md) |
 | Input, editing, effects, export | Local `workshop/` | [CLI](../workshop/README.md) · [Entry point](../workshop/__main__.py) |
 | Write permissions | Project rules | [AGENTS.md](../AGENTS.md) |
 
-A **Run** is the work and record for one film. A new Run uses skill `1.4.0`, workflow `v7`, Workshop contract `1.4` and engine `6`, and has no mode. Existing Runs keep the contract they started with.
+A **Run** is the work and record for one film. A new Run uses skill `1.4.1`, workflow `v7`, Workshop contract `1.4` and engine `6`, and has no mode. Existing Runs keep the contract they started with.
 
 ### Inside a new Run
 
-You stay in chat. The Coordinator uses two internal Workshop commands.
+You stay in chat. The Coordinator opens the film and assigns work with two Workshop commands.
 
 ```bash
 .venv/bin/python -m workshop start --run ID [--restart OLD] PATH...
@@ -38,7 +38,7 @@ You stay in chat. The Coordinator uses two internal Workshop commands.
 ```
 
 1. `start` opens the film and reads only the paths you named. It records the contract, owner, workspace and film once. File locations, lengths, tracks and frame times are gathered as the edit needs them. `--restart OLD` makes the same film again under a new ID after the old work has finished or been cancelled.
-2. `task` assigns work. A request names its worker, role, the cuts it needs and the instructions. The worker gets the picture, proxies, sound and dialogue for those cuts. The whole folder is never sent in bulk.
+2. `task` records the role, session, instructions and permitted picture and sound intervals. Workers use [`observe`](../workshop/README.md#observe) for assigned sources, the Director's current edit or the Audience's one preview. The whole folder is never sent in bulk.
 3. Each request remembers the source and edit versions it used. If either changes, its late result is not applied to the edit. A waiting or running request is reconnected, never sent twice.
 
 See the [Workshop guide](../workshop/README.md) for the commands and formats.
@@ -102,7 +102,8 @@ Only newly drawn graphics need the render VM. The Python CLI, VM path, compositi
 | Goal | Field or operation | Tool | VM | Limit |
 | --- | --- | --- | --- | --- |
 | Blur a requested face | `effects` with `face_blur` | FilmVision | No | Can miss reflections, backs, crowds and distant faces |
-| Locate dialogue | `transcribe` | MLX Whisper large v3 | No | Stage the model first and listen to the recording |
+| Inspect a short range | `observe` | FFmpeg | No | Up to 30 seconds and 48 frames per request. Samples can miss short actions |
+| Locate dialogue in a permitted interval | `observe --sound --transcribe` | MLX Whisper large v3 | No | Needs the local model. A transcript cannot establish voice quality |
 | Correct orientation | Rotation metadata or a stated rotation | Workshop | No | Applies to the cuts in use |
 | Align cameras | `clock` | Python | No | Match a sound or action |
 | Cut picture and sound | `edit.json` | Python, FFmpeg | No | Recorded dialogue and ambience only |

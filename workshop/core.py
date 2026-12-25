@@ -21,10 +21,12 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path.cwd().resolve()
 ENGINES = {"1.0": "3", "1.1": "4", "1.2": "5", "1.3": "5", "1.4": "6"}
-CONTRACTS = {number: {"skill_version": f"{number}.0", "workflow": "v7", "workshop_contract": number,
-                      "engine": ENGINES[number]} for number in ("1.1", "1.2", "1.3", "1.4")}
-# 새 작품은 이 계약으로만 만든다. 앞선 계약은 재개할 때만 읽는다.
+# 새 작품은 1.4의 마지막 스킬 버전으로 만든다. 재개할 때는 시작한 버전을 유지한다.
 SINGLE = "1.4"
+SINGLE_SKILLS = ("1.4.0", "1.4.1")
+CONTRACTS = {number: {"skill_version": SINGLE_SKILLS[-1] if number == SINGLE else f"{number}.0",
+                      "workflow": "v7", "workshop_contract": number, "engine": ENGINES[number]}
+             for number in ("1.1", "1.2", "1.3", SINGLE)}
 # v1.1 동결본에 봉인한 값. Run마다 다른 값은 contract_fields(run)로 읽는다.
 CONTRACT = CONTRACTS["1.1"]
 # private에서 사용자가 적는 실작 허용 기록과, 그 기록을 확인한 뒤 Workshop이 남기는 v1.2 계약 표시.
@@ -128,6 +130,8 @@ def declared(run):
     if not isinstance(number, str) or number not in CONTRACTS:
         raise WorkshopError("run.json의 Workshop 계약이 없거나 다릅니다.")
     fields = dict(CONTRACTS[number])
+    if number == SINGLE and record.get("skill_version") in SINGLE_SKILLS:
+        fields["skill_version"] = record["skill_version"]
     if number == "1.3":
         if record.get("mode") not in ("protected", "personal"):
             raise WorkshopError("제작 모드가 없거나 다릅니다. 새 Run에는 protected 또는 personal을 적습니다.")

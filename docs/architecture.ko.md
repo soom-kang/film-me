@@ -19,20 +19,20 @@
 
 Film Flow와 Film Me는 서로 다른 저장소입니다. Orca에서 Film Me 프로젝트를 열고 `$film-flow`로 요청하면 진행 담당자(Coordinator)가 선택한 스킬에 적힌 제작 절차를 따릅니다. 장면을 고르고 컷을 결정하는 감독(Director)은 별도 세션에서 일합니다. 같은 모델이 두 역할을 맡아도 세션은 나눕니다.
 
-Film Me가 감독에게 제공하는 작업 환경을 **하네스**라고 부릅니다. 감독은 재료를 골라 쓰거나, 고쳐 쓰거나, 직접 새로 그리거나, 쓰지 않을 수 있습니다. 컷은 `edit.json`에 적고 새 그림은 `gfx/`에 그립니다. Workshop이 편집 지시를 처리하면 감독이 결과를 보고 다시 편집합니다.
+Film Me가 감독에게 제공하는 작업 환경을 **하네스**라고 부릅니다. 감독은 재료를 골라 쓰거나, 고쳐 쓰거나, 직접 새로 그리거나, 쓰지 않을 수 있습니다. 컷은 `edit.json`에 적고 새 그림은 `gfx/`에 그립니다. Workshop이 편집 지시를 처리하면 감독이 편집한 구간의 표본을 보고 다시 편집합니다.
 
 | 구성 | 있는 곳 | 원문 |
 | --- | --- | --- |
-| 역할, 단계, 결정 | 선택한 `film-flow` v1.4.0 | [SKILL.md](https://github.com/soom-kang/film-flow/blob/main/skills/film-flow/SKILL.md) · [단계](https://github.com/soom-kang/film-flow/blob/main/skills/film-flow/references/stages.md) · [인수인계](https://github.com/soom-kang/film-flow/blob/main/skills/film-flow/references/handoff.md) |
+| 역할, 단계, 결정 | 선택한 `film-flow` v1.4.1 | [SKILL.md](https://github.com/soom-kang/film-flow/blob/main/skills/film-flow/SKILL.md) · [단계](https://github.com/soom-kang/film-flow/blob/main/skills/film-flow/references/stages.md) · [인수인계](https://github.com/soom-kang/film-flow/blob/main/skills/film-flow/references/handoff.md) |
 | Coordinator, Director, 선택 역할의 세션 | Orca의 별도 세션 | [모델과 역할](models.ko.md) |
 | 입력, 편집, 효과, 출력 | 이 저장소의 `workshop/` | [Workshop CLI](../workshop/README.ko.md) · [명령 진입점](../workshop/__main__.py) |
 | 저장소 안의 쓰기 권한 | 이 저장소의 `AGENTS.md` | [작업 지침](../AGENTS.md) |
 
-작품 한 편의 작업과 기록을 **Run**이라고 합니다. 새 Run은 스킬 `1.4.0`, workflow `v7`, Workshop 계약 `1.4`, 엔진 `6`을 쓰며 모드가 없습니다. 기존 Run은 처음의 계약을 유지합니다.
+작품 한 편의 작업과 기록을 **Run**이라고 합니다. 새 Run은 스킬 `1.4.1`, workflow `v7`, Workshop 계약 `1.4`, 엔진 `6`을 쓰며 모드가 없습니다. 기존 Run은 처음의 계약을 유지합니다.
 
 ### 새 Run 안에서 일어나는 일
 
-사용자는 채팅만 씁니다. Coordinator가 Workshop의 내부 명령 두 개를 사용합니다.
+사용자는 채팅만 씁니다. Coordinator는 Workshop의 내부 명령 두 개로 작품을 열고 작업을 배정합니다.
 
 ```bash
 .venv/bin/python -m workshop start --run ID [--restart OLD] PATH...
@@ -40,7 +40,7 @@ Film Me가 감독에게 제공하는 작업 환경을 **하네스**라고 부릅
 ```
 
 1. `start`는 작품을 열고 사용자가 지정한 경로만 읽습니다. 계약, owner, 작업공간, 작품을 한 번 기록합니다. 파일 위치, 길이, 트랙, 프레임 시각은 편집에 필요할 때 얻습니다. `--restart OLD`는 이전 작업이 완료되거나 취소된 작품을 새 ID로 다시 만들 때 씁니다.
-2. `task`는 작업을 배정합니다. 요청에는 담당 세션, 역할, 필요한 컷, 작업 지시가 들어갑니다. 작업자는 해당 컷의 영상, 프록시, 소리, 대사만 받습니다. 폴더 전체를 한꺼번에 보내지 않습니다.
+2. `task`는 역할과 세션, 지시, 허용된 화면과 소리 구간을 기록합니다. 작업자는 [`observe`](../workshop/README.ko.md#observe)로 배정된 원본, 감독이 편집 중인 구간이나 관객이 맡은 시사본 한 판을 살핍니다. 폴더 전체를 한꺼번에 보내지 않습니다.
 3. 요청마다 사용한 원본과 편집의 버전을 남깁니다. 둘 중 하나가 바뀌면 늦게 온 결과를 편집에 반영하지 않습니다. 대기 중이거나 진행 중인 요청은 다시 연결하고 두 번 보내지 않습니다.
 
 명령과 형식은 [Workshop 안내](../workshop/README.ko.md)에 있습니다.
@@ -104,7 +104,8 @@ P1~P6는 프로젝트를 구축한 묶음에 붙인 이름입니다. [로컬 스
 | 하고 싶은 일 | 쓰는 필드나 작업 | 처리하는 도구 | 렌더 VM | 알아 둘 한계 |
 | --- | --- | --- | --- | --- |
 | 요청한 얼굴 가리기 | `effects`의 `face_blur` | FilmVision | 필요 없음 | 반사, 뒷모습, 먼 얼굴, 군중을 놓칠 수 있음 |
-| 말이 나오는 곳 찾기 | `transcribe` | MLX Whisper large v3 | 필요 없음 | 모델을 미리 준비해야 함. 전사는 듣는 일을 대신하지 않음 |
+| 짧은 구간 살피기 | `observe` | FFmpeg | 필요 없음 | 한 번에 최대 30초와 48장. 표본 사이의 짧은 동작을 놓칠 수 있음 |
+| 허용 구간에서 말이 나오는 곳 찾기 | `observe --sound --transcribe` | MLX Whisper large v3 | 필요 없음 | 로컬 모델이 필요함. 전사만으로 목소리의 질을 판단할 수 없음 |
 | 돌아간 화면 바로 세우기 | 회전 정보나 지정한 회전 | Workshop | 필요 없음 | 사용하는 컷에 적용 |
 | 두 기기의 같은 순간 맞추기 | `clock` | Python | 필요 없음 | 같은 소리나 동작으로 확인해야 함 |
 | 컷과 소리 다듬기 | `edit.json` | Python, FFmpeg | 필요 없음 | 촬영한 대화와 현장음만 사용 |

@@ -2,7 +2,7 @@
 
 [English](getting-started.md) · **한국어** · [Film Me](../README.ko.md) · [문서 목록](README.ko.md)
 
-Film Me v1.4.0을 한 번 준비하면 이후의 작품은 채팅에서 만듭니다. 도구가 준비돼 있다면 [첫 요청](#첫-요청-보내기)으로 넘어가세요. 한 작품의 작업과 기록을 **Run**이라고 부릅니다.
+Film Me v1.4.1을 한 번 준비하면 이후의 작품은 채팅에서 만듭니다. 도구가 준비돼 있다면 [첫 요청](#첫-요청-보내기)으로 넘어가세요. 한 작품의 작업과 기록을 **Run**이라고 부릅니다.
 
 ## 설치 조회표
 
@@ -26,7 +26,7 @@ Film Me v1.4.0을 한 번 준비하면 이후의 작품은 채팅에서 만듭�
 | Python 3.12.x, uv, [잠금 파일에 맞는 로컬 패키지](#환경-만들기) | Workshop 명령 |
 | ffmpeg-full과 ffplay | 미리보기, 출력, 재생 |
 | Swift 도구 | 이 기기에서 FilmVision 빌드 |
-| 직접 선택한 `film-flow` 스킬 v1.4.0 | 역할, 단계, 결정 |
+| 직접 선택한 `film-flow` 스킬 v1.4.1 | 역할, 단계, 결정 |
 | Film Me를 프로젝트로 열 수 있는 Orca | 모델 세션 실행. `orca-cli`와 `orchestration` 스킬도 필요 |
 | Coordinator용 Astra 6.3 xhigh와 감독 모델 하나 이상 | [모델 조회표](models.ko.md#모델-조회표)에서 확인 |
 
@@ -48,7 +48,7 @@ Film Me v1.4.0을 한 번 준비하면 이후의 작품은 채팅에서 만듭�
 
 ## Film Flow 연결하기
 
-1. [Film Flow](https://github.com/soom-kang/film-flow) v1.4.0을 프로젝트 또는 전역에 설치합니다. Film Me와 Film Flow가 모두 v1.4.0이어야 합니다. workflow는 v7, 계약은 `1.4`, 엔진은 `6`입니다. 기존 Run에서 쓰는 이전 버전은 별도로 보관합니다.
+1. [Film Flow](https://github.com/soom-kang/film-flow) v1.4.1을 프로젝트 또는 전역에 설치합니다. Film Me와 Film Flow가 모두 v1.4.1이어야 합니다. workflow는 v7, 계약은 `1.4`, 엔진은 `6`입니다. 기존 Run에서 쓰는 이전 버전은 별도로 보관합니다.
 2. Orca에서 Film Me 프로젝트를 `gpt-6.3-astra xhigh` Coordinator로 엽니다. Coordinator가 Orca에서 제공하는 세션 정보를 확인합니다. 모델이나 effort를 알 수 없으면 제작 조건을 보존하고 어떤 세션이 필요한지 알려 줍니다. 사용자가 세션 번호를 찾거나 입력하지 않습니다.
 
 ## 환경 만들기

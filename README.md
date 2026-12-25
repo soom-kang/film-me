@@ -25,7 +25,7 @@ No terminal commands, file registration, session IDs or transfer approvals are n
 
 | You say | What happens |
 | --- | --- |
-| “Make a film from this folder” | A new v1.4.0 Run |
+| “Make a film from this folder” | A new v1.4.1 Run |
 | “Carry on” | The existing Run resumes under its original version and contract |
 | “Make it again from the same footage” | A new Run, once the earlier work is finished or cancelled. Only the source paths and direction notes carry over |
 
@@ -49,7 +49,7 @@ Extra cost, publishing, sharing outside the production and changing a named mode
 
 ## Set up a Mac
 
-New films pair Film Me v1.4.0 with [Film Flow](https://github.com/soom-kang/film-flow) v1.4.0, workflow v7, Workshop contract `1.4` and engine `6`. There is no mode to choose. If the two versions do not match, the Coordinator names the version you need instead of opening an older kind of Run.
+New films pair Film Me v1.4.1 with [Film Flow](https://github.com/soom-kang/film-flow) v1.4.1, workflow v7, Workshop contract `1.4` and engine `6`. There is no mode to choose. If the two versions do not match, the Coordinator names the version you need instead of opening an older kind of Run.
 
 On Apple silicon, prepare Python 3.12.x, uv, the locked packages in a local cache, ffmpeg-full, ffplay and Swift. [Prepare the offline environment](docs/getting-started.md#prepare-python), then run this once from the repository root.
 

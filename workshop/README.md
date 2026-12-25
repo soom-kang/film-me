@@ -2,7 +2,7 @@
 
 **English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Guide](../docs/README.md)
 
-Workshop is the local production engine of the Film Me harness. It opens originals, transcribes speech, applies requested effects, composites scenes and renders the Director's `edit.json` into a preview or Master. This reference covers v1.4.0. Every new film follows [Version 1.4](#version-14). Parts marked **Resume only** are kept for Runs started under [earlier contracts](#earlier-contracts).
+Workshop is the local production engine of the Film Me harness. It opens originals, transcribes speech, applies requested effects, composites scenes and renders the Director's `edit.json` into a preview or Master. This reference covers v1.4.1. Every new film follows [Version 1.4](#version-14). Parts marked **Resume only** are kept for Runs started under [earlier contracts](#earlier-contracts).
 
 ![Workshop protects registered originals, freezes the preview inputs and renders the approved Master from source.](../docs/figures/engine.svg)
 
@@ -18,7 +18,9 @@ Originals remain read-only. Outputs never overwrite earlier files. Both preview 
 
 ## Version 1.4
 
-**For the Coordinator and the workers it assigns.** The user asks, watches and decides in chat. Never hand them a command, an ID or a JSON file. A new film uses skill `1.4.0`, workflow `v7`, contract `1.4` and engine `6`, with no `mode`. It has no packets, grants, releases, boundary record or typed confirmations.
+For a Run started with v1.4.0, use the original Film Flow Skill and keep the recorded version. This Workshop accepts both 1.4.0 and 1.4.1 under contract 1.4 and checks the original seal on resume.
+
+**For the Coordinator and the workers it assigns.** The user asks, watches and decides in chat. Never hand them a command, an ID or a JSON file. A new film uses skill `1.4.1`, workflow `v7`, contract `1.4` and engine `6`, with no `mode`. It has no packets, grants, releases, boundary record or typed confirmations.
 
 `workshop` stands for `.venv/bin/python -m workshop`, run from the project root. Run `start`, `task`, `note` and `master` only in the chat that started the film. An assigned worker may run the viewing and rendering commands.
 
@@ -65,7 +67,8 @@ workshop task --run jeju
 ```json
 {"action": "assign", "id": "dir-a", "role": "director", "model": "gpt-6.3-astra xhigh",
  "output": "pilot/A", "instructions": "Cut a 75-second Pilot of the harbour arrival.",
- "sources": [{"source": "S001", "picture": [[0, 42000]], "sound": "all"}]}
+ "sources": [{"source": "S001", "picture": [[0, 42000]], "sound": "all"},
+             {"source": "S002", "picture": "all"}]}
 ```
 
 | Field | Rule |
@@ -95,6 +98,14 @@ A revision can be assigned only after the user chooses a direction. It goes to t
 ```
 
 `update` accepts `assigned`, `running` or `unknown`. `result` accepts `completed` or `failed`, and `outputs` are files inside the assigned folder. A request marked `expired` closes with `"adopted": false`. Leave its late result out and assign the work again under a new ID.
+
+**Optional audio input.** Only when the Coordinator has confirmed an allowed tool that can deliver sound to this particular session, name it in an `update` with the actual `session`. Omit the field otherwise. Use the tool identifier only, never a command, path or credential.
+
+```json
+{"action": "update", "id": "edit-r01", "session": "SESSION_ID", "state": "running", "audio_tool": "TOOL_ID"}
+```
+
+`"audio_tool": null` clears the route. So does `"state": "unknown"`. Clear it if the tool becomes unavailable. Workshop does not discover, invoke or test the tool. The name and a WAV file alone cannot establish that a model received sound.
 
 **Limits.** Record what the user rules out. Each call replaces the whole set. Stop the requests listed in `stop_and_cancel`, then cancel them.
 
@@ -127,6 +138,44 @@ workshop pts --run jeju --source S001 --ms 10000
 ```
 
 `proxy`, `view` and `transcribe` print a file path relative to the project. `proxy` and `view` also print the offset to add to file time to get [source time](#time). Transcripts already use source time. `view --play` opens the clip on this machine. Copies show the picture and sound as recorded, upright by the file's own rotation.
+
+### Observe
+
+Use `observe` for **contract 1.4** work in an assigned session. A full proxy or transcript can include material outside an assignment. Never use another command to get around a limit. Workshop compares Orca's current session ID with the assignment. The shared workspace does not isolate workers. Each example below runs in its own session and assumes the target covers the requested interval.
+
+```bash
+workshop observe --run jeju --source S001 --from-ms 0 --to-ms 20000
+workshop observe --run jeju --task dir-a --source S001 --from-ms 1000 --to-ms 5000 --fps 6 --sound --transcribe
+workshop observe --run jeju --task edit-r01 --edit --from-ms 0 --to-ms 2000 --fps 12
+workshop observe --run jeju --task viewer --preview --from-ms 0 --to-ms 20000 --sound
+```
+
+Select one target. Times are integer milliseconds, including the start and excluding the end. Use adjacent requests for longer intervals. Each request covers at most 30 seconds. Picture defaults to 1 fps. Choose an integer from 1 to 24, keeping `ceil(duration_ms × fps / 1000)` at or below 48. For example, at 12 fps split a five-second interval after four seconds.
+
+| Target | Who and what |
+| --- | --- |
+| `--source ID` | Scout, Close look or Director. Use only the assigned source version and the **separate** picture and sound ranges in `sources`. Times follow the original. A photo needs `"picture": "all"` and a start of 0. |
+| `--edit` | The Director's working `edit.json` in the assigned output folder. All cuts, sound and overlays must fit the assigned sources or the media used by the assigned `base` cuts. The base grants no direct source access. A temporary `range` uses the actual first frame as its offset. Only the requested samples in edit time are returned. |
+| `--preview` | A fresh Audience session. Assign the latest full preview with `"base": "revisions/r01"` for r01, omitting `cuts` and `sources`. The adopted edit, preview and recorded hashes must still match. Read consecutive intervals of this one preview once in edit time. Give the Audience only its samples and a short viewer description. |
+
+Only the original owner may omit `--task`, for initial source observation during `prepare`, before assigning a Director. Any earlier tasks must all be closed Scout or Close look requests. For workers, wait for the real `session` on an unexpired `assigned` or `running` task.
+
+**Pilot comparison.** Assign both Directors before either observes. Give them the same event, source versions, picture and sound ranges, base edit, cuts, sampling instructions and indirect sound material. Workshop links a new Pilot with other open, unexpired Pilots at assignment. The comparison still applies after one result is adopted or rendered. An unknown peer state pauses observation. A later assignment made after the others close may use different material, subject to the same Pilot count and cost limits.
+
+If both assignments predate this link in 1.4, Workshop conservatively checks both. If they were separate requests and this blocks work, confirm the actual stop in Orca, close the affected request and reassign authorized work under fresh IDs. Preserve earlier results. `neutral` checks the two selected assignments again, allowing a repeat comparison only on the same source versions, ranges and editing basis.
+
+- `--sound` adds levels. Use `--no-picture --sound` for sound alone. `--transcribe` and `--audio` each require `--sound` and apply only to this interval.
+- `--transcribe` uses local MLX Whisper for Korean. `--audio` adds a short stereo WAV only with the [recorded audio tool](#tasks) for an Astra full edit or Audience, a Scout or a Close look. The owner, all Pilots and Opus use levels and optional transcripts. If the tool cannot return sound, omit `--audio` and record that limitation.
+- The JSON reply gives a unique `path` under `observations/`, relative to the assigned output folder or the Run root for the owner. Open only the named files there. `observation.json` holds the same data except `path`. It records `clock` (`source` or `edit`), `from_ms`, `to_ms` and requested `fps` (null without pictures). The request makes no assignment, render record or decision.
+
+| Reply | Read it this way |
+| --- | --- |
+| `picture.frames` | PNG `file` and actual `at_ms`, null for a photo. Each 1/fps interval contributes at most its first frame. Open the images in order. Gaps remain unobserved. |
+| `sound.levels` | `in_ms`, `out_ms` and `rms_dbfs` per 100 ms of available audio. A null level means every sample in the block was zero. Optional `sound.file` points to the WAV. |
+| `sound.transcript.segments` | Timed `text` and `words`. An empty `ok` transcript does not establish silence. `unavailable` means no audio to transcribe. `failed` means transcription failed. Use the other material and state what could not be determined. |
+| `picture.status`, `sound.status` | `ok`, `not_requested`, `no_stream` or an empty interval (`no_frames`, `no_samples`). A transcript also uses `not_requested` when omitted. |
+
+Workshop checks the assignment, user limits and inputs again before publishing the group. A failed extraction or changed input leaves no new group. For a tool failure, address the cause and retry once while the same assignment is valid. For a changed or unknown assignment, stop and let the Coordinator reconcile it. A new source version or edit needs a current assignment. Preserve earlier groups and use only the one for the current inputs. Report which samples reached the model, what it heard directly and what remains uncertain. Leave essential unresolved decisions open.
 
 ### Edit file for 1.4
 
@@ -180,13 +229,13 @@ Workshop stops instead of guessing when it cannot settle on one person or loses 
 
 ### Pilot to Master
 
-`pilot`, `preview` and `neutral` need the Director's adopted `result` first. `range` and `cue` work at any time.
+`pilot`, `preview` and `neutral` need the Director's adopted `result` first. While editing, the Director uses `cue` and [`observe --edit`](#observe).
 
 1. **Pilot.** Assign `pilot/A`, and `pilot/B` with the same `sources` for a comparison. Check ranges while editing.
 
    ```bash
    workshop cue --run jeju --candidate A --cut Q01-C01 --from-ms 12500 --to-ms 14000
-   workshop range --run jeju --candidate A --from-ms 0 --to-ms 8000
+   workshop observe --run jeju --task dir-a --edit --from-ms 0 --to-ms 8000 --fps 6 --sound
    ```
 
    When `edit.json` is finished, record each Director's `result`. Then render the whole Pilot, and the comparison copies if there are two.
@@ -201,10 +250,10 @@ Workshop stops instead of guessing when it cannot settle on one person or loses 
 
    `cue` returns the caption times for a line of speech. `neutral` is for comparisons only. Here `--packet` is just a new label for the pair. Show the user only the two reported `files`. `receipts/neutral-map-compare1.json` says which copy is which Pilot. Keep it to yourself until they choose.
 2. **Direction.** Show the Pilots and record `direction` with the original folder, such as `pilot/A`. That Director stays with the film.
-3. **Full edit.** Assign `revisions/r01` and check ranges at 1080p with `--full`. Record the `result`, then render the whole film.
+3. **Full edit.** Assign `revisions/r01`. The Director samples consecutive ranges and reports gaps. The Coordinator records the `result`, then renders the whole film.
 
    ```bash
-   workshop range --run jeju --rev r01 --from-ms 0 --to-ms 8000 --full
+   workshop observe --run jeju --task edit-r01 --edit --from-ms 0 --to-ms 8000 --sound
    workshop task --run jeju --file work/film-flow/jeju/tasks/edit-r01-result.json
    workshop preview --run jeju --rev r01
    ```
@@ -224,15 +273,18 @@ Workshop stops instead of guessing when it cannot settle on one person or loses 
 | Full preview | `work/film-flow/jeju/private/renders/revisions/r01/preview.mp4` |
 | Master | `output/film-flow/jeju/r01/a01/master.mp4` |
 
-`range`, `pilot` and `preview` report the file in `path`, and `master` in `file`. `range --play` opens the result on this machine.
+`range`, `pilot` and `preview` report the file in `path`, and `master` in `file`. For a local 1080p excerpt, use `workshop range --run jeju --rev r01 --from-ms 0 --to-ms 8000 --full`. `range --play` opens the result on this machine.
 
 A rendered folder is fixed. Put any later change in the next revision with its own preview and decision.
 
 ```json
 {"action": "assign", "id": "edit-r02", "role": "director", "model": "gpt-6.3-astra xhigh",
- "output": "revisions/r02", "base": "revisions/r01", "cuts": ["Q01-C01"],
- "instructions": "Hold the laugh one second longer."}
+ "output": "revisions/r02", "base": "revisions/r01",
+ "sources": [{"source": "S001", "picture": [[18000, 19000]]}],
+ "instructions": "Hold the picture of the laugh in Q01-C01 one second longer."}
 ```
+
+This keeps the permitted full edit as the basis and adds one second of picture. If only specific `cuts` are assigned, the remaining media references in a full edit must be covered separately by `sources`.
 
 `master` records the attempt itself, including a failure and its reason. Each attempt number works once. Fix the cause and use `a02`. A changed source reopens only the edits and decisions that used it.
 
@@ -1162,7 +1214,7 @@ Even when a command reports success, a human judges picture and sound.
 
 ## Earlier contracts
 
-Resume only with the original Film Flow version and owner. Never edit version fields to enable new features. For those, [start a new v1.4.0 Run](#start-a-film), with `--restart` to remake the same film. No new Run can be created under these contracts. Contracts 1.0–1.2 omit `mode` and all Personal records.
+Resume only with the original Film Flow version and owner. Never edit version fields to enable new features. For those, [start a new v1.4.1 Run](#start-a-film), with `--restart` to remake the same film. No new Run can be created under these contracts. Contracts 1.0–1.2 omit `mode` and all Personal records.
 
 ### v1.3.0
 

@@ -90,7 +90,7 @@ Never suggest simultaneity with unrelated reactions. Composition never lifts a b
 
 Begin with the untreated image. Adjust exposure, white balance and contrast only as needed. Look at the light on the face. Matching skin to a daytime shot can erase the sunset.
 
-A new v1.4.0 film has no skin retouching. Expression, texture and contours stay as filmed. Only a resumed older Run can use it, within the limits of its own contract.
+A new v1.4.1 film has no skin retouching. Expression, texture and contours stay as filmed. Only a resumed older Run can use it, within the limits of its own contract.
 
 ## Let the story set the length
 

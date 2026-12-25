@@ -17,8 +17,8 @@ Orca uses `--agent` for the agent, `--model` for the model ID and `--effort` for
 | Coordinator | From request to final file | Open and manage the Run, request output | `codex` | `gpt-6.3-astra` | `xhigh` |
 | Astra Director | Named or competing | Direct from story to finish | `codex` | `gpt-6.3-astra` | `xhigh` |
 | Opus Director | Named or competing | Direct from story to finish | `claude` | `claude-opus-5-6` | `xhigh` |
-| Audience for Astra | Optional | Watch with fresh eyes | `claude` | `claude-opus-5-6` | `high` |
-| Audience for Opus | Optional | Watch with fresh eyes | `codex` | `gpt-6.3-astra` | `high` |
+| Audience for Astra | Optional | Give first impressions | `claude` | `claude-opus-5-6` | `high` |
+| Audience for Opus | Optional | Give first impressions | `codex` | `gpt-6.3-astra` | `high` |
 | Scout | Optional, large shoots | Observe footage for the Director | `antigravity` | `gemini-helium` | `medium` |
 | Close look | Optional, where the Scout is uncertain | Resolve ambiguous action | `antigravity` | `gemini-4-neon` | `high` |
 | Technical advice | Optional codec or render blocker | Read sanitized errors and suggest remedies, without editing or writing code | `codex` | `gpt-6.2-sol` | `medium` |
@@ -40,13 +40,23 @@ Changing a named model or adding cost is always your decision.
 | Role | Material |
 | --- | --- |
 | Coordinator | Your request, progress records and what it needs to assign work |
-| Director | Picture, sound and dialogue for the assigned cuts, plus excerpts and previews of its own edit |
-| Competing candidates | The same event, sound and direction. Neither sees the other's cut |
-| Scout, Close look | Picture and sound for the assigned intervals |
-| Audience | The full preview and a short description of the intended viewer |
+| Director | Assigned source samples and excerpts from the Director's own edit, including both sides of each cut |
+| Competing candidates | The same event, frame times, permitted transcripts and levels. Neither sees the other's cut |
+| Scout, Close look | Samples and permitted sound evidence from assigned source intervals |
+| Audience | Samples from one full preview and a short description of the intended viewer |
 | Technical adviser | Sanitized errors only |
 
 Material goes out by cut, not by folder. Scenes and sound an assignment needs may reach that model's provider, and the first reply tells you so once. Exclude a folder, scene, model or all external transfer in your request, and that limit applies before work is assigned.
+
+### What actually reaches a session
+
+For contract 1.4, [Workshop](../workshop/README.md#observe) prepares frames in time order, levels and optional local transcripts for permitted intervals. The worker opens them with its own tools. A file path or local player cannot establish what reached the model.
+
+- **Helium and Neon** use the samples and sound their tools return. Frame density and sound access can vary.
+- **Astra** uses an image tool and reads timing and text. A supported audio format alone cannot establish direct listening.
+- **Opus** reads images and text. It can estimate when a line ends and leaves voice quality and the mix for you to judge.
+
+No WAV goes to the Coordinator's first observation, a Pilot or Opus. On other assignments the Coordinator must confirm a permitted audio tool for that session first. Only a tool returning the sound itself counts as direct listening. The film keeps its recorded sound.
 
 ## Session count
 
@@ -54,7 +64,7 @@ A named Director needs two sessions, Coordinator and Director. A comparison adds
 
 ## The Audience's response
 
-A fresh Audience session can describe a first impression of the full preview. If it missed why your friend left, compare that reaction with your own before changing the scene. Its notes are optional direction. They are not a score, a test or a condition for approval.
+A fresh Audience session reads the assigned preview's samples in order once. It receives no sources, edit, maker names or production notes. It marks what it missed and gives impressions with times only for the part it received. If it missed why your friend left, compare that reaction with your own. These optional notes never delay your decision.
 
 ## How calls are limited
 

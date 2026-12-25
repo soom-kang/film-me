@@ -2,7 +2,7 @@
 
 [English](skills.md) · **한국어** · [Film Me](../README.ko.md) · [문서 목록](README.ko.md)
 
-[스킬 카탈로그](../workshop/skill-index.json)에는 Film Me에 맞춰 직접 쓴 활용 가이드 27개가 있습니다. v1.4.0의 새 작품에서는 감독이 장면에 도움이 되는 가이드를 골라 응용하거나, 기존 컷만으로 충분하면 생략합니다. 사용자가 가이드를 고르거나 전달하지 않습니다. 제작 절차는 `film-flow`의 workflow v7을, 쓰기 권한은 [작업 지침](../AGENTS.md)을 따릅니다.
+[스킬 카탈로그](../workshop/skill-index.json)에는 Film Me에 맞춰 직접 쓴 활용 가이드 27개가 있습니다. v1.4.1의 새 작품에서는 감독이 장면에 도움이 되는 가이드를 골라 응용하거나, 기존 컷만으로 충분하면 생략합니다. 사용자가 가이드를 고르거나 전달하지 않습니다. 제작 절차는 `film-flow`의 workflow v7을, 쓰기 권한은 [작업 지침](../AGENTS.md)을 따릅니다.
 
 ## clone 범위
 

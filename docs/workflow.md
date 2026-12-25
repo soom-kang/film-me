@@ -22,7 +22,7 @@ It opens a **Run** for this film and reads only the folder you named. File locat
 
 ### Two Pilots
 
-Astra and Opus each receive the picture, sound and dialogue around the question. Neither sees the other's work. Each writes a short `story.md` and instructions in `edit.json`, and Workshop renders both cuts. You see them without names.
+The Coordinator locates the event first. Astra and Opus use the same timed frames, transcript and level changes around the question. Neither sees the other's work. Each writes a short `story.md` and instructions in `edit.json`. Workshop renders both cuts with the recorded sound. You see them without names.
 
 In `pilot-a.mp4` we cut to another friend's reaction as the question ends. In `pilot-b.mp4` we stay on the empty pier. The pause makes you laugh.
 
@@ -32,7 +32,7 @@ In `pilot-a.mp4` we cut to another friend's reaction as the question ends. In `p
 
 ### Let the waves carry the cut
 
-In the rough cut the pier disappears too quickly. The Director keeps the picture a beat longer and lets the waves run into the next shot. There is room to laugh. In `edit.json` the picture and sound now end at different times. The Director plays that range with the dialogue on either side.
+In the rough cut the pier disappears too quickly. The Director keeps the picture a beat longer and lets the waves run into the next shot. There is room to laugh. In `edit.json` the picture and sound now end at different times. Opus compares the frames and speech timing on both sides with `observe --edit`. It marks the join for you to hear in the preview.
 
 Your face turns toward the camera in one shot, so the edit stores a blur for that person and those seconds. In another shot the tracking slips when you pass behind a post. The Director uses a wider angle instead.
 
@@ -44,7 +44,7 @@ In the excerpt the lighthouse covers a smile. Moving it up into the sky saves bo
 
 ### The full preview
 
-The Coordinator shows you the whole film in chat.
+After inspecting adjacent ranges in order, the Director hands in the edit. The Coordinator adopts it and renders the full preview for you. An optional Audience session gets samples of that version alone, in order, once. It marks the times it reached and any gaps.
 
 > Keep the laugh around 2:10. Shorten the harbor view after it.
 
@@ -63,13 +63,13 @@ Workshop renders the approved edit to a new `master.mp4` under `output/film-flow
 | Request | You, Coordinator | Name the folder, the film you want and any limits | The path or footage is unclear |
 | Prepare | Coordinator, Workshop | Open the Run, read the named files, leave out unusable ones and count them | A required scene is missing or nothing can be used |
 | Pilot | Director or two candidates | Cut one event, or one sample from a named Director | **Decision 1** |
-| Edit and finish | Same Director | Build the whole film, refine timing, sound, captions, blur and graphics | A required shot or effect cannot be saved |
+| Edit and finish | Same Director | Build the whole film, refine timing, sound, captions, blur and graphics | A required shot, effect or sound judgment remains unresolved |
 | Full preview | Coordinator, Director | Show the whole film and revise it with your notes | **Decision 2** |
 | Final file | Workshop | Render the approved edit to a new file | **Decision 3** |
 
 Extra cost, publishing, sharing outside the production and a change of named model are always separate questions. There is no separate step for start consent, file registration, transfer approval, viewing proof or technical checklists.
 
-Only the orientation of the cuts in use matters. Reference research is optional. If a worker cannot see or hear a range it needs, it reports the gap instead of describing the scene.
+Only the orientation of the cuts in use matters. Reference research is optional. [Frames and speech timing](models.md#what-actually-reaches-a-session) can support an ordinary cut. If a requirement cannot be settled, the Director looks for an allowed alternative. If none works, you get the time and reason. Independent cuts can continue, but the affected edit stays open.
 
 ## Choosing a Director
 
@@ -83,14 +83,14 @@ If neither Pilot works, say what should change and the direction is discussed ag
 
 ## Who watches first
 
-On a small shoot the Directors work from the footage themselves. For a large collection a Scout may observe it first, and a Close look may settle ranges the Scout could not read. Both are optional and skipped when unavailable. The folder is never uploaded in bulk.
+On a small shoot a named Director starts from the sources. For a comparison, the Coordinator first finds one event and the chosen Director explores the rest after your decision. For a large collection an optional Scout looks for events at 1–2 frames per second. Close look can revisit a brief reaction at 5–12. Without a Scout the same small-shoot approach works event by event. The folder is never uploaded in bulk.
 
 ## Graphics inside the edit
 
 1. **Choose.** Stop here if cuts and ordinary captions suffice.
 2. **Draw.** The Director adapts an example or writes new source. The code runs only in the VM.
-3. **Watch an excerpt.** Play it with neighboring dialogue. Move or remove anything that hides an expression.
-4. **Watch the film.** See the result in the full preview.
+3. **Inspect an excerpt.** Compare the images and nearby dialogue times. Move or remove anything that hides an expression.
+4. **Watch the film.** You see the result in the full preview.
 
 If a **required** effect fails, you are told where and why. If an **optional** one fails, the Director finds another approach. See [materials](materials.md).
 

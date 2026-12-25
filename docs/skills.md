@@ -2,7 +2,7 @@
 
 **English** · [한국어](skills.ko.md) · [Film Me](../README.md) · [Guide](README.md)
 
-The [catalog](../workshop/skill-index.json) contains 27 guides written for Film Me. In a new v1.4.0 film the Director picks a guide that helps the scene, adapts it or leaves the cut alone. You do not select or deliver guides. Film Flow workflow v7 controls the process and [project rules](../AGENTS.md) control who may write what.
+The [catalog](../workshop/skill-index.json) contains 27 guides written for Film Me. In a new v1.4.1 film the Director picks a guide that helps the scene, adapts it or leaves the cut alone. You do not select or deliver guides. Film Flow workflow v7 controls the process and [project rules](../AGENTS.md) control who may write what.
 
 ## What a clone contains
 
