@@ -1,0 +1,55 @@
+# 장면에 자막과 그래픽 합성하기
+
+[English](graphics.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · v1.4.1
+
+먼저 전체 거친 편집을 마친 뒤 일반 컷과 소리만으로 부족한 장면에만 글자, 오버레이, 새 그림, 장면 합성을 `edit.json`에 더합니다. 편집 `[2000, 6000)`의 `"이제 갈까?"` 장면에서 늦게 나오는 웃음 표정이 충분히 읽히면 그래픽을 생략합니다.
+
+![마지막에 적용한 마스크는 화면과 그 위에 놓인 자막을 모두 가릴 수 있습니다.](figures/graphics.ko.svg)
+
+[크게 보기](figures/graphics.ko.svg) · [HTML 원본](figures/graphics.ko.html)
+
+Film Me 루트에서 실행하는 `.venv/bin/python -m workshop`을 아래에서는 `workshop`으로 줄여 씁니다.
+
+## 레이어 합성 순서
+
+Workshop은 반투명 픽셀과 알파 값을 유지하면서 정해진 순서대로 각 컷을 합성합니다.
+
+1. 디코드 후 HLG 또는 PQ 영상을 SDR Rec.709로 한 번 변환합니다.
+2. 저장 픽셀 단계에서 컷 단위 `face_blur`를 적용합니다(인물 마스크와 `skin`은 재개 전용입니다).
+3. `rotate_cw`, `tilt_deg`, `crop`, `fit`, `zoom`을 적용합니다.
+4. 전체 `color` 보정을 적용합니다.
+5. 컷 구성과 최상위 `composites`를 합성합니다.
+6. 등록된 `overlays`와 반입된 새 그림 `graphics`를 올립니다.
+7. `captions`와 겹치지 않는 `titles`(최대 두 줄, 80자)를 그립니다.
+8. 자막까지 덮는 고정된 검은 `protection` `mask`를 최상위에 놓습니다.
+
+## 글자, 오버레이, 장면 합성
+
+| 방식 | 배치 위치 | 계약 `1.4` 규칙 |
+| --- | --- | --- |
+| 로컬 글자 | 최상위 `graphics`(`engine` `"type"`) | `preset`(`plain`, `aside`, `place`), `font` `"local-ko-01"`, 선택적 `motion`을 씁니다. 문구는 `captions`나 `titles`에 두고 `style_ref`로 연결하며, 스타일이 없으면 조립이 멈춥니다 |
+| 등록 오버레이 | 컷의 `overlays`(`source`) | `assets/`의 투명 PNG나 ProRes 4444 MOV를 `start`로 열어 `in_ms`, `out_ms`, `x`, `y`, `w`를 지정합니다. MOV 소리는 무시하고 짧은 영상은 마지막 프레임을 유지합니다 |
+| 장면 합성 | 최상위 `composites` | `1920x1080` 기준 정수 `[x, y, width, height]`와 편집 밀리초로 `behind_person`, `follow`(최대 30 s), `moving_frame`, `split`, `matte_transition`을 지정합니다 |
+
+합성된 `title_id`나 `caption_id` 글자는 기본 위치에서 사라지며 컷 시각과 정확히 일치해야 합니다. `split`은 기본값이 동시 장면이며 `clock.json`이나 같은 원본으로 100 ms 안에 맞추고, 다른 시각이면 `simultaneous`를 `false`로 둡니다. `split`, `moving_frame`, `matte_transition`은 다른 동시 합성을 배제하며 `behind_person` 하나와 `follow` 하나만 겹칠 수 있습니다. 부분 `mask` 위에는 `moving_frame`이나 `split`을 쓰지 않습니다.
+
+## 오프라인 VM에서 만든 그래픽 가져오기
+
+호스트 Workshop은 Director의 그래픽 코드를 직접 실행하지 않습니다. 카탈로그 자료를 재사용하려면 `catalog browse`나 `catalog give --detail`로 조회한 `source`를 `gfx/GRAPHIC/`에 복사해 수정하고 `materials`에 `ref`를 적습니다.
+
+```bash
+workshop gfx export --run RUN_ID --rev r01 --request q07
+workshop gfx accept --run RUN_ID --id j07
+```
+
+보고된 `bundle`을 오프라인 VM으로 옮기고 결과인 `output.mov`와 `receipt.json`을 `return` 폴더에 넣어 `accept`를 실행합니다. 입력이 같으면 하나의 `job_id`를 유지하고, 바뀌면 새 `q` 번호가 필요합니다. `catalog draft`와 `catalog keep`은 시사본 승인 후 사용자가 대화에서 요청할 때만 실행합니다. `catalog retire`와 `catalog revoke`는 사용자 터미널이 필요합니다. `--packet` 옵션과 반입 확인 절차는 재개 전용입니다.
+
+## 멈출 지점과 다음 단계
+
+지정 컷이 합성 구간을 채우지 못하거나, 추적이 벗어나거나, 스타일이 없거나, VM을 쓸 수 없으면 멈춥니다. 길이를 맞추려고 컷을 늘리거나 대사를 옮기지 않습니다. 선택 효과는 구간을 줄이거나 고정 배치하거나 생략합니다. 사용자가 요구한 필수 효과는 해당 구간을 보류하고 대화에서 원인을 보고한 뒤 다른 장면을 계속 작업합니다.
+
+다음으로 `observe --edit`으로 앞뒤 대화와 함께 장면을 확인하고 선택 효과를 다듬거나 뺀 뒤 Coordinator 채택 전에 이음매를 다시 점검합니다.
+
+## 함께 읽기
+
+[오프라인 렌더러](../workshop/renderer/README.ko.md) · [엔진과 실행 환경](engines.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)

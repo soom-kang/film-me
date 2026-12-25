@@ -1,0 +1,43 @@
+# Recovering after a failure
+
+**English** · [한국어](recovery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
+
+When rendering or a tool call stops, Film Me preserves read-only originals in `input/`, every finished edit, Pilot, preview, and master file, and all unrelated scenes. You fix the cause and resume from the narrowest affected checkpoint without overwriting completed work.
+
+![A changed file, an unknown request and a failed output call for different recovery steps.](figures/recovery.svg)
+
+[Full size](figures/recovery.svg) · [HTML source](figures/recovery.html)
+
+In commands below, `workshop` stands for `.venv/bin/python -m workshop` at the Film Me root.
+
+## Failure causes and safe resume points
+
+| Cause of stop | Preserved work | Safe resume point |
+| --- | --- | --- |
+| Master render failed | Approved revision, `edit.json`, preview, and earlier attempts | Fix the cause and render the next attempt such as `a02` on the same revision |
+| Source used in Pilot changed | Unrelated scenes and untouched originals | Run `start` on that path, rebuild Pilot, and confirm approval 1 again |
+| Source used only in full edit changed | Pilot direction, approval 1, and unrelated scenes | Run `start` on that path, rebuild in a new revision, and confirm approval 2 again |
+| Unused source changed | All edits, renders, and approvals | No rework required |
+| Task expired, failed, or cancelled | Last adopted state and finished renders | Ignore late output and assign a new task ID, or the next folder if already rendered |
+| Scout, Close look, or Audience unavailable | Active run and local files | Skip the optional role and continue |
+| Designated Director or both candidates unavailable | Local preparation and `brief.md` | Explain the constraint and stop without swapping models |
+
+## Example of isolated recovery
+
+Suppose revision `r01`, featuring the delayed laugh on `S001`, holds approval 2 and `workshop master --run RUN_ID --rev r01 --attempt a01` stops from a local render error. Revision `r01`, its preview, and approval 2 stay intact, so after resolving the error the Coordinator renders `a02` without re-editing. If `S001` was used only in the full film and later changes on disk, running `workshop start --run RUN_ID input/PATH` updates its version, invalidates only cuts referencing `S001` along with their caches and outputs, and keeps Pilot direction and untouched scenes while the Director creates `r02` for approval 2.
+
+## Handoff states and tool errors
+
+Dispatch work in Orca once only when `workshop task` returns `send` as `true` (`false` means the request already exists). If Orca cannot confirm a task state, record `unknown` with `update` and hold without resending. When a linked comparison candidate is `unknown`, pause the other candidate's pilot observation. Cancel only after Orca confirms the stop.
+
+Render full Pilots or previews only after a successful `worker_done`, reading its output, and confirming `adopted` as `true`. An `expired` request closes with `adopted` as `false` and its late output stays excluded. If `edit.json` changes after recording `result`, assign a new task ID and adopt again, or move to the next folder if already rendered.
+
+Report tool, codec, extraction, or transcription errors with the exact step after removing secrets and personal paths, using aliases such as `clip-03`. Technical recovery (`gpt-6.2-sol`, `medium`) gives technical advice only. If face tracking loses a subject, shorten the blur range, add `keys`, add a `box` for an ambiguous target, or switch shots.
+
+## When to stop and next step
+
+Stop when a task remains `unknown`, when a required Director or offline render VM is unavailable, when one Pilot candidate remains and needs the user's choice to continue alone, or when a required scene lacks observation evidence (holding only the dependent edit while independent cuts continue). Never overwrite rendered folders, reuse an attempt number, drop required brief effects, or run VM graphics on the host. Next, run `workshop task --run RUN_ID` without `--file` to refresh changed sources and inspect live state before taking the narrowest valid resume step.
+
+## Keep reading
+
+[Resume or restart](https://github.com/soom-kang/film-flow/blob/main/docs/recovery.md) · [Workspace and records](workspace.md) · [Workshop CLI and edit.json](../workshop/README.md) · [Earlier contracts](legacy.md)

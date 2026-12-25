@@ -1,85 +1,52 @@
-# 모델과 역할
+# 세션별로 열 수 있는 자료
 
-[English](models.md) · **한국어** · [Film Me](../README.ko.md) · [문서 목록](README.ko.md)
+[English](models.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · v1.4.1
 
-[항구 이야기](workflow.ko.md#항구-이야기)에서는 Astra 6.3이 진행을 맡고, Astra 6.3과 Claude Opus 5.6이 각각 시안을 만듭니다. 사용자가 마음에 드는 편을 고르면 그 감독이 끝까지 맡습니다. 세션과 모델, 작업 배정은 진행 담당자(Coordinator)가 관리합니다. 사용자가 세션을 찾거나 설정을 확인하지 않습니다.
+이 세션에서 허용된 도구로 직접 확인한 화면, 글, 소리만 기록합니다. Mac에 파일이 있거나 Orca 요청에 경로가 들어 있어도 모델이 보고 들은 범위는 알 수 없습니다. 접근 가능 여부를 시험하려고 별도로 호출하지 마세요.
 
-![Coordinator, Director, Scout, Audience의 역할과 필요할 때만 쓰는 기술 자문](figures/roles.ko.svg)
+![observe가 만든 파일, 세션 도구가 돌려준 자료, 모델이 실제 확인한 구간을 흐름도로 구분합니다.](figures/models.ko.svg)
 
-[도식 크게 보기](figures/roles.ko.svg) · [HTML 원본](figures/roles.ko.html)
+[크게 보기](figures/models.ko.svg) · [HTML 원본](figures/models.ko.html)
 
-## 모델 조회표
+<a id="세션에-실제로-전달되는-자료"></a>
 
-`--agent`는 Orca가 실행할 에이전트, `--model`은 모델 ID, `--effort`는 추론 강도입니다. 배정 기준은 [Film Flow의 역할 표](https://github.com/soom-kang/film-flow/blob/main/skills/film-flow/SKILL.md#roles-and-models)입니다.
+## 자료가 세션에 도착하는 과정
 
-| 역할 | 참여하는 때 | 맡는 일 | `--agent` | `--model` | `--effort` |
-| --- | --- | --- | --- | --- | --- |
-| Coordinator | 요청부터 납품까지 | 새 Run 시작, 진행 관리, 출력 요청 | `codex` | `gpt-6.3-astra` | `xhigh` |
-| Astra 감독 | 감독으로 지정했거나 후보를 비교할 때 | 이야기부터 마무리까지 연출 | `codex` | `gpt-6.3-astra` | `xhigh` |
-| Opus 감독 | 감독으로 지정했거나 후보를 비교할 때 | 이야기부터 마무리까지 연출 | `claude` | `claude-opus-5-6` | `xhigh` |
-| Astra 감독 작품의 Audience | **선택** | 첫인상 전달 | `claude` | `claude-opus-5-6` | `high` |
-| Opus 감독 작품의 Audience | **선택** | 첫인상 전달 | `codex` | `gpt-6.3-astra` | `high` |
-| Scout | **선택.** 대량 촬영분 | 감독을 위해 촬영분 관찰 | `antigravity` | `gemini-helium` | `medium` |
-| Close look | **선택.** Scout가 판단을 보류한 구간 | 의미가 모호한 구간의 정밀 관찰 | `antigravity` | `gemini-4-neon` | `high` |
-| 기술 자문 | **선택.** 코덱이나 렌더 오류로 막혔을 때 | 정리된 오류 문구를 읽고 해결 방법 제안. 편집과 코드 작성은 하지 않음 | `codex` | `gpt-6.2-sol` | `medium` |
+Workshop은 계약 1.4를 세 단계로 나누어 적용합니다. 먼저 `observe`(`--source`, `--edit`, `--preview`)가 Orca 세션 ID, 화면과 소리의 별도 허용 범위, 입력 해시를 확인한 뒤 밀리초 정수 구간 `[start, end)`를 추출합니다. 요청당 최대 30초, 정수 1~24 fps(기본 1 fps), `ceil(duration_ms * fps / 1000) <= 48` 기준 최대 48장입니다. 파일은 `observations/` 아래에 저장되며 JSON 응답으로 `path`와 `observation.json`을 돌려줍니다. 둘째로 세션은 허용된 도구로 지정된 파일만 엽니다. 셋째로 생성된 파일과 별개로 실제 확인한 범위를 기록합니다. 낱장 프레임을 열어 본 일은 연속 재생으로 계산하지 않습니다.
 
-## 모델을 쓸 수 없을 때
+<a id="모델-조회표"></a>
+<a id="역할별로-쓰는-자료"></a>
+<a id="세션-수"></a>
 
-| 쓸 수 없는 역할 | 진행 방법 |
-| --- | --- |
-| Scout, Close look, Audience | 생략하고 계속합니다 |
-| 감독을 지정하지 않았고 후보 중 한 명 | 로컬 준비를 마친 뒤 가능한 감독 한 명으로 진행할지 묻습니다 |
-| 한 후보. 사용자가 이미 다른 감독을 지정함 | 묻지 않고 계속합니다 |
-| 꼭 필요한 감독 | 가능한 로컬 준비까지 하고 제약을 설명합니다 |
-| 두 후보 모두 | 그 단계에서 멈춥니다. 다른 모델로 자동 대체하지 않습니다 |
+## 역할별 세션 도구
 
-지정한 모델을 바꾸거나 비용을 더 쓰는 일은 언제나 사용자가 결정합니다.
+역할 배정은 각 에이전트와 세션 도구를 짝지으며 요청한 모델과 effort는 Orca가 확인한 실제 값과 분리합니다. 같은 모델을 쓰더라도 Coordinator와 Astra Director는 서로 다른 세션으로 동작합니다.
 
-## 역할별로 쓰는 자료
+| 실행 환경과 역할 | 화면과 텍스트 도구 | 직접 청취(`--audio`) |
+| --- | --- | --- |
+| Antigravity(`gemini-helium` Scout, `gemini-4-neon` Close look) | 도구가 실제로 돌려준 시각 표본만 사용 | 검증된 `audio_tool`이 있을 때만 허용 |
+| Codex(`gpt-6.3-astra` Coordinator, Astra Director, Astra Audience) | `view_image` 같은 도구로 시간순 PNG와 텍스트 열람 | 검증된 `audio_tool`을 갖춘 Astra 본편 편집과 Astra Audience만 허용 |
+| Claude Code(`claude-opus-5-6` Opus Director, Opus Audience) | `Read`로 개별 PNG, 짧은 구간, 텍스트 열람 | 제공하지 않음 |
 
-| 역할 | 자료 |
-| --- | --- |
-| Coordinator | 사용자의 요청, 진행 기록, 작업 배정에 필요한 정보 |
-| Director | 배정된 원본 표본과 컷 양쪽을 포함한 자기 편집의 구간 자료 |
-| 비교 후보 | 같은 사건과 시각의 화면 표본, 허용된 전사와 음량. 상대의 결과는 보지 않음 |
-| Scout, Close look | 배정된 원본 구간의 표본과 허용된 소리 자료 |
-| Audience | 한 판의 전체 시사본 표본과 짧은 대상 관객 설명 |
-| 기술 자문 | 민감한 내용을 지운 오류 문구 |
+<a id="audience의-감상"></a>
 
-자료는 폴더가 아니라 컷 단위로 전달합니다. 배정한 작업에 필요한 장면과 소리가 해당 모델의 제공사에 전달될 수 있으며 첫 응답에서 한 번 알립니다. 요청할 때 폴더, 장면, 모델 또는 외부 전송을 제외하면 작업을 배정하기 전에 반영합니다.
+## 소리를 들었다고 기록할 수 있는 조건
 
-### 세션에 실제로 전달되는 자료
+각 프레임은 실제로 표본을 뽑은 시각인 `at_ms`(사진은 `null`)를 담으며 프레임 사이의 공백은 미확인으로 남습니다. 프레임 한 장으로는 움직임을 단정할 수 없습니다. `--sound`는 100 ms 단위 `rms_dbfs` 음량(모두 0인 구간은 `null`)을 제공하며 한국어 로컬 MLX Whisper를 쓰는 `--transcribe`와 `--audio`에 필수입니다. 빈 `ok` 전사가 무음을 뜻하지 않으므로 `ok`, `not_requested`, `no_stream`, `no_frames`, `no_samples`, `unavailable`, `failed`를 구분합니다. 초기 owner 관찰, 모든 Pilot, Opus에는 WAV를 제공하지 않습니다. 그 외 대상도 Coordinator가 허용 도구를 `audio_tool`에 기록하고 그 도구가 실제 소리를 돌려줄 때만 청취로 인정합니다. 직접 듣지 못한 말투, 잡음, 겹치는 대화, 믹스는 재생 확인 대상으로 남깁니다.
 
-계약 1.4에서는 [Workshop](../workshop/README.ko.md#observe)이 허용 구간의 시간순 화면 표본과 음량, 선택한 전사를 로컬에서 만듭니다. 작업자는 자기 세션의 도구로 자료를 엽니다. 파일 경로나 재생기 실행만으로 모델이 무엇을 보고 들었는지 알 수 없습니다.
+<a id="사용량을-줄이는-근거"></a>
 
-- **Helium과 Neon**은 도구가 실제로 돌려준 표본과 소리를 씁니다. 표본 밀도와 소리 전달 여부는 달라질 수 있습니다.
-- **Astra**는 이미지 도구로 화면을 보고 시각과 글을 읽습니다. 지원하는 음성 형식만으로 직접 들었다고 판단하지 않습니다.
-- **Opus**는 이미지와 글을 읽습니다. 말끝을 추정할 수 있고 목소리와 실제 믹스는 사용자가 판단합니다.
+## S001 관찰 예시
 
-Coordinator의 최초 관찰, 시안과 Opus에는 WAV를 전달하지 않습니다. 그 밖의 배정은 Coordinator가 해당 세션에서 허용된 음성 도구를 먼저 확인합니다. 도구가 소리 자체를 돌려줬을 때만 직접 들었다고 적습니다. 편집한 영상에는 촬영한 소리가 들어갑니다.
+`S001`의 `[10000, 14000)` 구간에서 늦게 나온 웃음을 12 fps로 확인하면 PNG 48장이 나옵니다(12 fps로 5초를 보려면 4초와 1초로 나눕니다). 초기 관찰과 Pilot에는 WAV가 없으므로 세션은 전사에서 "이제 갈까?"를 읽고 시간순 프레임으로 표정 변화를 확인하며 웃음소리는 미확인으로 남깁니다.
 
-## 세션 수
+<a id="모델을-쓸-수-없을-때"></a>
+<a id="재개-전용--계약-1013"></a>
 
-감독을 지정하면 Coordinator와 Director 두 세션을 씁니다. 비교할 때는 후보 한 명이 더 필요합니다. Scout, Close look, Audience, 기술 자문은 쓸 때마다 한 세션씩 늘어납니다. 선택되지 않은 후보의 작업은 시안으로 끝납니다. 선택된 감독은 같은 세션을 유지해 웃음의 호흡을 마지막 컷까지 이어 갑니다.
+## 멈출 시점과 다음 단계
 
-## Audience의 감상
+배정이 유효한 동안 도구 오류가 나면 원인을 확인한 뒤 한 번만 다시 시도합니다. 입력이 바뀌거나 배정이 만료되거나 `unknown`이 되거나 연결된 상대 Pilot 상태가 `unknown`이거나 권한 요청이 거절되면 즉시 멈춥니다. 전체 프록시, 다른 도구, 다른 폴더로 제한을 우회하지 마십시오. 필수 장면이나 음향 판단의 근거가 허용 범위 어디에도 없으면 구간과 원인을 보고하고 해당 판단은 보류합니다. 영향이 없는 다른 작업은 이어 갑니다. 다음 단계로 확인한 표본 범위와 공백을 인계해 Coordinator가 역할 배정을 맞추고 사용자가 채팅에서 재생 결과를 판단하도록 돕습니다.
 
-새 Audience 세션이 맡은 시사본의 표본을 순서대로 한 번 읽습니다. 원본, 편집 파일, 제작자 이름과 제작 메모는 받지 않습니다. 놓친 부분을 표시하고 실제로 읽은 구간의 첫인상만 시각과 함께 적습니다. 친구가 걸어 나간 이유를 이해하지 못했다면 사용자의 첫인상과 비교해 보세요. 이 메모는 선택 사항이라 사용자의 결정을 기다리게 하지 않습니다.
+## 함께 읽기
 
-## 사용량을 줄이는 근거
-
-소량 촬영분에서는 Scout를 생략합니다. 두 후보는 같은 짧은 사건으로 작업합니다. 렌더, 합성, 추적은 로컬 도구가 하므로 모델을 부르지 않습니다. 감독이 그래픽 소스를 쓰고 고치는 호출은 늘 수 있습니다. 납품본은 Workshop만으로 출력합니다. 실제 작품의 절감액과 소요 시간은 측정하지 않았습니다.
-
-## 재개 전용 · 계약 1.0~1.3
-
-아래 규칙은 v1.4.0 이전에 시작한 Run을 [처음의 스킬](https://github.com/soom-kang/film-flow/blob/v1.3.0/skills/film-flow/SKILL.md#roles-and-models)로 이어 갈 때 씁니다.
-
-![Astra 감독은 Opus가, Opus 감독은 Astra가 독립 시청을 맡는 구성](figures/audience.ko.svg)
-
-[도식 크게 보기](figures/audience.ko.svg) · [HTML 원본](figures/audience.ko.html)
-
-- 요청한 모델과 effort, Orca가 보고한 값을 따로 기록합니다. 서로 다르면 해당 역할을 멈추고 사용자에게 묻습니다.
-- 모든 역할은 자기에게 해제된 사본만 봅니다. Coordinator도 원본이나 다른 역할의 사본을 열지 않습니다. packet 하나를 역할, 모델, 세션, 목적 하나에 묶습니다. 세션이나 모델이 바뀌면 그 역할을 멈추고 이전 packet과 허락을 거둔 뒤 새로 시작합니다. 방법은 [허락, 해제, 전달](../workshop/README.ko.md#허락-해제-전달)에 있습니다.
-- 이 Run에서는 Audience가 필수입니다. 첫 안전한 전체 `preview.mp4`를 되감지 않고 한 번 봅니다. 사용자가 같은 판을 끝까지 본 뒤 감상을 공개합니다. 두 파일의 해시가 같아야 합니다. Audience에게 허락할 수 없는 얼굴이나 소리가 있으면 Review를 보류합니다. 직접 그린 그림이 보이면 사용자가 끝까지 본 뒤 자신의 터미널에서 해제합니다.
-- 추가 호출과 전송마다 허락을 받습니다. Close look은 Discover에서 관찰한 원본 총길이의 10% 이내로 제한합니다. 유료 사용 기본 한도는 0입니다. 총한도를 넘길 수 있거나 사용량을 측정할 수 없으면 다음 호출을 보류합니다.
-- 비교 후보와 Audience에게는 개인 취향, 카드, 스킬, 재료 목록과 제작 키트, 공유 폴더, 해제 기록을 전달하지 않습니다. Protected에서는 도구로 격리를 강제할 수 없으면 접근 전에 멈춥니다.
+[역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/main/docs/models.ko.md) · [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/main/docs/observation.ko.md) · [관찰 결과 읽기](observation.ko.md)

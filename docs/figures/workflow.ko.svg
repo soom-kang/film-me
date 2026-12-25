@@ -1,29 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" class="fig" role="img" lang="ko" aria-labelledby="workflow-title workflow-desc">
-<title id="workflow-title">아홉 단계와 세 번의 승인</title>
-<desc id="workflow-desc">사용자가 방향과 편집본, 최종 파일을 차례로 결정합니다. 01–03 · Brief · Ingest · Discover · 조건 합의와 보호, 장면 관찰. 04–05 · Story · Pilot · ①  감독과 방향 선택. 06–08 · Edit · Polish · Review · ②  전체 시사본 승인. 09 · Master · ③  시청한 파일 수락. 업로드나 공개에는 별도 허락이 필요합니다.</desc>
-<defs><style>text{font-family:Geist,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","DejaVu Sans",sans-serif}.strong{font-weight:700}.serif{font-family:Georgia,"Apple SD Gothic Neo","Noto Sans KR",serif}.mono{font-family:"SFMono-Regular",Consolas,monospace}.paper{fill:#faf6ed}text,.ink{fill:#163f35}.soft{fill:#e4ebe3}.minor{fill:#4a645a}.accent{fill:#a23f2b}.reverse{fill:#faf6ed}.wire{stroke:#4a645a}.rule{stroke:#c3cabd}.signal{stroke:#a23f2b}</style></defs>
-<rect x="0" y="0" width="960" height="600" rx="0" class="paper"/>
-<g transform="translate(44 24) scale(1.25)" color="#163f35"><path class="ink" fill-rule="evenodd" d="M2 10Q2 4 8 4H24Q30 4 30 10V22Q30 28 24 28H8Q2 28 2 22ZM6 10V22Q6 24 8 24H16L18 16H22L24 24Q26 24 26 22V10Q26 8 24 8H8Q6 8 6 10ZM7 10L17 12V14L7 16ZM18 11H22V14H18Z"/></g>
-<text x="96" y="54" text-anchor="start" font-size="26" class="serif strong">Film Me</text>
-<text x="912" y="52" text-anchor="end" font-size="16" class="mono minor">V1.2   /   WORKFLOW</text>
-<path d="M48 80L912 80" class="rule" stroke-width="1" fill="none"/>
-<text x="48" y="136" text-anchor="start" font-size="36" class="serif strong">아홉 단계와 세 번의 승인</text>
-<text x="48" y="176" text-anchor="start" font-size="20" class="minor">사용자가 방향과 편집본, 최종 파일을 차례로 결정합니다.</text>
-<rect x="48" y="220" width="864" height="68" rx="4" class="soft"/>
-<text x="68" y="261" text-anchor="start" font-size="18" class="mono strong minor">01–03</text>
-<text x="160" y="261" text-anchor="start" font-size="20" class="strong">Brief · Ingest · Discover</text>
-<text x="488" y="261" text-anchor="start" font-size="19" class="">조건 합의와 보호, 장면 관찰</text>
-<text x="68" y="329" text-anchor="start" font-size="18" class="mono strong minor">04–05</text>
-<text x="160" y="329" text-anchor="start" font-size="20" class="strong">Story · Pilot</text>
-<text x="488" y="329" text-anchor="start" font-size="19" class="">①  감독과 방향 선택</text>
-<rect x="48" y="356" width="864" height="68" rx="4" class="soft"/>
-<text x="68" y="397" text-anchor="start" font-size="18" class="mono strong minor">06–08</text>
-<text x="160" y="397" text-anchor="start" font-size="20" class="strong">Edit · Polish · Review</text>
-<text x="488" y="397" text-anchor="start" font-size="19" class="">②  전체 시사본 승인</text>
-<text x="68" y="465" text-anchor="start" font-size="18" class="mono strong accent">09</text>
-<text x="160" y="465" text-anchor="start" font-size="20" class="strong">Master</text>
-<text x="488" y="465" text-anchor="start" font-size="19" class="">③  시청한 파일 수락</text>
-<path d="M48 524L912 524" class="rule" stroke-width="1" fill="none"/>
-<rect x="48" y="550" width="6" height="24" rx="0" class="accent"/>
-<text x="72" y="570" text-anchor="start" font-size="19" class="strong">업로드나 공개에는 별도 허락이 필요합니다.</text>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="workflow.ko-title workflow.ko-desc" style="min-width:960px" id="workflow-ko-root">
+<title id="workflow.ko-title">장면 메모부터 최종본까지</title>
+<desc id="workflow.ko-desc">아홉 단계 중 파일이 바뀌는 네 지점입니다. 번호는 아래 표의 제작 단계와 같습니다.</desc>
+<defs>
+      <style>#workflow-ko-root { color: #163f35; font-family: Geist,Arial,'Apple SD Gothic Neo','Noto Sans KR',sans-serif; }
+      #workflow-ko-root .diagram-container { overflow-x:auto; width:100% }</style>
+<marker id="workflow-ko-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#46655c"/></marker>
+<marker id="workflow-ko-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a23f2b"/></marker>
+<marker id="workflow-ko-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#163f35"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="600" rx="0" fill="#faf6ed" stroke="none" stroke-width="1"/>
+<text x="48" y="48" font-size="16" font-weight="700" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">FILM ME</text>
+<text x="912" y="48" font-size="15" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="end" fill="#46655c">개념</text>
+<line x1="48" y1="68" x2="912" y2="68" stroke="#a6b6aa" stroke-width="1"/>
+<text x="48" y="126" font-size="34" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">장면 메모부터 최종본까지</text>
+<line x1="48" y1="540" x2="912" y2="540" stroke="#a6b6aa" stroke-width="1"/>
+<text x="48" y="576" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#46655c">아홉 단계 중 파일이 바뀌는 네 지점입니다. 번호는 아래 표의 제작 단계와 같습니다.</text>
+<line x1="156" y1="312" x2="330" y2="312" stroke="#46655c" stroke-width="2" marker-end="url(#workflow-ko-arrow)"/>
+<line x1="390" y1="312" x2="565" y2="312" stroke="#46655c" stroke-width="2" marker-end="url(#workflow-ko-arrow)"/>
+<line x1="625" y1="312" x2="800" y2="312" stroke="#46655c" stroke-width="2" marker-end="url(#workflow-ko-arrow)"/>
+<circle cx="128" cy="312" r="26" fill="#163f35"/>
+<text x="128" y="319" font-size="19" font-weight="600" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#fffdf7">03</text>
+<text x="128" y="248" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">장면 탐색</text>
+<text x="128" y="384" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">moments.md</text>
+<circle cx="362" cy="312" r="26" fill="#163f35"/>
+<text x="362" y="319" font-size="19" font-weight="600" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#fffdf7">04</text>
+<text x="362" y="248" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">이야기 구성</text>
+<text x="362" y="384" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">story.md</text>
+<circle cx="597" cy="312" r="26" fill="#a23f2b"/>
+<text x="597" y="319" font-size="19" font-weight="600" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#fffdf7">06</text>
+<text x="597" y="248" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#a23f2b">편집</text>
+<text x="597" y="384" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">edit.json</text>
+<circle cx="832" cy="312" r="26" fill="#163f35"/>
+<text x="832" y="319" font-size="19" font-weight="600" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#fffdf7">09</text>
+<text x="832" y="248" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">최종본</text>
+<text x="832" y="384" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">master.mp4</text>
 </svg>

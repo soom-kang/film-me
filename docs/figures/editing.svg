@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="editing-title editing-desc" style="min-width:1280px" id="editing-root">
+<title id="editing-title">Two cuts on the edit clock</title>
+<desc id="editing-desc">S001 ends at edit time 6 s, where S002 begins.</desc>
+<defs>
+      <style>#editing-root { color: #163f35; font-family: Geist,Arial,'Apple SD Gothic Neo','Noto Sans KR',sans-serif; }
+      #editing-root .diagram-container { overflow-x:auto; width:100% }</style>
+<marker id="editing-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#46655c"/></marker>
+<marker id="editing-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a23f2b"/></marker>
+<marker id="editing-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#163f35"/></marker>
+</defs>
+<rect x="0" y="0" width="1280" height="720" rx="0" fill="#faf6ed" stroke="none" stroke-width="1"/>
+<text x="56" y="48" font-size="16" font-weight="700" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">FILM ME</text>
+<text x="1224" y="48" font-size="15" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="end" fill="#46655c">TECHNICAL REFERENCE</text>
+<line x1="56" y1="68" x2="1224" y2="68" stroke="#a6b6aa" stroke-width="1"/>
+<text x="56" y="126" font-size="40" font-weight="500" font-family="Instrument Serif,Georgia,Noto Serif KR,AppleMyungjo,serif" text-anchor="start" fill="#163f35">Two cuts on the edit clock</text>
+<line x1="56" y1="660" x2="1224" y2="660" stroke="#a6b6aa" stroke-width="1"/>
+<text x="56" y="696" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#46655c">S001 ends at edit time 6 s, where S002 begins.</text>
+<text x="88" y="200" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">Source time    ·    S001 → S002</text>
+<line x1="88" y1="264" x2="312" y2="264" stroke="#a6b6aa" stroke-width="2"/>
+<rect x="312" y="232" width="480" height="64" rx="4" fill="#f7e4da" stroke="#a23f2b" stroke-width="1"/>
+<text x="552.0" y="271" font-size="19" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#a23f2b">S001    ·    4 s    ×    1.0</text>
+<line x1="312" y1="296" x2="312" y2="312" stroke="#46655c" stroke-width="2"/>
+<text x="312" y="340" font-size="19" font-weight="500" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#46655c">10 s</text>
+<line x1="792" y1="296" x2="792" y2="312" stroke="#46655c" stroke-width="2"/>
+<text x="792" y="340" font-size="19" font-weight="500" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#46655c">14 s</text>
+<rect x="792" y="232" width="240" height="64" rx="4" fill="#efece0" stroke="#46655c" stroke-width="1"/>
+<text x="912" y="271" font-size="18" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">S002  ·  0–2 s</text>
+<text x="88" y="436" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">Edit time</text>
+<line x1="88" y1="500" x2="312" y2="500" stroke="#a6b6aa" stroke-width="2"/>
+<rect x="312" y="468" width="480" height="64" rx="4" fill="#f7e4da" stroke="#a23f2b" stroke-width="1"/>
+<text x="552.0" y="507" font-size="19" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#a23f2b">S001    ·    4 s    ×    1.0</text>
+<line x1="312" y1="532" x2="312" y2="548" stroke="#46655c" stroke-width="2"/>
+<text x="312" y="576" font-size="19" font-weight="500" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#46655c">2 s</text>
+<line x1="792" y1="532" x2="792" y2="548" stroke="#46655c" stroke-width="2"/>
+<text x="792" y="576" font-size="19" font-weight="500" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#46655c">6 s</text>
+<rect x="792" y="468" width="240" height="64" rx="4" fill="#efece0" stroke="#46655c" stroke-width="1"/>
+<text x="912" y="507" font-size="18" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">S002  ·  6–8 s</text>
+<line x1="552" y1="300" x2="552" y2="464" stroke="#46655c" stroke-width="2" marker-end="url(#editing-arrow)"/>
+<line x1="912" y1="300" x2="912" y2="464" stroke="#46655c" stroke-width="2" marker-end="url(#editing-arrow)"/>
+</svg>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>장면의 질문에서 참고 카드 적용 판단까지</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#faf6ed; color:#163f35; font-family:Geist,Arial,'Apple SD Gothic Neo','Noto Sans KR',sans-serif }
+main { max-width:960px; margin:0 auto }
+.diagram-container { overflow-x:auto; width:100% }
+svg { display:block; min-width:960px }
+</style>
+</head>
+<body>
+<main><div class="diagram-container">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="references.ko-title references.ko-desc" style="min-width:960px">
+<title id="references.ko-title">장면의 질문에서 참고 카드 적용 판단까지</title>
+<desc id="references.ko-desc">촬영본 관찰에서 생긴 질문으로 참고 카드를 확인하고 편집 적용 또는 생략을 판단하는 순환을 보여 줍니다.</desc>
+<defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#46655c"/></marker>
+<marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a23f2b"/></marker>
+<marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#163f35"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="600" rx="0" fill="#faf6ed" stroke="none" stroke-width="1"/>
+<text x="48" y="48" font-size="16" font-weight="700" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">FILM ME</text>
+<text x="912" y="48" font-size="15" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="end" fill="#46655c">개념</text>
+<line x1="48" y1="68" x2="912" y2="68" stroke="#a6b6aa" stroke-width="1"/>
+<text x="48" y="126" font-size="34" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">장면의 질문에서 참고 카드 적용 판단까지</text>
+<line x1="48" y1="540" x2="912" y2="540" stroke="#a6b6aa" stroke-width="1"/>
+<text x="48" y="576" font-size="15" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#46655c">촬영본 관찰에서 생긴 질문으로 참고 카드를 확인하고 편집 적용 또는 생략을 판단하는 순환을 보여 줍니다.</text>
+<line x1="356" y1="236" x2="604" y2="236" stroke="#46655c" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="744" y1="284" x2="744" y2="392" stroke="#46655c" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="604" y1="440" x2="356" y2="440" stroke="#46655c" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="216" y1="392" x2="216" y2="284" stroke="#46655c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="76" y="188" width="280" height="96" rx="8" fill="#f7e4da" stroke="#a23f2b" stroke-width="2"/>
+<text x="216" y="232" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#a23f2b">장면 확인</text>
+<text x="216" y="258" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">궁금한 점 찾기</text>
+<rect x="604" y="188" width="280" height="96" rx="8" fill="#fffdf7" stroke="#a6b6aa" stroke-width="1"/>
+<text x="744" y="232" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">참고 카드</text>
+<text x="744" y="258" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">근거 확인</text>
+<rect x="604" y="392" width="280" height="96" rx="8" fill="#fffdf7" stroke="#a6b6aa" stroke-width="1"/>
+<text x="744" y="436" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">시도 또는 생략</text>
+<text x="744" y="462" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">장면 의도 유지</text>
+<rect x="76" y="392" width="280" height="96" rx="8" fill="#fffdf7" stroke="#a6b6aa" stroke-width="1"/>
+<text x="216" y="436" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">편집본으로 돌아가기</text>
+<text x="216" y="462" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">앞뒤 맥락 확인</text>
+</svg>
+</div></main>
+</body>
+</html>

@@ -1,103 +1,54 @@
-# Directing a scene
+# How long should the cut hold?
 
-**English** · [한국어](creative-direction.ko.md) · [Film Me](../README.md) · [Guide](README.md)
+**English** · [한국어](creative-direction.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
 
-Film Me's Hybrid approach starts with the scene. A joke, a passing expression and the quiet of a landscape can all belong in the same film.
+In Film Me 1.4.1, creative intent moves from user chat and `brief.md` into cut, sound, and effect decisions by one Director from observed evidence. Every kept scene requires clear change, honest conversation timing, and restrained effects.
 
-![In this L-cut, the next shot begins while the waves are still audible.](figures/direction.svg)
+![Cut to a quick reaction or wait for a smile, then inspect the join in context.](figures/creative-direction.svg)
 
-[Full-size figure](figures/direction.svg) · [HTML source](figures/direction.html)
+[Full size](figures/creative-direction.svg) · [HTML source](figures/creative-direction.html)
 
-## Watch before deciding
+<a id="watch-before-deciding"></a>
+<a id="follow-time-and-return-to-real-events"></a>
+<a id="let-the-story-set-the-length"></a>
 
-Who spoke? Who reacted? What was left in the frame? Record the evidence in [moment notes](../style/MOMENT.md).
+## Grounds for Keeping a Scene
 
-At the harbor a friend asks a question and walks away. The joke comes in three beats, the question, the listener's face and the space where the speaker stood. Give each enough time to register.
+User chat and `brief.md` set creative direction and limits, while Coordinator instructions define the assigned packet. One Director makes all story, cut, and pacing choices inside that packet.
 
-## Leave room for the reaction
+Write one line for what shifts from a Sequence's start to end. Keep a shot when cutting it loses a needed fact, relationship beat, place shift, or breath. Follow chronological order, pair angles only when shared sound or action proves overlap, and finish one full rough cut before polishing. Story sets duration without length quotas.
 
-Sometimes the laugh arrives after the words. Stay for a late reply or a baffled look. Let the expression carry the joke without a second explanation in the captions.
+<a id="leave-room-for-the-reaction"></a>
+<a id="let-the-landscape-breathe"></a>
+<a id="choose-a-cadence"></a>
+<a id="keep-the-sound-of-the-place"></a>
+<a id="the-directors-discretion"></a>
 
-Respect the person's actual mood. Never turn distress or sadness into a punchline or cut away the context that explains a reaction.
+## Dialogue, Reactions, and Pauses
 
-## Let the landscape breathe
+Preserve spoken order and pair each reaction with its cause. Join scenes through recorded dialogue and location sound with J-cuts and L-cuts, keeping room tone alive through pauses.
 
-Waves, an empty road or a distant boat can give a feeling time to settle or introduce a new place. Trim similar views when they slow the story.
+Inspect events at 1–2 fps, reactions at 5–12 fps, and fast cuts briefly up to 24 fps. Count only directly returned session audio as heard sound, never infer silence from blank transcripts, and work without WAV in Pilots. On `S001` `[10000, 14000)` at 12 fps, placed at `[2000, 6000)`, one speaker asks "이제 갈까?" and the other smiles late. One Pilot candidate cuts right after the question, while the other holds through the smile with room tone alive. Neither sees the other's cut.
 
-## Choose a cadence
+<a id="zoom-for-a-reason"></a>
+<a id="blur-only-what-was-asked"></a>
+<a id="give-the-words-a-place"></a>
+<a id="when-to-draw"></a>
+<a id="give-each-layer-a-job"></a>
+<a id="keep-color-and-skin-natural"></a>
 
-Delivery stays at 30 fps. Within it you can change how often the image changes.
+## When to Omit Effects
 
-| Scene | Starting point |
-| --- | --- |
-| Conversation, walking, panning | 30 |
-| Quiet landscape or a still moment | Compare 24 and 25. Return to 30 if movement looks uneven |
-| Falling object or brief impact | Half speed from 60 fps footage |
+Recorded footage, dialogue, and location sound form the baseline. Film Me adds no background music or sound effects, and contract 1.4 has no skin retouching. Zoom, place `titles`, graphics, styled captions, and object separation remain optional, making keeping raw footage, modifying, drawing anew, and omitting equal choices.
 
-A cadence of 24 or 25 repeats some frames. Keep visible synchronized speech at normal speed.
+Skip graphics when expressions read clearly, as on `S001`. Keep Korean captions faithful to the speaker's voice without telling viewers how to feel, and exclude dialogue, place names, and realistic likenesses from graphics. Apply face blur only to user-requested subjects and ranges, preferring an alternate shot if tracking slips and never calling output blur model anonymization.
 
-## Zoom for a reason
+## When to Stop and Next Step
 
-A face changes, something slips from a hand, a conversation turns. If you punch in, make it deliberate, reaching at least 130% of the base framing. Consider a pullback or shifting the focus within a stationary shot. If detail goes soft, return to the original framing or another angle.
+Inspect consecutive ranges and both sides of changed joins with `observe --edit` before submitting `edit.json`. Never call sample passes uninterrupted playback or assign scores. Stop and hold the affected cut when required evidence or a mandatory effect in `brief.md` is unavailable, reporting time and reason while continuing independent cuts. Never silently drop or replace a required effect.
 
-## Follow time and return to real events
+Next, submit `edit.json` with sampled intervals, heard audio, gaps, and playback checkpoints, then stop so the Coordinator adopts the work and renders the Pilot or preview for user approval. For resume-only runs under contracts 1.0 to 1.3, keep original packet limits and full-playback verification.
 
-Build the story chronologically. Align two cameras with a shared sound or action. Keep one recording continuous across hands, faces and scenery. When someone recalls an earlier event, briefly show the real moment and return to the conversation. Keep reactions with the events that caused them.
+## Keep reading
 
-Confirm a place through signs or speech. Show its public name once at the upper left on arrival. When uncertain, use a broader region or omit the label.
-
-## Blur only what was asked
-
-Keep the picture as it was filmed unless the user asks for a face blur. Apply it to that person in the shots they mean. If tracking slips or the blur competes with the story, reframe or choose another shot. Ask the user only when a required shot cannot be saved.
-
-Films resumed under contracts 1.1–1.3 keep their original masking decisions. Reframe around a mask there. Never remove it as a creative choice.
-
-## Keep the sound of the place
-
-Voices, footsteps, wind and water carry the location. Ease only the intrusive low end. After the friend leaves, the waves can make an empty frame feel alive.
-
-## Give the words a place
-
-If a face sits low, try a higher caption. [Workshop](../workshop/README.md) offers `bottom` and `top`. Time text to what you hear. Avoid giving away the punchline and break lines at natural pauses.
-
-A quiet aside might read better slightly smaller. A place name can take wider spacing. Keep movement slight and the first frame legible. The Director chooses style and placement. The recording determines the words and timing. A single change in emphasis can make one line stand out.
-
-## When to draw
-
-Decide what the scene needs. Try the existing cut first. If something is still missing, choose a material, adapt it, draw from scratch or leave it out. Play the passage again.
-
-At dusk someone says, “Oh, the light's on.” The camera is still pointed at the sky.
-
-- If the sound alone gets a laugh, leave the sky empty.
-- To echo the light, draw a small lighthouse at the edge of the sky. Let it blink twice.
-- On arrival, place a confirmed public label beside it through Workshop. Keep the name separate from the drawing.
-- If the drawing steals the smile, remove the drawing.
-
-Keep dialogue, unconfirmed locations and likenesses of real people out of graphics. When adapting a template, change its form and timing for this scene and preserve the original.
-
-## Give each layer a job
-
-| Moment | Try | Leave it out when |
-| --- | --- | --- |
-| Someone crosses a place label | Put the label behind the person | Hair or hands keep breaking the letters or essential text disappears |
-| Two people laugh together | Synchronized side-by-side views with one recording | Timing is uncertain or alternating faces works better |
-| A memory or photo opens | Shrink and move the frame or use a drawn transition | A sound or gesture already joins the shots |
-| A hand or object becomes the subject | Follow it with a small drawing | The target keeps disappearing |
-
-Never suggest simultaneity with unrelated reactions. Composition never lifts a blur the user asked for. If tracking fails, consider a fixed position or omit the optional layer. See [scene composition](../workshop/README.md#scene-composition).
-
-## Keep color and skin natural
-
-Begin with the untreated image. Adjust exposure, white balance and contrast only as needed. Look at the light on the face. Matching skin to a daytime shot can erase the sunset.
-
-A new v1.4.1 film has no skin retouching. Expression, texture and contours stay as filmed. Only a resumed older Run can use it, within the limits of its own contract.
-
-## Let the story set the length
-
-Unless the user has chosen a runtime, finish when the important moments land and the repetition is gone. Comparison Pilots normally run 60–90 seconds. Shorten both to the same scope if footage is brief.
-
-## The Director's discretion
-
-Within the Brief the chosen Director decides sequence, cuts, captions, graphics, composition and materials. A whole film can go without decoration. Report the interval and reason if a required effect cannot be made. Reference cards and [editing materials](materials.md) are optional. A change of direction returns to the Pilot decision.
-
-Personal preferences live in `style/DIRECTION.md`. Keep them private and away from comparison candidates and the Audience, so both Pilots start from the same brief.
+[Choosing a Pilot](https://github.com/soom-kang/film-flow/blob/main/docs/directing.md) · [Editing materials](materials.md) · [Reference films](references.md)

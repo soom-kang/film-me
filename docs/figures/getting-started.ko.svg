@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="getting-started.ko-title getting-started.ko-desc" style="min-width:960px" id="getting-started-ko-root">
+<title id="getting-started.ko-title">첫 작품을 준비하는 순서</title>
+<desc id="getting-started.ko-desc">관리자가 Mac을 준비하면 사용자가 촬영분을 넣고 Orca 채팅에서 작품을 요청합니다.</desc>
+<defs>
+      <style>#getting-started-ko-root { color: #163f35; font-family: Geist,Arial,'Apple SD Gothic Neo','Noto Sans KR',sans-serif; }
+      #getting-started-ko-root .diagram-container { overflow-x:auto; width:100% }</style>
+<marker id="getting-started-ko-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#46655c"/></marker>
+<marker id="getting-started-ko-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a23f2b"/></marker>
+<marker id="getting-started-ko-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#163f35"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="600" rx="0" fill="#faf6ed" stroke="none" stroke-width="1"/>
+<text x="48" y="48" font-size="16" font-weight="700" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">FILM ME</text>
+<text x="912" y="48" font-size="15" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="end" fill="#46655c">사용 안내</text>
+<line x1="48" y1="68" x2="912" y2="68" stroke="#a6b6aa" stroke-width="1"/>
+<text x="48" y="126" font-size="34" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">첫 작품을 준비하는 순서</text>
+<line x1="48" y1="540" x2="912" y2="540" stroke="#a6b6aa" stroke-width="1"/>
+<text x="48" y="576" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#46655c">관리자가 Mac을 준비하면 사용자가 촬영분을 넣고 Orca 채팅에서 작품을 요청합니다.</text>
+<line x1="156" y1="312" x2="330" y2="312" stroke="#46655c" stroke-width="2" marker-end="url(#getting-started-ko-arrow)"/>
+<line x1="390" y1="312" x2="565" y2="312" stroke="#46655c" stroke-width="2" marker-end="url(#getting-started-ko-arrow)"/>
+<line x1="625" y1="312" x2="800" y2="312" stroke="#46655c" stroke-width="2" marker-end="url(#getting-started-ko-arrow)"/>
+<circle cx="128" cy="312" r="26" fill="#163f35"/>
+<text x="128" y="319" font-size="19" font-weight="600" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#fffdf7">01</text>
+<text x="128" y="248" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">관리자</text>
+<text x="128" y="384" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">Mac 환경 준비</text>
+<circle cx="362" cy="312" r="26" fill="#a23f2b"/>
+<text x="362" y="319" font-size="19" font-weight="600" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#fffdf7">02</text>
+<text x="362" y="248" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#a23f2b">사용자</text>
+<text x="362" y="384" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">input/에 촬영분 넣기</text>
+<circle cx="597" cy="312" r="26" fill="#163f35"/>
+<text x="597" y="319" font-size="19" font-weight="600" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#fffdf7">03</text>
+<text x="597" y="248" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">사용자</text>
+<text x="597" y="384" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">Orca에서 Film Me 열기</text>
+<circle cx="832" cy="312" r="26" fill="#163f35"/>
+<text x="832" y="319" font-size="19" font-weight="600" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#fffdf7">04</text>
+<text x="832" y="248" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">사용자</text>
+<text x="832" y="384" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">채팅에서 제작 요청</text>
+</svg>

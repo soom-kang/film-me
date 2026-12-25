@@ -1,34 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" class="fig" role="img" lang="en" aria-labelledby="materials-title materials-desc">
-<title id="materials-title">From a question to a cut</title>
-<desc id="materials-desc">A friend leaves the frame before the answer arrives. Connect · Question and reaction · M01. Bridge · Keep the waves · M06. Listen · Replay both sides · range. Use only what helps the expression or the dialogue.</desc>
-<defs><style>text{font-family:Geist,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","DejaVu Sans",sans-serif}.strong{font-weight:700}.serif{font-family:Georgia,"Apple SD Gothic Neo","Noto Sans KR",serif}.mono{font-family:"SFMono-Regular",Consolas,monospace}.paper{fill:#faf6ed}text,.ink{fill:#163f35}.soft{fill:#e4ebe3}.minor{fill:#4a645a}.accent{fill:#a23f2b}.reverse{fill:#faf6ed}.wire{stroke:#4a645a}.rule{stroke:#c3cabd}.signal{stroke:#a23f2b}</style></defs>
-<rect x="0" y="0" width="960" height="600" rx="0" class="paper"/>
-<g transform="translate(44 24) scale(1.25)" color="#163f35"><path class="ink" fill-rule="evenodd" d="M2 10Q2 4 8 4H24Q30 4 30 10V22Q30 28 24 28H8Q2 28 2 22ZM6 10V22Q6 24 8 24H16L18 16H22L24 24Q26 24 26 22V10Q26 8 24 8H8Q6 8 6 10ZM7 10L17 12V14L7 16ZM18 11H22V14H18Z"/></g>
-<text x="96" y="54" text-anchor="start" font-size="26" class="serif strong">Film Me</text>
-<text x="912" y="52" text-anchor="end" font-size="16" class="mono minor">V1.2   /   MATERIALS</text>
-<path d="M48 80L912 80" class="rule" stroke-width="1" fill="none"/>
-<text x="48" y="136" text-anchor="start" font-size="42" class="serif strong">From a question to a cut</text>
-<text x="48" y="176" text-anchor="start" font-size="20" class="minor">A friend leaves the frame before the answer arrives.</text>
-<rect x="48" y="236" width="264" height="224" rx="12" class="soft"/>
-<text x="68" y="280" text-anchor="start" font-size="20" class="minor mono">01</text>
-<text x="68" y="336" text-anchor="start" font-size="27" class="strong ">Connect</text>
-<text x="68" y="372" text-anchor="start" font-size="18" class="">Question and reaction</text>
-<text x="68" y="432" text-anchor="start" font-size="18" class="strong minor">M01</text>
-<path d="M318 344L340 344" class="wire" stroke-width="2" fill="none"/>
-<path transform="translate(340 344) rotate(0)" d="M-9 -5L0 0L-9 5" class="wire" fill="none" stroke-width="2"/>
-<rect x="348" y="236" width="264" height="224" rx="12" class="soft"/>
-<text x="368" y="280" text-anchor="start" font-size="20" class="minor mono">02</text>
-<text x="368" y="336" text-anchor="start" font-size="27" class="strong ">Bridge</text>
-<text x="368" y="372" text-anchor="start" font-size="18" class="">Keep the waves</text>
-<text x="368" y="432" text-anchor="start" font-size="18" class="strong minor">M06</text>
-<path d="M618 344L640 344" class="wire" stroke-width="2" fill="none"/>
-<path transform="translate(640 344) rotate(0)" d="M-9 -5L0 0L-9 5" class="wire" fill="none" stroke-width="2"/>
-<rect x="648" y="236" width="264" height="224" rx="12" class="ink"/>
-<text x="668" y="280" text-anchor="start" font-size="20" class="reverse mono">03</text>
-<text x="668" y="336" text-anchor="start" font-size="27" class="strong reverse">Listen</text>
-<text x="668" y="372" text-anchor="start" font-size="18" class="reverse">Replay both sides</text>
-<text x="668" y="432" text-anchor="start" font-size="18" class="strong reverse">range</text>
-<path d="M48 524L912 524" class="rule" stroke-width="1" fill="none"/>
-<rect x="48" y="550" width="6" height="24" rx="0" class="accent"/>
-<text x="72" y="570" text-anchor="start" font-size="19" class="strong">Use only what helps the expression or the dialogue.</text>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="materials-title materials-desc" style="min-width:960px" id="materials-root">
+<title id="materials-title">Choosing or Skipping an Editing Approach</title>
+<desc id="materials-desc">Decision tree from a concrete scene problem through rights and clarity checks to picking or skipping M01 through M07.</desc>
+<defs>
+      <style>#materials-root { color: #163f35; font-family: Geist,Arial,'Apple SD Gothic Neo','Noto Sans KR',sans-serif; }
+      #materials-root .diagram-container { overflow-x:auto; width:100% }</style>
+<marker id="materials-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#46655c"/></marker>
+<marker id="materials-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a23f2b"/></marker>
+<marker id="materials-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#163f35"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="600" rx="0" fill="#faf6ed" stroke="none" stroke-width="1"/>
+<text x="48" y="48" font-size="16" font-weight="700" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">FILM ME</text>
+<text x="912" y="48" font-size="15" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="end" fill="#46655c">USER GUIDE</text>
+<line x1="48" y1="68" x2="912" y2="68" stroke="#a6b6aa" stroke-width="1"/>
+<text x="48" y="126" font-size="34" font-weight="500" font-family="Instrument Serif,Georgia,Noto Serif KR,AppleMyungjo,serif" text-anchor="start" fill="#163f35">Choosing or Skipping an Editing Approach</text>
+<line x1="48" y1="540" x2="912" y2="540" stroke="#a6b6aa" stroke-width="1"/>
+<text x="48" y="564" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#46655c">Decision tree from a concrete scene problem through rights</text>
+<text x="48" y="586" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#46655c">and clarity checks to picking or skipping M01 through M07.</text>
+<path d="M 304 322 L 360 322 Q 368 322 368 314 L 368 252 Q 368 244 376 244 L 448 244" fill="none" stroke="#46655c" stroke-width="2" marker-end="url(#materials-arrow)"/>
+<line x1="304" y1="352.0" x2="448" y2="352.0" stroke="#a23f2b" stroke-width="2" marker-end="url(#materials-arrow-accent)"/>
+<path d="M 304 382 L 360 382 Q 368 382 368 390 L 368 452 Q 368 460 376 460 L 448 460" fill="none" stroke="#46655c" stroke-width="2" marker-end="url(#materials-arrow)"/>
+<rect x="48" y="292" width="256" height="120" rx="8" fill="#efece0" stroke="#a6b6aa" stroke-width="1"/>
+<text x="176" y="348" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">Look at the cut</text>
+<text x="176" y="374" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">What needs help?</text>
+<rect x="448" y="200" width="464" height="88" rx="8" fill="#fffdf7" stroke="#a6b6aa" stroke-width="1"/>
+<text x="680" y="240" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">A late response</text>
+<text x="680" y="266" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">M02   ·   Hold the reaction</text>
+<rect x="448" y="308" width="464" height="88" rx="8" fill="#f7e4da" stroke="#a23f2b" stroke-width="2"/>
+<text x="680" y="348" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#a23f2b">An abrupt join</text>
+<text x="680" y="374" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">M06   ·   Bridge with location sound</text>
+<rect x="448" y="416" width="464" height="88" rx="8" fill="#fffdf7" stroke="#a6b6aa" stroke-width="1"/>
+<text x="680" y="456" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">Already clear</text>
+<text x="680" y="482" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">Leave the cut alone</text>
 </svg>

@@ -1,144 +1,60 @@
-# From request to final file
+# Files across the nine stages
 
-**English** · [한국어](workflow.ko.md) · [Film Me](../README.md) · [Guide](README.md)
+**English** · [한국어](workflow.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
 
-Follow a short travel film from one chat message to delivery, then use the [step table](#step-by-step) to see who does what. You make three decisions along the way.
+<a id="the-harbor-film"></a>
+<a id="one-message"></a>
+<a id="two-pilots"></a>
+<a id="let-the-waves-carry-the-cut"></a>
+<a id="a-little-lighthouse"></a>
+<a id="the-full-preview"></a>
+<a id="the-final-file"></a>
+<a id="step-by-step"></a>
+<a id="choosing-a-director"></a>
+<a id="who-watches-first"></a>
+<a id="graphics-inside-the-edit"></a>
+<a id="when-to-go-back"></a>
+<a id="resume-only-contracts-1013"></a>
+<a id="stage-by-stage"></a>
+<a id="observation-and-comparison"></a>
+<a id="graphics-and-changes"></a>
 
-## The harbor film
+Film Me `1.4.1` (workflow `v7`, Workshop contract `1.4`, engine `6`) splits files across four folders. Originals stay read-only in `input/` or this Run’s `assets/`, while rebuildable intermediates live in `cache/`. Notes, edits, and private previews sit in `work/film-flow/RUN_ID/`, and exports land in `output/film-flow/RUN_ID/`. Nine stages mark changes without a new session per stage.
 
-The people, dialogue and choices in this example are fictional. There is no recorded end-to-end delivery yet.
+![The Director turns moments.md into a story and edit.json. Workshop renders master.mp4.](figures/workflow.svg)
 
-### One message
+[Full size](figures/workflow.svg) · [HTML source](figures/workflow.html)
 
-After a day at the harbor with friends, you put two videos and a photo in `input/harbor/`. In Orca you open the Film Me project with an Astra 6.3 xhigh Coordinator.
+## Stage inputs and outputs
 
-> $film-flow Make the first episode from input/harbor/. Keep the bit where my friend asks a question and walks out of frame. Blur only my face and keep the location sound.
+Users give paths, limits, and three approvals in chat, without running commands or editing JSON. The Coordinator runs Workshop, adopts results, and keeps one writer per folder inside `work/film-flow/RUN_ID/`.
 
-You have not named a Director, and both candidates are available. The Coordinator replies once and starts.
+| Stage | Input | Saved files or state |
+| --- | --- | --- |
+| 1 Brief | Chat paths, goals, limits | `brief.md` with pre-observation limits |
+| 2 Ingest | Source paths | `sources.json` tracks source IDs and versions. The reply reports exclusions |
+| 3 Discover | `observe --source` | `observation.json` and samples under `observations/`, intervals and gaps in `moments.md` |
+| 4 Story | `brief.md`, `moments.md` | `story.md` (chosen Director) or neutral facts |
+| 5 Pilot | Story or neutral facts | `edit.json` in `pilot/A` (and `pilot/B` when comparing), adopted results, `private/renders/pilot/A/preview.mp4`, private `receipts/` map for a comparison, Approval 1 |
+| 6 Edit | Pilot direction, footage | Rough `edit.json` in `revisions/r01` (`observe --edit`) |
+| 7 Polish | `revisions/r01` rough edit | Final `edit.json`, adopted result, `private/renders/revisions/r01/preview.mp4` |
+| 8 Review | Adopted full preview | Approval 2 on preview, or chat revision |
+| 9 Master | Approved revision, no model task | `output/film-flow/RUN_ID/r01/a01/master.mp4`, Approval 3 |
 
-> Two Directors will cut the same scene from the folder you named. I'll apply the face blur and keep the location sound. Scenes and sound needed for the edit may be sent to the production model providers. I'll show you both Pilots when they are ready.
+Workshop stores the contract, tasks and decisions in `run.json`. For `observe`, resolve the returned `path` from the assigned output directory or, for the initial owner observation, the Run root. Open only the files named in the reply.
 
-It opens a **Run** for this film and reads only the folder you named. File locations, lengths, tracks and frame times are gathered as the edit needs them. The originals stay untouched.
+## Trace of one scene
 
-### Two Pilots
+In a hypothetical clip, one person asks "Shall we go now?" and another laughs a moment later. With a small folder and no Director selected, the Coordinator samples `S001` `[10000, 14000)` ms at `12 fps`, logging transcript and expression separately in `moments.md` as `pilot_only` without guessing tone. Assigned together with identical slices and indirect audio data, both candidates write `edit.json` in `pilot/A` and `pilot/B`. After adopting both, the Coordinator renders each `preview.mp4`, keeps `receipts/neutral-map-compare1.json` private, and shows only anonymized copies in chat.
 
-The Coordinator locates the event first. Astra and Opus use the same timed frames, transcript and level changes around the question. Neither sees the other's work. Each writes a short `story.md` and instructions in `edit.json`. Workshop renders both cuts with the recorded sound. You see them without names.
+After Approval 1, the chosen Director places that 4-second clip at normal speed at `[2000, 6000)` ms in `revisions/r01`, and the Coordinator renders `private/renders/revisions/r01/preview.mp4`. After `r01` approval, requesting a longer reaction leaves `revisions/r01` fixed. The Coordinator opens `revisions/r02` from `revisions/r01` for Approval 2 and exports `output/film-flow/RUN_ID/r02/a01/master.mp4` by default, adding subtitle files, chapters, or short cuts only on request.
 
-In `pilot-a.mp4` we cut to another friend's reaction as the question ends. In `pilot-b.mp4` we stay on the empty pier. The pause makes you laugh.
+## Stopping points and next steps
 
-> B. Keep that pause.
+The Coordinator stops before rendering when start checks fail, required footage is missing, an essential scene or effect lacks evidence, or a result is un-adopted. It preserves `brief.md` and earlier files, ignores late results, and keeps rendered folders fixed. If a source changes, only dependent timings, effects, cache, renders, and approvals expire, and re-checks start at `Pilot` or full preview.
 
-**Your first decision** sets the Director and direction. Only then does the Coordinator reveal that Opus made B. The same Opus session continues with the whole film.
+For chat changes, the Coordinator opens a new revision for Approval 2, or returns to Approval 1 if direction changes. If master export fails or changes before acceptance, the Coordinator fixes the cause and runs `a02`, since each attempt works once. The Coordinator shares the exact path and discloses if nobody has watched the file. Acceptance of that Master in chat completes the film. No proof of viewing is required.
 
-### Let the waves carry the cut
+## Keep reading
 
-In the rough cut the pier disappears too quickly. The Director keeps the picture a beat longer and lets the waves run into the next shot. There is room to laugh. In `edit.json` the picture and sound now end at different times. Opus compares the frames and speech timing on both sides with `observe --edit`. It marks the join for you to hear in the preview.
-
-Your face turns toward the camera in one shot, so the edit stores a blur for that person and those seconds. In another shot the tracking slips when you pass behind a post. The Director uses a wider angle instead.
-
-### A little lighthouse
-
-“Oh, the light's on.” The words arrive before the next image. The Director wants a tiny lighthouse to blink twice, starts from the [lamp example](../workshop/kit/templates/lamp.tsx) and retimes it to the line. The code runs only in a [render VM](../workshop/renderer/README.md) with no network or footage, which returns a transparent image.
-
-In the excerpt the lighthouse covers a smile. Moving it up into the sky saves both the smile and the light. The drawing was optional, so it could also have come out.
-
-### The full preview
-
-After inspecting adjacent ranges in order, the Director hands in the edit. The Coordinator adopts it and renders the full preview for you. An optional Audience session gets samples of that version alone, in order, once. It marks the times it reached and any gaps.
-
-> Keep the laugh around 2:10. Shorten the harbor view after it.
-
-The same Director changes those cuts. Unrelated scenes stay as they were. You watch the revised preview and approve it. **Your second decision** settles the edit. If an Audience session was available, its first impressions are there as an optional note.
-
-### The final file
-
-Workshop renders the approved edit to a new `master.mp4` under `output/film-flow/RUN_ID/`. The question ends, the pier empties and the next shot opens over the waves. **Your third decision** accepts this file and completes delivery. Publishing or sharing it is a separate request.
-
-[Models](models.md#model-assignments) · [Tools](architecture.md#feature-guide) · [New Mac](getting-started.md#installation-guide)
-
-## Step by step
-
-| Step | Who | What happens | You are asked when |
-| --- | --- | --- | --- |
-| Request | You, Coordinator | Name the folder, the film you want and any limits | The path or footage is unclear |
-| Prepare | Coordinator, Workshop | Open the Run, read the named files, leave out unusable ones and count them | A required scene is missing or nothing can be used |
-| Pilot | Director or two candidates | Cut one event, or one sample from a named Director | **Decision 1** |
-| Edit and finish | Same Director | Build the whole film, refine timing, sound, captions, blur and graphics | A required shot, effect or sound judgment remains unresolved |
-| Full preview | Coordinator, Director | Show the whole film and revise it with your notes | **Decision 2** |
-| Final file | Workshop | Render the approved edit to a new file | **Decision 3** |
-
-Extra cost, publishing, sharing outside the production and a change of named model are always separate questions. There is no separate step for start consent, file registration, transfer approval, viewing proof or technical checklists.
-
-Only the orientation of the cuts in use matters. Reference research is optional. [Frames and speech timing](models.md#what-actually-reaches-a-session) can support an ordinary cut. If a requirement cannot be settled, the Director looks for an allowed alternative. If none works, you get the time and reason. Independent cuts can continue, but the affected edit stays open.
-
-## Choosing a Director
-
-![Two candidates cut the same event independently. You pick a shuffled Pilot before finding out who made it.](figures/pilot.svg)
-
-[Full-size figure](figures/pilot.svg) · [HTML source](figures/pilot.html)
-
-A named Director makes one Pilot. Otherwise Astra and Opus work separately on the same event, and you compare the two cuts without names. If only one candidate is available, local preparation finishes and you are asked whether to go ahead with that Director. If neither is available, no other model is substituted.
-
-If neither Pilot works, say what should change and the direction is discussed again.
-
-## Who watches first
-
-On a small shoot a named Director starts from the sources. For a comparison, the Coordinator first finds one event and the chosen Director explores the rest after your decision. For a large collection an optional Scout looks for events at 1–2 frames per second. Close look can revisit a brief reaction at 5–12. Without a Scout the same small-shoot approach works event by event. The folder is never uploaded in bulk.
-
-## Graphics inside the edit
-
-1. **Choose.** Stop here if cuts and ordinary captions suffice.
-2. **Draw.** The Director adapts an example or writes new source. The code runs only in the VM.
-3. **Inspect an excerpt.** Compare the images and nearby dialogue times. Move or remove anything that hides an expression.
-4. **Watch the film.** You see the result in the full preview.
-
-If a **required** effect fails, you are told where and why. If an **optional** one fails, the Director finds another approach. See [materials](materials.md).
-
-## When to go back
-
-A new direction returns to the Pilot decision. A changed cut, caption or graphic leads to a revised preview. If a source file changed, only the cuts that used it are recalculated, and you see the affected Pilot or preview again. A failed render keeps finished files and resumes from the failed work. See [decisions and delivery](delivery.md).
-
-“Carry on” resumes the film. “Make it again from the same footage” starts a new one. See [resuming a Run](workspace.md#resume-a-run).
-
-## Resume only: contracts 1.0–1.3
-
-The rest of this page continues a Run started before v1.4.0. Keep its original skill, owner, workspace and mode. The isolation and registration steps describe Protected. In [Personal](../workshop/README.md#personal), share only within the list approved for this film with verified sessions. Neither comparison nor Audience viewing has enforced isolation there.
-
-![Brief, Ingest and Discover prepare the footage. Pilot, Review and Master each end with a decision from you.](figures/workflow.svg)
-
-[Full-size figure](figures/workflow.svg) · [HTML source](figures/workflow.html)
-
-### Stage by stage
-
-| Stage | Owner | Work and record | Proceed when |
-| --- | --- | --- | --- |
-| Brief | You, Coordinator | Agree on scope, versions, isolation, models, media, visible faces, voices, required and optional effects, delivery and cost in `brief.md` without opening media | Terms agreed |
-| Ingest | You, Coordinator, Workshop | After your [boundary record](workspace.md#boundary-record), register originals and mask everyone. Decide locally who may appear and which cases to hold | Registration and your review complete |
-| Discover | Depends on scale | Observe released copies. Record evidence for moments, orientation, clocks and names | Assigned coverage complete |
-| Story | Director | Full `story.md` for a named Director, a short treatment per competitor | Treatment ready |
-| Pilot | Director | Cut the event | Approval 1 |
-| Edit | Selected Director | Assemble the full story in `edit.json` | Complete rough cut |
-| Polish | Same Director | Refine pacing, sound and captions | Director watches and hears the full preview |
-| Review | Audience, you | First impressions and revisions on the full preview | Approval 2 |
-| Master | Coordinator, Workshop, you | Render `master.mp4` and watch it in full with sound | Approval 3 |
-
-Models make no picture judgments during Ingest. Bind each packet to one session before its first delivery. Read and register notes or stories yourself before they cross sessions. See [Workshop steps](../workshop/README.md#production-sequence).
-
-Before Pilot, establish orientation for that event. Before Edit, collectively watch all permitted footage with sound, examine every photo and justify orientation even for unused sources. Complete the [initial study](getting-started.md#reference-records-before-edit). Record `시청하지 못함` (could not watch) and stop dependent work if required picture or sound is unavailable. Document genuinely silent originals separately. Watch the complete preview after polishing.
-
-### Observation and comparison
-
-![A small shoot goes to the named Director or starts with one event. A large shoot uses an approved Scout.](figures/discovery.svg)
-
-[Full-size figure](figures/discovery.svg) · [HTML source](figures/discovery.html)
-
-- **Small shoot.** A named Director covers everything. Without one, the Coordinator records just your chosen event or the first complete event in shooting order as `pilot_only`. After approval 1 the selected Director covers the rest and writes the full Story.
-- **Large shoot.** Obtain approval for a Scout to watch and hear all required intervals. Reserve Close look for unresolved ambiguity that could change the meaning. Obtain separate approval and stay within 10% of total Discover source duration, counting overlaps once.
-- **Comparison.** Candidates work from identical protected picture, sound and a neutral Brief. Neither gets personal taste, reference cards, project skills, materials or a shared folder. Exclude graphics, styled lettering, scene composition and skin treatment. Compare at 720p for 60–90 seconds, or shorten both equally. Another Pilot requires permission.
-- **After approval 1.** Confirm the same session and issue a [fresh packet and grant](architecture.md#after-the-first-approval). Stop if Orca reports a different model or effort.
-
-### Graphics and changes
-
-You run `gfx export`, carry the bundle to the VM and accept the result with `gfx accept`. If the film includes a drawing, first watch it all the way through for private content, then release the copy to another session from your own terminal. See [graphics](../workshop/README.md#graphics) and [scene composition](../workshop/README.md#scene-composition).
-
-A source or edit change, even moving one graphic, requires a new revision and approval 2. Exposure or revocation sends you back to the earliest affected step. See [delivery rules](delivery.md#resume-only-contracts-1013).
+[From brief to Master](https://github.com/soom-kang/film-flow/blob/main/docs/workflow.md) · [Opening footage](ingest.md) · [Cuts and timing](editing.md) · [Delivery and acceptance](delivery.md)

@@ -1,0 +1,55 @@
+# How a scene is composited
+
+**English** · [한국어](graphics.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
+
+Finish the rough cut first, then add lettering, overlays, drawn art, or scene composites to `edit.json` only when cuts and sound fall short. In the `"이제 갈까?"` scene at edit `[2000, 6000)`, skip graphics if the delayed laugh reads clearly.
+
+![A final mask can cover both the picture and the captions below it.](figures/graphics.svg)
+
+[Full size](figures/graphics.svg) · [HTML source](figures/graphics.html)
+
+In commands below, `workshop` stands for `.venv/bin/python -m workshop` at the Film Me root.
+
+## Compositing layer order
+
+Workshop composites each cut in a fixed stack while leaving partial alpha untouched.
+
+1. Decode and convert HLG or PQ once to SDR Rec.709.
+2. Apply cut-level `face_blur` on stored pixels (person masks and `skin` are resume only).
+3. Apply `rotate_cw`, `tilt_deg`, `crop`, `fit`, and `zoom`.
+4. Apply global `color`.
+5. Assemble cuts and top-level `composites`.
+6. Layer registered `overlays` and accepted drawn `graphics`.
+7. Render `captions` and nonoverlapping `titles` (up to two lines, 80 characters).
+8. Place fixed black `protection` `mask` over everything, including captions.
+
+## Lettering, overlays, and scene composites
+
+| Mechanism | Placement | Contract `1.4` rules |
+| --- | --- | --- |
+| Local lettering | Top-level `graphics` (`engine` `"type"`) | Needs `preset` (`plain`, `aside`, `place`), `font` `"local-ko-01"`, and optional `motion`. Words stay in `captions` or `titles` via `style_ref`. Missing styles stop assembly |
+| Registered overlays | Cut `overlays` (`source`) | Open PNG or ProRes 4444 MOV from `assets/` via `start`. Set `in_ms`, `out_ms`, `x`, `y`, `w`. MOV audio is ignored and short clips hold the last frame |
+| Scene composites | Top-level `composites` | Integer `[x, y, width, height]` on `1920x1080` in edit milliseconds for `behind_person`, `follow` (30 s max), `moving_frame`, `split`, and `matte_transition` |
+
+Composited `title_id` or `caption_id` text leaves its default spot and matches cut timing. `split` defaults to simultaneous alignment within 100 ms via `clock.json` or one source, needing `simultaneous` set to `false` for separate times. `split`, `moving_frame`, and `matte_transition` exclude other composites, while one `behind_person` and one `follow` may overlap. Never use `moving_frame` or `split` over partial `mask` protection.
+
+## Exporting and accepting new artwork
+
+Host Workshop cannot run Director artwork code. To reuse catalog items, query `catalog browse` or `catalog give --detail`, copy `source` into `gfx/GRAPHIC/`, edit it there, and list `ref` in `materials`.
+
+```bash
+workshop gfx export --run RUN_ID --rev r01 --request q07
+workshop gfx accept --run RUN_ID --id j07
+```
+
+Move `bundle` to the offline VM, put `output.mov` and `receipt.json` in `return`, and run `accept`. Same inputs keep one `job_id`, while changes need a new `q` number. Run `catalog draft` and `catalog keep` only on a chat request after preview approval. `catalog retire` and `catalog revoke` need the user's terminal. `--packet` and delivery confirmations are resume only.
+
+## When to stop and next step
+
+Stop if cuts miss part of a composite range, tracking slips, a style is missing, or no VM exists. Never extend clips or shift speech to fit. Shorten, fix, or omit optional effects. For a required effect, hold that range, explain the cause in chat, and continue other scenes.
+
+Next, sample the scene and surrounding speech with `observe --edit`, refine or drop optional art, and recheck joins before Coordinator adoption.
+
+## Keep reading
+
+[Offline renderer](../workshop/renderer/README.md) · [Engines and dependencies](engines.md) · [Workshop CLI and edit.json](../workshop/README.md)

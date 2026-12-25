@@ -1,65 +1,83 @@
-# Film Me 문서
+# Film Me 문서 찾아보기
 
-[English](README.md) · **한국어** · [Film Me](../README.ko.md)
+[English](README.md) · **한국어** · [Film Me](../README.ko.md) · v1.4.1
 
-처음이라면 [항구 이야기](workflow.ko.md#항구-이야기)부터 읽어 보세요. 친구가 질문을 던지고 화면 밖으로 걸어 나가는 가상의 장면을 따라 첫 요청부터 납품까지 살펴봅니다. [Film Flow와 Film Me의 연결](architecture.ko.md#film-flow와-film-me의-연결)에서는 누가 무엇을 결정하고 어떤 파일을 주고받는지 설명합니다.
+<a id="바로-찾기"></a>
+<a id="overview"></a>
+<a id="creative"></a>
+<a id="production"></a>
+<a id="engineering"></a>
+<a id="관심별-안내"></a>
 
-**이 문서는 v1.4.1을 기준으로 합니다.** 채팅에서 요청하고 시안, 전체 시사본, 최종 납품본을 결정합니다. 제목에 ‘재개 전용’이 붙은 절은 계약 1.0~1.3으로 시작한 작품에만 해당합니다. 새 작품에는 적용하지 않습니다.
+Mac을 준비하고 촬영분을 편집하거나 기존 작업을 이어 가는 방법을 22개 주제로 나눴습니다. 역할과 결정은 Film Flow에서, 실행 명령과 파일 형식은 Workshop 명세에서 확인하세요.
 
-![처음 읽을 때와 도구를 찾을 때의 읽는 순서](figures/guide.ko.svg)
+![첫 작품 준비, 역할 이해, 모델 확인, 작업 재개에 맞는 첫 문서를 찾습니다.](figures/guide.ko.svg)
 
-[도식 크게 보기](figures/guide.ko.svg) · [HTML 원본](figures/guide.ko.html)
+[크게 보기](figures/guide.ko.svg) · [HTML 원본](figures/guide.ko.html)
 
-## 바로 찾기
+그림은 네 가지 읽기 경로의 첫 문서를 안내합니다. 한 가지 작업만 확인하려면 아래 표에서 해당 주제로 바로 이동하세요.
 
-| 궁금한 것 | 바로 가기 |
+## 빠른 찾기
+
+| 목적 | 도착점 |
 | --- | --- |
-| 역할마다 어떤 모델을 쓰나요? | [모델 조회표](models.ko.md#모델-조회표) |
-| 원하는 기능에 무엇이 필요한가요? | [기능 조회표](architecture.ko.md#기능-조회표) |
-| 무엇을 설치해야 하나요? | [설치 조회표](getting-started.ko.md#설치-조회표) |
-| clone하면 어떤 스킬이 들어 있나요? | [포함 범위](skills.ko.md#clone-범위) · [27개 스킬 목록](skills.ko.md#27개-목록) |
+| 채팅에서 시안, 전체 시사본, 최종 납품본을 승인할 때 | [승인과 수정](https://github.com/soom-kang/film-flow/blob/main/docs/production.ko.md) → [납품과 수락](delivery.ko.md) |
+| `observe --source`, `--sound`, `edit.json`을 확인할 때 | [Workshop CLI와 edit.json](../workshop/README.ko.md) |
+| 아홉 단계, 역할, 모델을 확인할 때 | [첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/main/docs/workflow.ko.md) → [역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/main/docs/models.ko.md) |
+| 기존 작업을 이어 갈 때 | [작업 재개와 재제작](https://github.com/soom-kang/film-flow/blob/main/docs/recovery.ko.md) → [작업공간과 기록](workspace.ko.md) → 계약 `1.4`(Skill `1.4.0`과 `1.4.1`)는 [중단된 로컬 작업 복구](recovery.ko.md) · 계약 `1.0~1.3`은 [이전 계약으로 재개하기](legacy.ko.md) |
 
-저장소에는 프로젝트 가이드 27개와 각 스킬의 폴더 27개가 들어 있습니다. 감독은 장면에 도움이 되는 것만 골라 씁니다.
+## 진행 전 확인
 
-## Overview
+처음 요청한다면 [첫 작품 준비](getting-started.ko.md)부터 읽으세요. Workshop 명령은 Coordinator가 실행합니다. 기존 작품은 `run.json`을 수정하지 않고 기록된 owner, 버전, 작업공간 그대로 이어 갑니다. 계약 1.4라면 [중단된 로컬 작업 복구](recovery.ko.md)를, 그보다 오래된 계약이라면 [이전 계약으로 재개하기](legacy.ko.md)를 확인하세요.
 
-전체 그림과 준비 과정을 다룹니다.
+## 주제별 안내
 
-- [구조](architecture.ko.md)에서 Orca, Film Flow, Film Me와 사용자가 각각 무엇을 맡는지 살펴봅니다.
-- [시작하기](getting-started.ko.md)에서 환경을 준비하고 첫 요청을 보냅니다.
+### 사용 안내
 
-## Creative
+**한 편 만들기**
 
-장면을 고르고 다듬는 기준을 다룹니다.
+[첫 작품 준비](getting-started.ko.md) → [첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/main/docs/workflow.ko.md) → [시안과 감독 선택](https://github.com/soom-kang/film-flow/blob/main/docs/directing.ko.md) → [승인과 수정](https://github.com/soom-kang/film-flow/blob/main/docs/production.ko.md) → [납품과 수락](delivery.ko.md)
 
-- [연출 방향](creative-direction.ko.md)에서 유머, 여백, 소리, 자막의 기준을 읽습니다.
-- [레퍼런스 연구](references.ko.md)에서 연구 범위와 카드 사용법을 확인합니다.
-- [편집 재료](materials.ko.md)에서 M01~M07을 적용하거나 생략하는 기준을 찾습니다.
+- **[첫 작품 준비](getting-started.ko.md)** — 관리자가 준비할 도구와 사용자의 첫 요청을 구분합니다.
+- **[촬영분 열기](ingest.ko.md)** — 어떤 원본이 등록됐고 무엇이 바뀌거나 빠졌나요?
+- **[납품과 수락](delivery.ko.md)** — 승인한 편집본과 실제로 수락할 최종 파일을 찾습니다.
+- **[편집 재료](materials.ko.md)** — 일곱 가지 편집 기법 중 무엇을 쓰고 언제 장면을 그대로 둘까요?
+- **[장면 메모 양식](../style/MOMENT.ko.md)** — 빈 양식에 사건의 시각, 관찰 근거, 미확인 구간과 인계 내용을 남깁니다.
 
-## Production
+### 개념
 
-작품 한 편이 만들어지는 과정을 다룹니다.
+**연출에서 파일까지**
 
-- [제작 흐름](workflow.ko.md)에서 항구 이야기를 읽고 요청부터 납품까지의 순서를 봅니다.
-- [모델과 역할](models.ko.md)에서 담당 모델과 세션 구성을 봅니다.
-- [결정과 납품](delivery.ko.md)에서 세 가지 결정과 수정 규칙을 확인합니다.
+[Film Flow의 역할](https://github.com/soom-kang/film-flow/blob/main/docs/architecture.ko.md) → [Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/main/docs/film-me.ko.md) → [Workshop의 내부 구조](architecture.ko.md) → [제작 단계별 파일](workflow.ko.md)
 
-## Engineering
+- **[제작 단계별 파일](workflow.ko.md)** — 원본 목록부터 편집안과 최종본까지 단계별로 남는 파일을 확인합니다.
+- **[Workshop의 내부 구조](architecture.ko.md)** — 원본을 읽고 기록을 남기고 영상을 만드는 모듈을 찾습니다.
+- **[연출을 편집에 반영하기](creative-direction.ko.md)** — 질문 뒤에 늦게 나온 웃음을 어디까지 보여 줄지 두 편집안으로 비교합니다.
+- **[참고작 활용](references.ko.md)** — 촬영분을 보고 생긴 질문에 참고 카드를 활용하는 법을 살펴봅니다.
 
-파일과 도구를 다룹니다.
+### 기술 참조
 
-- [작업공간](workspace.ko.md)에서 원본 보호와 폴더 구조를 봅니다.
-- [로컬 스킬](skills.ko.md)에서 장면에 맞는 스킬과 clone에 포함된 범위를 찾습니다.
-- [Workshop CLI](../workshop/README.ko.md)에서 명령 기준을 확인합니다.
-- [렌더 VM](../workshop/renderer/README.ko.md)에서 감독이 작성한 코드를 별도 환경에서 영상으로 만드는 방법을 봅니다.
+**관찰 근거 찾기**
 
-## 관심별 안내
+[역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/main/docs/models.ko.md) → [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/main/docs/observation.ko.md) → [세션별로 열 수 있는 자료](models.ko.md) → [관찰 결과 읽기](observation.ko.md) → [Workshop CLI와 edit.json](../workshop/README.ko.md)
 
-| 지금 하고 싶은 일 | 읽는 순서 |
-| --- | --- |
-| 처음으로 작품 만들기 | [시작하기](getting-started.ko.md) → [제작 흐름](workflow.ko.md) → [결정과 납품](delivery.ko.md) |
-| 감독의 편집 기준 이해하기 | [연출 방향](creative-direction.ko.md) → [편집 재료](materials.ko.md) → [레퍼런스 연구](references.ko.md) |
-| 그래픽과 장면 합성 쓰기 | [연출 방향](creative-direction.ko.md#필요할-때만-그립니다) → [편집 재료](materials.ko.md) → [렌더 VM](../workshop/renderer/README.ko.md) |
-| 모델 사용 범위 정하기 | [요청에 적을 수 있는 제한](getting-started.ko.md#첫-요청-보내기) → [모델과 역할](models.ko.md) |
-| 중단된 작업 이어 가기 | [재개와 새로 만들기](workspace.ko.md#중단된-run-이어-가기) → [결정과 납품](delivery.ko.md) |
-| 계약 1.2·1.3 Protected 작품 재개하기 | [실작 허용 기록](workspace.ko.md#실작-허용-기록) → [작업 지침](../AGENTS.md#모든-역할의-접근-경계) |
+- **[관찰 결과 읽기](observation.ko.md)** — 원본, 편집본, 시사본의 시각과 표본, 확인하지 못한 구간을 읽습니다.
+- **[편집과 시간 좌표](editing.ko.md)** — 원본 시각을 편집 시각으로 바꾸고 자막을 대사에 맞춥니다.
+- **[얼굴 가림](face-blur.ko.md)** — 한 컷에서 요청한 얼굴을 가리고 추적이 놓친 부분을 보완합니다.
+- **[그래픽과 장면 합성](graphics.ko.md)** — 글자, 그림, 가림 영역을 어떤 순서로 합성하나요?
+- **[오프라인 렌더러](../workshop/renderer/README.ko.md)** — 오프라인 VM에 그림을 요청하고 결과 파일을 확인합니다.
+- **[프로젝트 Skill 27개](skills.ko.md)** — 프로젝트 Skill 27개의 출처와 역할, 쓸 때와 생략할 때를 찾습니다.
+- **[엔진과 실행 환경](engines.ko.md)** — 각 엔진은 무슨 일을 어디서 하며, 없으면 어떤 작업이 멈추나요?
+- **[Workshop CLI와 edit.json](../workshop/README.ko.md)** — 기록된 계약에 맞는 명령, 필드, 기본값과 오류 메시지를 찾습니다.
+- **[세션별로 열 수 있는 자료](models.ko.md)** — 파일을 만들었다는 기록과 모델이 직접 보고 들은 범위를 구분합니다.
+
+### 운영
+
+**작업 이어 가기**
+
+[작업 재개와 재제작](https://github.com/soom-kang/film-flow/blob/main/docs/recovery.ko.md) → [작업공간과 기록](workspace.ko.md) → 계약 `1.4`(Skill `1.4.0`과 `1.4.1`)는 [중단된 로컬 작업 복구](recovery.ko.md) · 계약 `1.0~1.3`은 [이전 계약으로 재개하기](legacy.ko.md)
+
+- **[작업공간과 기록](workspace.ko.md)** — 원본, 작업 파일, 캐시와 재개에 필요한 기록은 어디에 있나요?
+- **[개인정보와 전송 제한](privacy.ko.md)** — 제작 전에 어떤 자료를 모델 제공사로 보낼 수 있는지 정합니다.
+- **[중단된 로컬 작업 복구](recovery.ko.md)** — 작업이 멈췄을 때 무엇을 보존하고 어디서 다시 시작하나요?
+- **[이전 계약으로 재개하기](legacy.ko.md)** — 계약 1.0~1.3의 재개 조건과 처음 사용한 Skill 버전을 확인합니다.

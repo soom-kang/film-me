@@ -1,95 +1,67 @@
-![기차 창 너머로 보이는 석양과 항구의 등대, Film Me](docs/film-me.png)
-
 # Film Me
 
-[English](README.md) · **한국어** · [문서 목록](docs/README.ko.md)
+[English](README.md) · **한국어** · [문서 찾아보기](docs/README.ko.md) · [v1.4.1](https://github.com/soom-kang/film-me/releases/tag/v1.4.1)
 
-**Film Me는 [Film Flow](https://github.com/soom-kang/film-flow)와 함께 쓰는 macOS용 영상 제작 하네스입니다.** 여행과 일상에서 직접 찍은 영상과 사진을 한국어 브이로그로 엮습니다. 채팅에서 폴더와 원하는 연출을 말하면 AI 감독이 장면을 골라 편집하고, Film Me의 로컬 도구인 Workshop이 영상으로 만듭니다.
+**Film Me는 Mac에서 여행과 일상 촬영분을 한국어 브이로그로 만듭니다.** 원본은 그대로 두고 시안, 전체 시사본, 최종 파일 `master.mp4`를 로컬에 저장합니다.
 
-사용자가 결정하는 것은 시안, 전체 시사본, 최종 납품본 세 가지이며 모두 채팅에서 합니다. 기본 납품물은 촬영 당시의 대화와 현장음을 담은 `master.mp4` 한 편(1920×1080, 30fps)입니다.
+처음이라면 [첫 작품 준비](docs/getting-started.ko.md)에서 Apple silicon Mac, Python 3.12와 오프라인 도구를 확인하세요. 준비가 끝나면 Orca 채팅에서 작품을 요청할 수 있습니다.
 
-## 작품 요청하기
+<a id="한-편이-만들어지는-과정"></a>
+<a id="mac-준비하기"></a>
 
-Orca에서 Film Me 프로젝트를 Astra 6.3 xhigh Coordinator로 열고 원하는 내용을 적습니다.
+## 단독 사용과 Film Flow 연동
+
+Film Me의 Workshop(계약 `1.4`, 엔진 `6`)은 Mac에서 원본을 읽고 `edit.json`대로 장면을 합성해 영상으로 출력합니다. `$film-flow`(workflow `v7`)와 함께 쓰면 사용자가 채팅에서 제작을 시작하고 시안 방향, 전체 시사본, 최종 마스터를 승인합니다. Orca가 `gpt-6.3-astra` `xhigh` 세션을 확인하면 Coordinator가 내부 Workshop 명령을 실행하고, 필요한 장면과 소리가 모델 제공사로 전송될 수 있다고 한 번 알린 뒤 사용자 제한을 먼저 적용합니다.
+
+<a id="작품-요청하기"></a>
+
+## 첫 작품 요청과 결과 파일
+
+터미널 명령은 Coordinator에 맡기고 `input/example/`에 대한 채팅 요청을 보냅니다.
 
 ```text
-$film-flow input/harbor/로 첫 편을 만들어 줘.
-내 얼굴만 가리고 현장음을 살려 줘.
+$film-flow input/example/ 촬영분으로 2분 분량의 한국어 브이로그를 만들고 흔들린 클립은 제외해 주세요.
 ```
 
-감독을 정하지 않았고 두 후보를 모두 쓸 수 있다면 첫 응답은 다음과 같습니다.
+![Workshop이 원본에서 표본을 준비하고 감독의 편집안을 시사본과 최종 파일로 출력합니다.](docs/figures/overview.ko.svg)
 
-> 지정한 폴더에서 두 감독이 같은 장면으로 시안을 만듭니다. 요청하신 얼굴 가림과 현장음을 반영하겠습니다. 편집에 필요한 장면과 소리가 제작 모델 제공사에 전달될 수 있습니다. 시안 두 편이 준비되면 보여 드리겠습니다.
+[크게 보기](docs/figures/overview.ko.svg) · [HTML 원본](docs/figures/overview.ko.html)
 
-터미널 명령, 파일 등록, 세션 번호, 전달 승인은 필요하지 않습니다. 쓰지 않을 폴더나 장면, 모델, 외부 전송 금지 조건을 말하면 작업을 배정하기 전에 반영합니다.
+감독을 한 명 지정하고 Run 이름이 `example`인 경우의 경로입니다. 두 후보를 비교할 때는 한 편을 고를 때까지 감독 이름을 가린 사본만 보여 줍니다.
 
-| 이렇게 말하면 | 이렇게 진행합니다 |
-| --- | --- |
-| “이 폴더로 만들어 줘” | v1.4.1의 새 Run을 시작합니다 |
-| “이어서 해 줘” | 기존 Run을 처음의 버전과 계약으로 재개합니다 |
-| “같은 촬영분으로 새로 만들어 줘” | 이전 작업이 끝났거나 취소됐다면 새 Run을 만듭니다. 원본 경로와 연출 메모만 가져옵니다 |
+- 시안 `work/film-flow/example/private/renders/pilot/A/preview.mp4`
+- 전체 시사본 `work/film-flow/example/private/renders/revisions/r01/preview.mp4`
+- 최종 마스터 `output/film-flow/example/r01/a01/master.mp4`
 
-## 한 편이 만들어지는 과정
+<a id="문서-바로가기"></a>
+<a id="알려진-한계"></a>
 
-| 순서 | 하는 일 | 사용자가 결정할 일 |
-| --- | --- | --- |
-| 시안 | 지정한 감독이 한 편을 만듭니다. 미정이면 Astra와 Opus가 같은 사건을 각각 편집하고 이름을 가려 보여 줍니다. | **1** · 감독과 방향 |
-| 전체 시사본 | 선택된 감독이 본편을 편집하고 의견을 반영해 고칩니다. | **2** · 이 편집 |
-| 최종 납품본 | Workshop이 승인된 편집을 새 파일로 출력합니다. | **3** · 파일 수락 |
+## 제작을 멈추거나 마칠 때
 
-추가 비용, 공개 게시, 제작 외부로의 전달, 지정 모델 변경은 각각 따로 결정합니다. 첫 요청부터 납품까지의 예는 [항구 이야기](docs/workflow.ko.md#항구-이야기)에서 볼 수 있습니다.
+Orca가 세션을 확인하지 못하거나 쓸 수 있는 촬영분이 없거나 사용자 제한이 작업을 막으면 Coordinator는 관찰 전에 멈추고 `brief.md`를 보존합니다. 채팅에서 `master.mp4`를 수락하면 제작이 끝납니다. 공개 게시는 별도로 요청해야 합니다.
 
-| 찾는 정보 | 바로 가기 |
-| --- | --- |
-| `film-flow`와 `film-me`의 연결 | [구조와 역할 분담](docs/architecture.ko.md#film-flow와-film-me의-연결) |
-| 역할별 모델과 참여 시점 | [모델 조회표](docs/models.ko.md#모델-조회표) |
-| 자막, 경로 그림, 얼굴 가림의 도구와 한계 | [기능 조회표](docs/architecture.ko.md#기능-조회표) |
-| 다른 Mac에서 준비할 것 | [설치 조회표](docs/getting-started.ko.md#설치-조회표) |
-| 저장소에 들어 있는 것 | [clone 범위](docs/skills.ko.md#clone-범위) · [27개 스킬 목록](docs/skills.ko.md#27개-목록) |
+<a id="얼굴-가림"></a>
+<a id="감독이-고를-수-있는-것"></a>
+<a id="이전-작품-이어-가기"></a>
 
-## Mac 준비하기
+## 주제별 안내
 
-새 작품은 Film Me v1.4.1과 [Film Flow](https://github.com/soom-kang/film-flow) v1.4.1, workflow v7, Workshop 계약 `1.4`, 엔진 `6`을 함께 씁니다. 고를 모드는 없습니다. 두 버전이 맞지 않으면 이전 방식으로 Run을 만들지 않고 필요한 버전을 알려 줍니다.
+### 사용 안내
 
-Apple Silicon Mac에서 Python 3.12.x, uv, 잠금 파일에 맞는 로컬 패키지, ffmpeg-full, ffplay, Swift 도구를 준비합니다. [오프라인 환경 만들기](docs/getting-started.ko.md#환경-만들기)를 읽은 뒤 저장소 루트에서 한 번 실행합니다.
+[첫 작품 준비](docs/getting-started.ko.md) · [촬영분 열기](docs/ingest.ko.md) · [납품과 수락](docs/delivery.ko.md) · [편집 재료](docs/materials.ko.md) · [장면 메모 양식](style/MOMENT.ko.md)
 
-```bash
-uv sync --offline --frozen
-.venv/bin/python -m workshop --help
-```
+### 개념
 
-원본은 `input/`에 둡니다. 읽기만 하고 바꾸지 않습니다. 음성 전사에는 MLX Whisper large v3를 쓰고, TSX나 HTML로 새 그림을 그릴 때만 [오프라인 렌더 VM](workshop/renderer/README.ko.md)이 더 필요합니다.
+[제작 단계별 파일](docs/workflow.ko.md) · [Workshop의 내부 구조](docs/architecture.ko.md) · [연출을 편집에 반영하기](docs/creative-direction.ko.md) · [참고작 활용](docs/references.ko.md)
 
-## 얼굴 가림
+### 기술 참조
 
-기본은 촬영한 화면과 소리 그대로입니다. 얼굴이 보인다는 이유로 제작을 멈추지 않습니다. 가림을 요청하면 말한 사람과 구간에만 적용합니다. 누구인지 모호하면 위치나 옷차림을 한 번 묻습니다. 추적이 불안한 장면은 다른 컷이나 구도로 바꿉니다.
+[관찰 결과 읽기](docs/observation.ko.md) · [편집과 시간 좌표](docs/editing.ko.md) · [얼굴 가림](docs/face-blur.ko.md) · [그래픽과 장면 합성](docs/graphics.ko.md) · [오프라인 렌더러](workshop/renderer/README.ko.md) · [프로젝트 Skill 27개](docs/skills.ko.md) · [엔진과 실행 환경](docs/engines.ko.md) · [Workshop CLI와 edit.json](workshop/README.ko.md) · [세션별로 열 수 있는 자료](docs/models.ko.md)
 
-**가림은 완성된 영상에 넣는 효과입니다.** 작업 중 모델이 보는 자료를 익명으로 만들지는 않습니다. 모델에 보내고 싶지 않은 촬영분은 요청할 때 제외해 주세요.
+### 운영
 
-## 감독이 고를 수 있는 것
+[작업공간과 기록](docs/workspace.ko.md) · [개인정보와 전송 제한](docs/privacy.ko.md) · [중단된 로컬 작업 복구](docs/recovery.ko.md) · [이전 계약으로 재개하기](docs/legacy.ko.md)
 
-- **호흡과 소리.** 빈 부두를 조금 더 보여 주고 파도 소리를 다음 장면까지 이어 갑니다. 30fps 한 편 안에서 구도, 확대, 절반 속도, 24·25·30의 리듬을 고릅니다.
-- **화면.** 자막 모양, 지명, 움직이는 화면, 나란한 두 앵글, 사람 뒤의 글자를 씁니다.
-- **그래픽.** 키트의 예시를 고치거나 새로 그리거나 쓰지 않습니다. 코드는 격리된 VM에서만 실행합니다.
+## Film Flow
 
-[참고작 10편의 최초 연구](docs/references.ko.md)로 비공개 카드 61장을 정리했습니다. 카드는 선택 자료이며, 새 작품의 시작이나 편집에 필요한 조건이 아닙니다. 저장소에는 프로젝트 가이드 27개와 각 스킬의 폴더 27개가 들어 있습니다.
-
-## 문서 바로가기
-
-| 분류 | 문서 |
-| --- | --- |
-| 연출 | [연출 방향](docs/creative-direction.ko.md) · [편집 재료](docs/materials.ko.md) · [레퍼런스 연구](docs/references.ko.md) |
-| 제작 | [제작 흐름](docs/workflow.ko.md) · [모델과 역할](docs/models.ko.md) · [결정과 납품](docs/delivery.ko.md) |
-| 도구 | [작업공간](docs/workspace.ko.md) · [로컬 스킬](docs/skills.ko.md) · [Workshop CLI](workshop/README.ko.md) · [렌더 VM](workshop/renderer/README.ko.md) · [작업 지침](AGENTS.md) |
-
-## 이전 작품 이어 가기
-
-계약 1.0~1.3으로 시작한 Run은 처음의 버전, owner, 작업공간으로 이어 갑니다. 1.3 Run은 기록된 Protected 또는 Personal 모드를 그대로 씁니다. 이 모드와 실작 허용 기록, 터미널 승인은 **재개할 때만** 적용합니다. [중단된 Run 이어 가기](docs/workspace.ko.md#중단된-run-이어-가기)와 [앞선 계약](workshop/README.ko.md#앞선-계약의-run-이어-가기)을 참고하세요.
-
-## 알려진 한계
-
-- 이 버전으로 실제 작품을 끝까지 납품한 기록은 아직 없습니다. CLI, 그래픽 렌더, 장면 합성을 실제 작품에서 확인하지 못했습니다.
-- Remotion 4.0.550과 React 19.3.1은 버전만 고정했습니다. 렌더용 브라우저와 VM은 준비하지 않았습니다. HyperFrames는 의존성에 없습니다.
-- Orca 세션에서 화면과 소리를 재생할 수 있는지 확인하지 못했습니다.
-- 추적은 반사, 뒷모습, 먼 얼굴, 군중을 놓칠 수 있습니다. 투명 경계, 한글 글꼴, 비용과 소요 시간도 실제 작품에서 살펴봐야 합니다.
-- 영상, 사진, 전사, 연출 자료는 Git에서 제외됩니다. 영상의 품질은 자동 점수가 아니라 직접 보고 들어 판단합니다.
+[Film Flow의 역할](https://github.com/soom-kang/film-flow/blob/main/docs/architecture.ko.md) · [Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/main/docs/film-me.ko.md) · [첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/main/docs/workflow.ko.md) · [역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/main/docs/models.ko.md) · [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/main/docs/observation.ko.md) · [제작을 운영하는 Skill](https://github.com/soom-kang/film-flow/blob/main/docs/skills.ko.md)

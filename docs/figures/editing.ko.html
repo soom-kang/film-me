@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>편집 시간축에서 두 컷을 잇는 법</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#faf6ed; color:#163f35; font-family:Geist,Arial,'Apple SD Gothic Neo','Noto Sans KR',sans-serif }
+main { max-width:1280px; margin:0 auto }
+.diagram-container { overflow-x:auto; width:100% }
+svg { display:block; min-width:1280px }
+</style>
+</head>
+<body>
+<main><div class="diagram-container">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="editing.ko-title editing.ko-desc" style="min-width:1280px">
+<title id="editing.ko-title">편집 시간축에서 두 컷을 잇는 법</title>
+<desc id="editing.ko-desc">편집 시각 6초에 S001이 끝나고 S002가 시작합니다.</desc>
+<defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#46655c"/></marker>
+<marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a23f2b"/></marker>
+<marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#163f35"/></marker>
+</defs>
+<rect x="0" y="0" width="1280" height="720" rx="0" fill="#faf6ed" stroke="none" stroke-width="1"/>
+<text x="56" y="48" font-size="16" font-weight="700" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">FILM ME</text>
+<text x="1224" y="48" font-size="15" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="end" fill="#46655c">기술 참조</text>
+<line x1="56" y1="68" x2="1224" y2="68" stroke="#a6b6aa" stroke-width="1"/>
+<text x="56" y="126" font-size="34" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">편집 시간축에서 두 컷을 잇는 법</text>
+<line x1="56" y1="660" x2="1224" y2="660" stroke="#a6b6aa" stroke-width="1"/>
+<text x="56" y="696" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#46655c">편집 시각 6초에 S001이 끝나고 S002가 시작합니다.</text>
+<text x="88" y="200" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">원본 시각    ·    S001 → S002</text>
+<line x1="88" y1="264" x2="312" y2="264" stroke="#a6b6aa" stroke-width="2"/>
+<rect x="312" y="232" width="480" height="64" rx="4" fill="#f7e4da" stroke="#a23f2b" stroke-width="1"/>
+<text x="552.0" y="271" font-size="19" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#a23f2b">S001    ·    4 s    ×    1.0</text>
+<line x1="312" y1="296" x2="312" y2="312" stroke="#46655c" stroke-width="2"/>
+<text x="312" y="340" font-size="19" font-weight="500" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#46655c">10 s</text>
+<line x1="792" y1="296" x2="792" y2="312" stroke="#46655c" stroke-width="2"/>
+<text x="792" y="340" font-size="19" font-weight="500" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#46655c">14 s</text>
+<rect x="792" y="232" width="240" height="64" rx="4" fill="#efece0" stroke="#46655c" stroke-width="1"/>
+<text x="912" y="271" font-size="18" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">S002  ·  0–2 s</text>
+<text x="88" y="436" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">편집 시각</text>
+<line x1="88" y1="500" x2="312" y2="500" stroke="#a6b6aa" stroke-width="2"/>
+<rect x="312" y="468" width="480" height="64" rx="4" fill="#f7e4da" stroke="#a23f2b" stroke-width="1"/>
+<text x="552.0" y="507" font-size="19" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#a23f2b">S001    ·    4 s    ×    1.0</text>
+<line x1="312" y1="532" x2="312" y2="548" stroke="#46655c" stroke-width="2"/>
+<text x="312" y="576" font-size="19" font-weight="500" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#46655c">2 s</text>
+<line x1="792" y1="532" x2="792" y2="548" stroke="#46655c" stroke-width="2"/>
+<text x="792" y="576" font-size="19" font-weight="500" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#46655c">6 s</text>
+<rect x="792" y="468" width="240" height="64" rx="4" fill="#efece0" stroke="#46655c" stroke-width="1"/>
+<text x="912" y="507" font-size="18" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">S002  ·  6–8 s</text>
+<line x1="552" y1="300" x2="552" y2="464" stroke="#46655c" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="912" y1="300" x2="912" y2="464" stroke="#46655c" stroke-width="2" marker-end="url(#arrow)"/>
+</svg>
+</div></main>
+</body>
+</html>

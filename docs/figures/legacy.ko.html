@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>기록된 버전과 계약별 재개 경로</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#faf6ed; color:#163f35; font-family:Geist,Arial,'Apple SD Gothic Neo','Noto Sans KR',sans-serif }
+main { max-width:960px; margin:0 auto }
+.diagram-container { overflow-x:auto; width:100% }
+svg { display:block; min-width:960px }
+</style>
+</head>
+<body>
+<main><div class="diagram-container">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="legacy.ko-title legacy.ko-desc" style="min-width:960px">
+<title id="legacy.ko-title">기록된 버전과 계약별 재개 경로</title>
+<desc id="legacy.ko-desc">run.json의 버전과 계약 기록에 따라 재개 경로를 나누고 새 작품 전환 지점을 분기표로 보여 줍니다.</desc>
+<defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#46655c"/></marker>
+<marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a23f2b"/></marker>
+<marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#163f35"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="600" rx="0" fill="#faf6ed" stroke="none" stroke-width="1"/>
+<text x="48" y="48" font-size="16" font-weight="700" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">FILM ME</text>
+<text x="912" y="48" font-size="15" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="end" fill="#46655c">운영</text>
+<line x1="48" y1="68" x2="912" y2="68" stroke="#a6b6aa" stroke-width="1"/>
+<text x="48" y="126" font-size="34" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">기록된 버전과 계약별 재개 경로</text>
+<line x1="48" y1="540" x2="912" y2="540" stroke="#a6b6aa" stroke-width="1"/>
+<text x="48" y="576" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#46655c">run.json의 버전과 계약 기록에 따라 재개 경로를 나누고 새 작품 전환 지점을 분기표로 보여 줍니다.</text>
+<path d="M 304 298 L 360 298 Q 368 298 368 290 L 368 210 Q 368 202 376 202 L 448 202" fill="none" stroke="#46655c" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 304 322 L 392 322 Q 400 322 400 314 L 400 298 Q 400 290 408 290 L 448 290" fill="none" stroke="#a23f2b" stroke-width="2" marker-end="url(#arrow-accent)"/>
+<path d="M 304 346 L 392 346 Q 400 346 400 354 L 400 370 Q 400 378 408 378 L 448 378" fill="none" stroke="#46655c" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 304 370 L 360 370 Q 368 370 368 378 L 368 458 Q 368 466 376 466 L 448 466" fill="none" stroke="#46655c" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="48" y="274" width="256" height="120" rx="8" fill="#efece0" stroke="#a6b6aa" stroke-width="1"/>
+<text x="176" y="330" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">기록된 계약</text>
+<text x="176" y="356" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">담당자와 작업공간 유지</text>
+<rect x="448" y="168" width="464" height="68" rx="8" fill="#fffdf7" stroke="#a6b6aa" stroke-width="1"/>
+<text x="680" y="198" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">1.4</text>
+<text x="680" y="224" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">처음 쓴 Skill로 재개</text>
+<rect x="448" y="256" width="464" height="68" rx="8" fill="#f7e4da" stroke="#a23f2b" stroke-width="2"/>
+<text x="680" y="286" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#a23f2b">1.3</text>
+<text x="680" y="312" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">personal 또는 protected 유지</text>
+<rect x="448" y="344" width="464" height="68" rx="8" fill="#fffdf7" stroke="#a6b6aa" stroke-width="1"/>
+<text x="680" y="374" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">1.0 – 1.2</text>
+<text x="680" y="400" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">기존 규칙 유지, mode 없음</text>
+<rect x="448" y="432" width="464" height="68" rx="8" fill="#fffdf7" stroke="#a6b6aa" stroke-width="1"/>
+<text x="680" y="462" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">불명확</text>
+<text x="680" y="488" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">중단 후 기록 확인</text>
+</svg>
+</div></main>
+</body>
+</html>

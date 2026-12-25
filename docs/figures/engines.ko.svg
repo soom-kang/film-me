@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="engines.ko-title engines.ko-desc" style="min-width:960px" id="engines-ko-root">
+<title id="engines.ko-title">로컬 도구와 렌더 VM</title>
+<desc id="engines.ko-desc">Workshop은 Mac에서 동작합니다. 새 그래픽 코드는 오프라인 VM에서 실행합니다.</desc>
+<defs>
+      <style>#engines-ko-root { color: #163f35; font-family: Geist,Arial,'Apple SD Gothic Neo','Noto Sans KR',sans-serif; }
+      #engines-ko-root .diagram-container { overflow-x:auto; width:100% }</style>
+<marker id="engines-ko-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#46655c"/></marker>
+<marker id="engines-ko-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a23f2b"/></marker>
+<marker id="engines-ko-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#163f35"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="600" rx="0" fill="#faf6ed" stroke="none" stroke-width="1"/>
+<text x="48" y="48" font-size="16" font-weight="700" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">FILM ME</text>
+<text x="912" y="48" font-size="15" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="end" fill="#46655c">기술 참조</text>
+<line x1="48" y1="68" x2="912" y2="68" stroke="#a6b6aa" stroke-width="1"/>
+<text x="48" y="126" font-size="34" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">로컬 도구와 렌더 VM</text>
+<line x1="48" y1="540" x2="912" y2="540" stroke="#a6b6aa" stroke-width="1"/>
+<text x="48" y="576" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#46655c">Workshop은 Mac에서 동작합니다. 새 그래픽 코드는 오프라인 VM에서 실행합니다.</text>
+<rect x="48" y="168" width="864" height="72" rx="0" fill="#fffdf7" stroke="none" stroke-width="1"/>
+<text x="72" y="211" font-size="16" font-weight="500" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="start" fill="#46655c">01</text>
+<text x="140" y="212" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">Workshop</text>
+<text x="884" y="211" font-size="18" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="end" fill="#46655c">Python 3.12  ·  uv</text>
+<rect x="48" y="240" width="864" height="72" rx="0" fill="#efece0" stroke="none" stroke-width="1"/>
+<text x="72" y="283" font-size="16" font-weight="500" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="start" fill="#46655c">02</text>
+<text x="140" y="284" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">미디어 도구</text>
+<text x="884" y="283" font-size="18" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="end" fill="#46655c">FFmpeg  ·  ffprobe  ·  ffplay</text>
+<rect x="48" y="312" width="864" height="72" rx="0" fill="#fffdf7" stroke="none" stroke-width="1"/>
+<text x="72" y="355" font-size="16" font-weight="500" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="start" fill="#46655c">03</text>
+<text x="140" y="356" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">영상 분석</text>
+<text x="884" y="355" font-size="18" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="end" fill="#46655c">FilmVision  ·  Swift  ·  Apple Vision</text>
+<rect x="48" y="384" width="864" height="72" rx="0" fill="#efece0" stroke="none" stroke-width="1"/>
+<text x="72" y="427" font-size="16" font-weight="500" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="start" fill="#46655c">04</text>
+<text x="140" y="428" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">발화 시점</text>
+<text x="884" y="427" font-size="18" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="end" fill="#46655c">MLX Whisper  ·  한국어</text>
+<rect x="48" y="456" width="864" height="72" rx="0" fill="#f7e4da" stroke="none" stroke-width="1"/>
+<rect x="48" y="456" width="4" height="72" rx="0" fill="#a23f2b" stroke="none" stroke-width="1"/>
+<text x="72" y="499" font-size="16" font-weight="500" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="start" fill="#46655c">05</text>
+<text x="140" y="500" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#a23f2b">오프라인 VM</text>
+<text x="884" y="499" font-size="18" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="end" fill="#46655c">Remotion  ·  HyperFrames</text>
+</svg>

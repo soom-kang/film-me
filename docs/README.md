@@ -1,40 +1,80 @@
-# Film Me guide
+# Film Me guides
 
-**English** · [한국어](README.ko.md) · [Film Me](../README.md)
+**English** · [한국어](README.ko.md) · [Film Me](../README.md) · v1.4.1
 
-A friend leaves the frame before anyone can answer. [Start at the harbor](workflow.md#the-harbor-film) to see how a Director turns that moment into a film. For the division of work between the global skill and the local tools, open [Film Flow and Film Me](architecture.md#how-film-flow-connects-to-film-me).
+<a id="find-an-answer"></a>
+<a id="read-by-topic"></a>
+<a id="reading-paths"></a>
 
-**These guides describe v1.4.1.** You ask in chat and decide on the Pilot, the full preview and the final file. Sections titled “Resume only” cover films started under contracts 1.0–1.3. Do not apply them to a new film.
+Choose from 22 guides on preparing a Mac, working with footage and recovering a film. Film Flow describes who makes each decision. Workshop documents the commands and file formats behind it.
 
-![A reading route from the harbor story through the creative choices to setup and delivery.](figures/guide.svg)
+![Find the first guide for making a film, understanding the workflow, checking model access or recovering a Run.](figures/guide.svg)
 
-[Full-size figure](figures/guide.svg) · [HTML source](figures/guide.html)
+[Full size](figures/guide.svg) · [HTML source](figures/guide.html)
 
-## Find an answer
+The diagram shows where each reading path starts. For a single task, use the direct links in the table.
 
-| Question | Where to look |
+## Quick lookup
+
+| Goal | Destination |
 | --- | --- |
-| Who directs the film? | [Models, effort and sessions](models.md#model-assignments) |
-| Can Workshop make this effect? | [Feature guide](architecture.md#feature-guide) |
-| Which tools do I need? | [Installation guide](getting-started.md#installation-guide) |
-| Which skills travel with a clone? | [Clone contents](skills.md#what-a-clone-contains) · [All 27 entries](skills.md#all-27-skills) |
+| Approve pilots, full previews, or final masters in chat | [Approvals and revisions](https://github.com/soom-kang/film-flow/blob/main/docs/production.md) → [Delivery and acceptance](delivery.md) |
+| Check `observe --source`, `--sound`, or `edit.json` | [Workshop CLI and edit.json](../workshop/README.md) |
+| Check the nine stages, roles, or models | [From brief to Master](https://github.com/soom-kang/film-flow/blob/main/docs/workflow.md) → [Roles, models and effort](https://github.com/soom-kang/film-flow/blob/main/docs/models.md) |
+| Continue earlier runs | [Resume or restart](https://github.com/soom-kang/film-flow/blob/main/docs/recovery.md) → [Workspace and records](workspace.md) → Contract `1.4` (Skills `1.4.0` and `1.4.1`) → [Recovering a local job](recovery.md) · Contracts `1.0–1.3` → [Earlier contracts](legacy.md) |
 
-All 27 project guides and 27 corresponding skill directories travel with the project. The Director uses the ones that help the scene.
+## Before continuing
 
-## Read by topic
+For a first request, start with [Prepare your first film](getting-started.md). The Coordinator runs Workshop. To continue an existing film, keep the recorded owner, version and workspace. Leave `run.json` unchanged. For contract 1.4, use [Recovering a local job](recovery.md). For earlier contracts, use [Earlier contracts](legacy.md).
 
-| Topic | Guides |
-| --- | --- |
-| Overview | [Architecture](architecture.md) · [Getting started](getting-started.md) |
-| Direction | [Rhythm, humor and sound](creative-direction.md) · [Studying a reference](references.md) · [Seven materials](materials.md) |
-| Production | [Workflow](workflow.md) · [Models](models.md) · [Decisions and delivery](delivery.md) |
-| Engineering | [Workspace](workspace.md) · [Skills](skills.md) · [Workshop CLI](../workshop/README.md) · [Render VM](../workshop/renderer/README.md) |
+## Find your topic
 
-## Reading paths
+### User Guide
 
-- **First film** · [Set up](getting-started.md) → [Follow the edit](workflow.md) → [Accept the file](delivery.md)
-- **Creative decisions** · [Watch a moment](../style/MOMENT.md) → [Choose a cut](creative-direction.md) → [Try a material](materials.md)
-- **Graphics** · [Decide whether to draw](creative-direction.md#when-to-draw) → [Start from an example](materials.md) → [Render in isolation](../workshop/renderer/README.md)
-- **Control model use** · [Limits you can state](getting-started.md#make-the-first-request) → [Roles](models.md)
-- **Resume work** · [Continue or start again](workspace.md#resume-a-run) → [Distinguish a change from a retry](delivery.md#what-changed)
-- **Resume a 1.2 or 1.3 Protected film** · [Boundary record](workspace.md#boundary-record) → [Project rules in Korean](../AGENTS.md)
+**Make a film**
+
+[Prepare your first film](getting-started.md) → [From brief to Master](https://github.com/soom-kang/film-flow/blob/main/docs/workflow.md) → [Choosing a Pilot](https://github.com/soom-kang/film-flow/blob/main/docs/directing.md) → [Approvals and revisions](https://github.com/soom-kang/film-flow/blob/main/docs/production.md) → [Delivery and acceptance](delivery.md)
+
+- **[Prepare your first film](getting-started.md)** — Prepare a Mac for offline work and send your first chat request.
+- **[Opening footage](ingest.md)** — Check which originals were registered, skipped or changed.
+- **[Delivery and acceptance](delivery.md)** — Identify the approved revision and the file to accept.
+- **[Editing materials](materials.md)** — Choose among seven techniques or leave the scene as it is.
+- **[Moment notes](../style/MOMENT.md)** — Record an event, its evidence and gaps in the reusable note template.
+
+### Concepts
+
+**Follow the handoff**
+
+[What Film Flow directs](https://github.com/soom-kang/film-flow/blob/main/docs/architecture.md) → [Working with Film Me](https://github.com/soom-kang/film-flow/blob/main/docs/film-me.md) → [Inside Workshop](architecture.md) → [Files across the nine stages](workflow.md)
+
+- **[Files across the nine stages](workflow.md)** — Follow a clip from the source list through the edit and into the Master.
+- **[Inside Workshop](architecture.md)** — Locate the code that reads media, records a Run and renders the edit.
+- **[Putting direction into a cut](creative-direction.md)** — Compare two ways to cut from a question to a delayed smile.
+- **[Reference films](references.md)** — Use a reference card to answer a specific question about your footage.
+
+### Technical Reference
+
+**Trace an observation**
+
+[Roles, models and effort](https://github.com/soom-kang/film-flow/blob/main/docs/models.md) → [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/main/docs/observation.md) → [Inputs each session can open](models.md) → [Reading observations](observation.md) → [Workshop CLI and edit.json](../workshop/README.md)
+
+- **[Reading observations](observation.md)** — Read the time range, returned samples and missing signals for each observation.
+- **[Cuts and timing](editing.md)** — Map source time to edit time and align captions with speech.
+- **[Blurring a face](face-blur.md)** — Apply blur to a particular cut and correct a missed face.
+- **[Graphics and compositing](graphics.md)** — Place text, graphics and masks in the right order.
+- **[Offline renderer](../workshop/renderer/README.md)** — Send a graphics bundle to the offline VM and check the returned files.
+- **[The 27 project skills](skills.md)** — Check why each of 27 skills is useful and when to leave it out.
+- **[Engines and dependencies](engines.md)** — Match each task to an engine, its dependencies and where it runs.
+- **[Workshop CLI and edit.json](../workshop/README.md)** — Look up a command, field, default or error for the recorded contract.
+- **[Inputs each session can open](models.md)** — Distinguish a file on disk from an image or sound returned to a session.
+
+### Operations
+
+**Recover a project**
+
+[Resume or restart](https://github.com/soom-kang/film-flow/blob/main/docs/recovery.md) → [Workspace and records](workspace.md) → Contract `1.4` (Skills `1.4.0` and `1.4.1`) → [Recovering a local job](recovery.md) · Contracts `1.0–1.3` → [Earlier contracts](legacy.md)
+
+- **[Workspace and records](workspace.md)** — Find originals, working files, caches and the records needed to resume.
+- **[Privacy and transfer limits](privacy.md)** — Set limits on what a model provider may receive before work begins.
+- **[Recovering a local job](recovery.md)** — Preserve completed work and repeat only the steps affected by a failure.
+- **[Earlier contracts](legacy.md)** — Find resume-only rules for contracts 1.0–1.3 and identify the original Skill version.

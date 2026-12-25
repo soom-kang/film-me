@@ -1,34 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" class="fig" role="img" lang="en" aria-labelledby="engine-title engine-desc">
-<title id="engine-title">Inside Workshop</title>
-<desc id="engine-desc">Preview and Master each start from the originals. Ingest · Sources and protection · sources.json. Preview · Freeze edit and masks · preview.mp4. Master · Use approved inputs · master.mp4. Approval 2 fixes the preview and output settings before Master.</desc>
-<defs><style>text{font-family:Geist,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","DejaVu Sans",sans-serif}.strong{font-weight:700}.serif{font-family:Georgia,"Apple SD Gothic Neo","Noto Sans KR",serif}.mono{font-family:"SFMono-Regular",Consolas,monospace}.paper{fill:#faf6ed}text,.ink{fill:#163f35}.soft{fill:#e4ebe3}.minor{fill:#4a645a}.accent{fill:#a23f2b}.reverse{fill:#faf6ed}.wire{stroke:#4a645a}.rule{stroke:#c3cabd}.signal{stroke:#a23f2b}</style></defs>
-<rect x="0" y="0" width="960" height="600" rx="0" class="paper"/>
-<g transform="translate(44 24) scale(1.25)" color="#163f35"><path class="ink" fill-rule="evenodd" d="M2 10Q2 4 8 4H24Q30 4 30 10V22Q30 28 24 28H8Q2 28 2 22ZM6 10V22Q6 24 8 24H16L18 16H22L24 24Q26 24 26 22V10Q26 8 24 8H8Q6 8 6 10ZM7 10L17 12V14L7 16ZM18 11H22V14H18Z"/></g>
-<text x="96" y="54" text-anchor="start" font-size="26" class="serif strong">Film Me</text>
-<text x="912" y="52" text-anchor="end" font-size="16" class="mono minor">V1.2   /   ENGINE</text>
-<path d="M48 80L912 80" class="rule" stroke-width="1" fill="none"/>
-<text x="48" y="136" text-anchor="start" font-size="42" class="serif strong">Inside Workshop</text>
-<text x="48" y="176" text-anchor="start" font-size="20" class="minor">Preview and Master each start from the originals.</text>
-<rect x="48" y="236" width="264" height="224" rx="12" class="soft"/>
-<text x="68" y="280" text-anchor="start" font-size="20" class="minor mono">01</text>
-<text x="68" y="336" text-anchor="start" font-size="27" class="strong ">Ingest</text>
-<text x="68" y="372" text-anchor="start" font-size="18" class="">Sources and protection</text>
-<text x="68" y="432" text-anchor="start" font-size="18" class="strong minor">sources.json</text>
-<path d="M318 344L340 344" class="wire" stroke-width="2" fill="none"/>
-<path transform="translate(340 344) rotate(0)" d="M-9 -5L0 0L-9 5" class="wire" fill="none" stroke-width="2"/>
-<rect x="348" y="236" width="264" height="224" rx="12" class="soft"/>
-<text x="368" y="280" text-anchor="start" font-size="20" class="minor mono">02</text>
-<text x="368" y="336" text-anchor="start" font-size="27" class="strong ">Preview</text>
-<text x="368" y="372" text-anchor="start" font-size="18" class="">Freeze edit and masks</text>
-<text x="368" y="432" text-anchor="start" font-size="18" class="strong minor">preview.mp4</text>
-<path d="M618 344L640 344" class="wire" stroke-width="2" fill="none"/>
-<path transform="translate(640 344) rotate(0)" d="M-9 -5L0 0L-9 5" class="wire" fill="none" stroke-width="2"/>
-<rect x="648" y="236" width="264" height="224" rx="12" class="ink"/>
-<text x="668" y="280" text-anchor="start" font-size="20" class="reverse mono">03</text>
-<text x="668" y="336" text-anchor="start" font-size="27" class="strong reverse">Master</text>
-<text x="668" y="372" text-anchor="start" font-size="18" class="reverse">Use approved inputs</text>
-<text x="668" y="432" text-anchor="start" font-size="18" class="strong reverse">master.mp4</text>
-<path d="M48 524L912 524" class="rule" stroke-width="1" fill="none"/>
-<rect x="48" y="550" width="6" height="24" rx="0" class="accent"/>
-<text x="72" y="570" text-anchor="start" font-size="19" class="strong">Approval 2 fixes the preview and output settings before Master.</text>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="engine-title engine-desc" style="min-width:960px" id="engine-root">
+<title id="engine-title">Workshop commands by task</title>
+<desc id="engine-desc">Find the commands for assignment, observation, editing and rendering.</desc>
+<defs>
+      <style>#engine-root { color: #163f35; font-family: Geist,Arial,'Apple SD Gothic Neo','Noto Sans KR',sans-serif; }
+      #engine-root .diagram-container { overflow-x:auto; width:100% }</style>
+<marker id="engine-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#46655c"/></marker>
+<marker id="engine-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a23f2b"/></marker>
+<marker id="engine-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#163f35"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="600" rx="0" fill="#faf6ed" stroke="none" stroke-width="1"/>
+<text x="48" y="48" font-size="16" font-weight="700" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">FILM ME</text>
+<text x="912" y="48" font-size="15" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="end" fill="#46655c">TECHNICAL REFERENCE</text>
+<line x1="48" y1="68" x2="912" y2="68" stroke="#a6b6aa" stroke-width="1"/>
+<text x="48" y="126" font-size="40" font-weight="500" font-family="Instrument Serif,Georgia,Noto Serif KR,AppleMyungjo,serif" text-anchor="start" fill="#163f35">Workshop commands by task</text>
+<line x1="48" y1="540" x2="912" y2="540" stroke="#a6b6aa" stroke-width="1"/>
+<text x="48" y="576" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#46655c">Find the commands for assignment, observation, editing and rendering.</text>
+<path d="M 304 298 L 360 298 Q 368 298 368 290 L 368 210 Q 368 202 376 202 L 448 202" fill="none" stroke="#46655c" stroke-width="2" marker-end="url(#engine-arrow)"/>
+<path d="M 304 322 L 392 322 Q 400 322 400 314 L 400 298 Q 400 290 408 290 L 448 290" fill="none" stroke="#46655c" stroke-width="2" marker-end="url(#engine-arrow)"/>
+<path d="M 304 346 L 392 346 Q 400 346 400 354 L 400 370 Q 400 378 408 378 L 448 378" fill="none" stroke="#a23f2b" stroke-width="2" marker-end="url(#engine-arrow-accent)"/>
+<path d="M 304 370 L 360 370 Q 368 370 368 378 L 368 458 Q 368 466 376 466 L 448 466" fill="none" stroke="#46655c" stroke-width="2" marker-end="url(#engine-arrow)"/>
+<rect x="48" y="274" width="256" height="120" rx="8" fill="#efece0" stroke="#a6b6aa" stroke-width="1"/>
+<text x="176" y="330" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">Workshop</text>
+<text x="176" y="356" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">1.4</text>
+<rect x="448" y="168" width="464" height="68" rx="8" fill="#fffdf7" stroke="#a6b6aa" stroke-width="1"/>
+<text x="680" y="198" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">Start and assign</text>
+<text x="680" y="224" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">start   ·   task</text>
+<rect x="448" y="256" width="464" height="68" rx="8" fill="#fffdf7" stroke="#a6b6aa" stroke-width="1"/>
+<text x="680" y="286" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">Read evidence</text>
+<text x="680" y="312" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">observe   ·   cue</text>
+<rect x="448" y="344" width="464" height="68" rx="8" fill="#f7e4da" stroke="#a23f2b" stroke-width="2"/>
+<text x="680" y="374" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#a23f2b">Describe a cut</text>
+<text x="680" y="400" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">edit.json</text>
+<rect x="448" y="432" width="464" height="68" rx="8" fill="#fffdf7" stroke="#a6b6aa" stroke-width="1"/>
+<text x="680" y="462" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">Render and deliver</text>
+<text x="680" y="488" font-size="16" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">pilot   ·   preview   ·   master</text>
 </svg>

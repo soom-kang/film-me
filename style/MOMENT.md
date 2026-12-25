@@ -1,136 +1,71 @@
-# Moment notes
+# Recording a reaction in `moments.md`
 
-**English** · [한국어](MOMENT.ko.md) · [Film Me](../README.md) · [Guide](../docs/README.md)
+**English** · [한국어](MOMENT.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · v1.4.1
 
-Copy this template once per source. Record only what you personally saw and heard in a protected copy released to your session. Keep real footage details and personal data out of this tracked template. Mark unknowns `확인 필요` (needs confirmation).
+Use the source clock to record each event. Write the start and end in integer milliseconds, including the start and excluding the end. Separate what you saw or heard from transcripts and levels. Name the gaps and the next owner.
 
-![Connect the observed time to a source presentation timestamp before handing a cut to the Director.](../docs/figures/moment.svg)
+![The sampled four seconds of S001 show an expression. The transcript locates the question. The sound remains unconfirmed.](../docs/figures/moment.svg)
 
-[Full-size figure](../docs/figures/moment.svg) · [HTML source](../docs/figures/moment.html)
+[Full size](../docs/figures/moment.svg) · [HTML source](../docs/figures/moment.html)
 
-Models never open originals. Revisiting the source means replaying the released copy at the corresponding time. Ask the user when the copy is insufficient. Have the user read and [register the note](../workshop/README.md#grant-release-and-deliver) with the release IDs behind it.
+<a id="time-coordinates"></a>
+<a id="1-source"></a>
+<a id="orientation"></a>
+<a id="2-coverage"></a>
+<a id="gaps"></a>
+<a id="3-moments"></a>
+<a id="clocks-and-places"></a>
+<a id="4-transcript-comparison"></a>
+<a id="5-interpretation"></a>
+<a id="6-research-and-references"></a>
 
-## Time coordinates
+## Reusable Blank Form
 
-- Note time is in milliseconds from the first displayed video frame. Earlier audio is negative. For audio alone the first sound is zero.
-- Cut times use integer source presentation timestamps (PTS) and `time_base`. Include the start and exclude the end. Record picture and sound separately.
-- For variable frame rate, Workshop reads actual PTS. Avoid converting from average frame rate.
-- Hold a cut if its proxy time cannot be traced to the source. Rebuild affected proxies and notes after changes to proxy settings, masks or orientation.
-- A source ID and version identify one file. Changed files require a new version.
+Copy this Markdown block into `moments.md` for each observed event. Omit legacy approvals and registration IDs.
 
-Use the same origin for picture and sound.
+```markdown
+## Event `<event-name>`
 
-```text
-origin = video.first_pts × video.time_base    (with video)
-origin = audio.first_pts × audio.time_base    (audio only)
-ms = (pts × time_base − origin) × 1000
-source_ms = proxy_ms + offset_ms
+| Field | Entry |
+| --- | --- |
+| Scope | `pilot_only` or full coverage |
+| Source and clock | `<source-id>`, `source` clock, `[start_ms, end_ms)` |
+| Sampling | `<fps>` fps, `<frame-count>` PNGs opened, `at_ms` range |
+| Direct evidence | Visual actions seen in frames, plus direct audio `none` or verified `audio_tool` return |
+| Indirect evidence | 100 ms `rms_dbfs` levels and `--transcribe` text with status |
+| Gaps | Unobserved spans, inter-frame gaps, unverified sound qualities, skipped files |
+| Ownership | Current writer and next owner at handoff |
 ```
 
-## 1. Source
+## Example Note for S001
 
-| Field | Record |
+Here is an open-Director small-footage note prepared by the Coordinator before assigning Pilot candidates, using no WAV audio.
+
+```markdown
+## Event Late Smile
+
+| Field | Entry |
 | --- | --- |
-| Source ID and version | |
-| Video `time_base` / `first_pts` | |
-| Audio `time_base` / `first_pts` | |
-| Viewed release ID (`R0001`) / `offset_ms` | |
-| Observer or role | |
-| Date observed | |
+| Scope | `pilot_only` (remaining footage deferred until after approval 1) |
+| Source and clock | `S001`, `source` clock, `[10000, 14000)` |
+| Sampling | 12 fps, 48 PNGs opened (a 5-second span at 12 fps splits into 4 s and 1 s) |
+| Direct evidence | Speaker glances over near 10200 ms, companion pauses, then smiles near 12400 ms across sequential frames, direct audio `none` |
+| Indirect evidence | `--sound` levels dip then rise around 12500 ms, `--transcribe` (`ok`) shows "Shall we go now?" ending near 11500 ms |
+| Gaps | Spans before 10000 ms and from 14000 ms onward unobserved, intervals between frames unobserved, vocal tone and audible laugh unconfirmed |
+| Ownership | Written by Coordinator, transfers to chosen Director after approval 1 |
+```
 
-Omit original names and paths. Workshop transcript `in_ms` and `out_ms` are already source-relative. Never add the offset twice. A time found with `pts` may fall between actual frame boundaries. Revisit the released moment to decide where the line and picture end. Mark photo PTS as not applicable.
+## Observation Rules and Handoff
 
-### Orientation
+Start general discovery at 1 to 2 fps and move to 5 to 12 fps for short reactions, keeping each request within 30 seconds and 48 frames. Never treat an empty `ok` transcript as silence, and never infer vocal tone without verified direct audio. On large footage, the Scout groups notes by date and place without ranking or dropping scenes, while Close look returns a separate 5 to 12 fps note when a brief reaction could alter meaning. No source needs an orientation verdict or clearance before Pilot or edit.
 
-Cover unused material too. Split rows when orientation changes during recording. Record visible evidence beyond metadata and filenames.
+## When to Stop and Next Step
 
-| Interval (PTS) | Clockwise rotation | Tilt (degrees) | Upright or intentional | Evidence | Confirm, hold or exclude |
-| --- | --- | --- | --- | --- | --- |
-| | | | | | |
+During open-Director preparation on small footage, stop after the first complete event (beginning with any event the user named in chat) and never send Pilot candidates to search for their own event. If evidence is insufficient, try tighter sampling or another permitted range, or move to the next complete event if optional. Ask the user in chat only when no usable event remains or a required element stays unresolved. After approval 1, the Coordinator stops editing `moments.md`, logs the transfer, and passes the file to the chosen Director to complete discovery and draft `story.md`.
 
-Look at the horizon, lettering, standing people, hanging objects or flowing water. Transfer decisions to the assigned `orientation.json` in [Workshop format](../workshop/README.md#orientation-clocks-and-places).
+<a id="7-people-and-rights"></a>
+<a id="8-handoff"></a>
 
-## 2. Coverage
+## Keep reading
 
-Count actual playback only. Reading transcripts and browsing thumbnails do not count.
-
-| Interval (ms) | Picture seen | Sound heard | Speed | Method |
-| --- | --- | --- | --- | --- |
-| | | | | |
-
-### Gaps
-
-| Interval (ms) | Missing | Reason | Next action |
-| --- | --- | --- | --- |
-| | | | |
-
-Any gap prevents a claim of complete viewing. For blacked-out or muted sections record only `보류된 구간` (held interval). Avoid guessing the reason.
-
-## 3. Moments
-
-Append a number to the source ID. Keep IDs distinct from material IDs such as `M01`. Save interpretation for section 5.
-
-| Moment ID | Picture (ms) | Sound (ms) | Seen | Heard | Confidence |
-| --- | --- | --- | --- | --- | --- |
-| | | | | | |
-
-Record actions, expressions, gaze, light and frame changes. Listen for words, tone, breaths, laughter, ambience and silence. Use `확실함` (clear), `불분명` (unclear) or `확인 필요` (needs confirmation).
-
-### Clocks and places
-
-Match cameras by shared sound or movement. Cite observed signs, conversation or landmarks. Record homes, accommodation, hospitals and workplaces only as `사적인 장소` (private location). Omit coordinates.
-
-| Moment ID | Other source and matching ms | Error (ms) | Place evidence | Words recalling an earlier event |
-| --- | --- | --- | --- | --- |
-| | | | | |
-
-## 4. Transcript comparison
-
-Use transcripts for navigation. Caption the words you hear. Leave the speaker unknown if neither picture nor voice identifies them.
-
-| Moment ID | Transcript | Heard | Speaker | Differences or omissions |
-| --- | --- | --- | --- | --- |
-| | | | | |
-
-## 5. Interpretation
-
-Treat each entry as a proposal supported by a moment ID.
-
-| Moment ID | What changes | Necessary context | Reason to omit |
-| --- | --- | --- | --- |
-| | | | |
-
-## 6. Research and references
-
-Keep outside information here, separate from observed moments. Never attribute a scene from a reference to this shoot.
-
-| Information | Source | Confirmation status | Related moment ID |
-| --- | --- | --- | --- |
-| | | | |
-
-## 7. People and rights
-
-| Moment ID | Concern | Consent or rights | Action |
-| --- | --- | --- | --- |
-| | | | |
-
-Look for faces, children, license plates, addresses, messages on screens and music in the surroundings. Record categories and positions only. If a protected person or information is exposed, stop viewing and immediately report only the source ID and interval.
-
-## 8. Handoff
-
-Include cut candidates only. Use integer PTS from Workshop `pts`. `place_ms` starts at the beginning of this edit. The Director sets final placement in `edit.json`.
-
-| Moment ID | Picture `in_pts` / `out_pts` | Picture `time_base` | Sound `in_pts` / `out_pts` | Sound `time_base` |
-| --- | --- | --- | --- | --- |
-| | | | | |
-
-| Field | Record |
-| --- | --- |
-| Words, breaths or reactions to preserve | |
-| Adjacent moments to keep together | |
-| Held cuts and reasons | |
-| Material IDs and versions used | |
-| Remaining gaps and `확인 필요` | |
-| Receiving role | |
-
-Film Flow assigns the next worker and governs approval. A handoff on its own grants no approval.
+[Reading observations](../docs/observation.md) · [Cuts and timing](../docs/editing.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/main/docs/observation.md)

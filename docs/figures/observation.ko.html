@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>observe 요청에서 observation.json까지</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#faf6ed; color:#163f35; font-family:Geist,Arial,'Apple SD Gothic Neo','Noto Sans KR',sans-serif }
+main { max-width:1280px; margin:0 auto }
+.diagram-container { overflow-x:auto; width:100% }
+svg { display:block; min-width:1280px }
+</style>
+</head>
+<body>
+<main><div class="diagram-container">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="observation.ko-title observation.ko-desc" style="min-width:1280px">
+<title id="observation.ko-title">observe 요청에서 observation.json까지</title>
+<desc id="observation.ko-desc">한 구간의 표본을 확인한 뒤 다음 구간을 요청합니다.</desc>
+<defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#46655c"/></marker>
+<marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a23f2b"/></marker>
+<marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#163f35"/></marker>
+</defs>
+<rect x="0" y="0" width="1280" height="720" rx="0" fill="#faf6ed" stroke="none" stroke-width="1"/>
+<text x="56" y="48" font-size="16" font-weight="700" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">FILM ME</text>
+<text x="1224" y="48" font-size="15" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="end" fill="#46655c">기술 참조</text>
+<line x1="56" y1="68" x2="1224" y2="68" stroke="#a6b6aa" stroke-width="1"/>
+<text x="56" y="126" font-size="34" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">observe 요청에서 observation.json까지</text>
+<line x1="56" y1="660" x2="1224" y2="660" stroke="#a6b6aa" stroke-width="1"/>
+<text x="56" y="696" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#46655c">한 구간의 표본을 확인한 뒤 다음 구간을 요청합니다.</text>
+<line x1="216" y1="244" x2="216" y2="620" stroke="#a6b6aa" stroke-width="2" stroke-dasharray="5 5"/>
+<line x1="640" y1="244" x2="640" y2="620" stroke="#a6b6aa" stroke-width="2" stroke-dasharray="5 5"/>
+<line x1="1064" y1="244" x2="1064" y2="620" stroke="#a6b6aa" stroke-width="2" stroke-dasharray="5 5"/>
+<line x1="216" y1="308" x2="640" y2="308" stroke="#46655c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="428" y="296" font-size="16" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">observe</text>
+<line x1="640" y1="380" x2="1064" y2="380" stroke="#46655c" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="852" y="368" font-size="16" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">요청 구간 읽기</text>
+<line x1="1064" y1="452" x2="640" y2="452" stroke="#46655c" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="5 5"/>
+<text x="852" y="440" font-size="16" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">표본</text>
+<line x1="640" y1="524" x2="216" y2="524" stroke="#46655c" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="5 5"/>
+<text x="428" y="512" font-size="16" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">observation.json</text>
+<line x1="216" y1="596" x2="640" y2="596" stroke="#a23f2b" stroke-width="2" marker-end="url(#arrow-accent)"/>
+<text x="428" y="584" font-size="16" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#a23f2b">다음 구간</text>
+<rect x="88" y="176" width="256" height="68" rx="8" fill="#efece0" stroke="#a6b6aa" stroke-width="1"/>
+<text x="216" y="216" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">Director</text>
+<rect x="512" y="176" width="256" height="68" rx="8" fill="#fffdf7" stroke="#a6b6aa" stroke-width="1"/>
+<text x="640" y="216" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">Workshop</text>
+<rect x="936" y="176" width="256" height="68" rx="8" fill="#efece0" stroke="#a6b6aa" stroke-width="1"/>
+<text x="1064" y="216" font-size="21" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">원본</text>
+</svg>
+</div></main>
+</body>
+</html>

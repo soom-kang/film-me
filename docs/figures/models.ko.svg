@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="models.ko-title models.ko-desc" style="min-width:960px" id="models-ko-root">
+<title id="models.ko-title">자료 생성, 도구 반환, 모델 확인의 차이</title>
+<desc id="models.ko-desc">observe가 만든 파일, 세션 도구가 돌려준 자료, 모델이 실제 확인한 구간을 흐름도로 구분합니다.</desc>
+<defs>
+      <style>#models-ko-root { color: #163f35; font-family: Geist,Arial,'Apple SD Gothic Neo','Noto Sans KR',sans-serif; }
+      #models-ko-root .diagram-container { overflow-x:auto; width:100% }</style>
+<marker id="models-ko-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#46655c"/></marker>
+<marker id="models-ko-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a23f2b"/></marker>
+<marker id="models-ko-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#163f35"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="600" rx="0" fill="#faf6ed" stroke="none" stroke-width="1"/>
+<text x="48" y="48" font-size="16" font-weight="700" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">FILM ME</text>
+<text x="912" y="48" font-size="15" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="end" fill="#46655c">기술 참조</text>
+<line x1="48" y1="68" x2="912" y2="68" stroke="#a6b6aa" stroke-width="1"/>
+<text x="48" y="126" font-size="34" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#163f35">자료 생성, 도구 반환, 모델 확인의 차이</text>
+<line x1="48" y1="540" x2="912" y2="540" stroke="#a6b6aa" stroke-width="1"/>
+<text x="48" y="576" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="start" fill="#46655c">observe가 만든 파일, 세션 도구가 돌려준 자료, 모델이 실제 확인한 구간을 흐름도로 구분합니다.</text>
+<line x1="156" y1="312" x2="330" y2="312" stroke="#46655c" stroke-width="2" marker-end="url(#models-ko-arrow)"/>
+<line x1="390" y1="312" x2="565" y2="312" stroke="#46655c" stroke-width="2" marker-end="url(#models-ko-arrow)"/>
+<line x1="625" y1="312" x2="800" y2="312" stroke="#46655c" stroke-width="2" marker-end="url(#models-ko-arrow)"/>
+<circle cx="128" cy="312" r="26" fill="#163f35"/>
+<text x="128" y="319" font-size="19" font-weight="600" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#fffdf7">01</text>
+<text x="128" y="248" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">Workshop</text>
+<text x="128" y="384" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">표본 생성</text>
+<circle cx="362" cy="312" r="26" fill="#163f35"/>
+<text x="362" y="319" font-size="19" font-weight="600" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#fffdf7">02</text>
+<text x="362" y="248" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">도구</text>
+<text x="362" y="384" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">지정 파일 열기</text>
+<circle cx="597" cy="312" r="26" fill="#a23f2b"/>
+<text x="597" y="319" font-size="19" font-weight="600" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#fffdf7">03</text>
+<text x="597" y="248" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#a23f2b">세션</text>
+<text x="597" y="384" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">자료 수신</text>
+<circle cx="832" cy="312" r="26" fill="#163f35"/>
+<text x="832" y="319" font-size="19" font-weight="600" font-family="Geist Mono,Menlo,Consolas,monospace" text-anchor="middle" fill="#fffdf7">04</text>
+<text x="832" y="248" font-size="22" font-weight="600" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#163f35">메모</text>
+<text x="832" y="384" font-size="17" font-weight="450" font-family="Geist,Arial,Apple SD Gothic Neo,Noto Sans KR,Malgun Gothic,sans-serif" text-anchor="middle" fill="#46655c">공백 기록</text>
+</svg>

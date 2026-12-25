@@ -1,168 +1,109 @@
-# Project skills
+# Choosing among 27 project skills
 
-**English** · [한국어](skills.ko.md) · [Film Me](../README.md) · [Guide](README.md)
+**English** · [한국어](skills.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
 
-The [catalog](../workshop/skill-index.json) contains 27 guides written for Film Me. In a new v1.4.1 film the Director picks a guide that helps the scene, adapts it or leaves the cut alone. You do not select or deliver guides. Film Flow workflow v7 controls the process and [project rules](../AGENTS.md) control who may write what.
+Select a Skill in Film Me release 1.4.1 by matching the active production stage, the assigned role, and the target execution engine across the 27 unique entries in skill index `1.2.0`. Each Skill supplies concrete editing, observation, or graphic rules while executing nothing automatically and registering no duplicate entries.
 
-## What a clone contains
+[Reading the table](#reading-the-table) · [none](#engine-none-12-skills) · [workshop](#engine-workshop-5-skills) · [remotion](#engine-remotion-7-skills) · [hyperframes](#engine-hyperframes-3-skills) · [An example from a conversation](#an-example-from-a-conversation) · [When to leave a skill out](#when-to-leave-a-skill-out)
 
-**Film Me includes 27 project guides and 27 corresponding `SKILL.md` files.** Each skill directory under `.agents/skills/` has a matching link in `.claude/skills/`. The v1.2.0 column in [all entries](#all-27-skills) describes that earlier release.
+![Maps all 27 skills into none (12), remotion (7), workshop (5), and hyperframes (3) without duplicate entries.](figures/skills.svg)
 
-[Catalog code](../workshop/catalog.py) reads project guides. It neither collects nor runs installed instructions or scripts. Installing another skill adds no role, permission or decision.
+[Full size](figures/skills.svg) · [HTML source](figures/skills.html)
 
-## From a guide to an edit
+<a id="what-a-clone-contains"></a>
+<a id="from-a-guide-to-an-edit"></a>
+<a id="send-a-guide-to-the-director"></a>
+<a id="origins-and-rights"></a>
+<a id="twenty-external-installations"></a>
+<a id="seven-project-editions"></a>
+<a id="earlier-sources-for-the-six-replacements"></a>
 
-Workshop handles editing, captions, compositing and delivery. Only a [render VM](../workshop/renderer/README.md) executes Director-authored TSX or HTML. **The graphics path has yet to run end to end.** Development dependencies include Remotion 4.0.550 and React 19.3.1. The browser and VM remain unprepared. HyperFrames is separate.
+## Reading the table
 
-| Label | Meaning |
-| --- | --- |
-| Guide | Use editorial judgment and write the result in `edit.json` or `story.md` |
-| Optional | Consult only as needed in a permitted environment |
-| Study, Reference | Research or implementation background |
-| On request | Separate work outside default delivery |
-| P1 | Remotion graphics and Workshop caption styling |
-| P2 | HyperFrames graphics, Remotion routes and Workshop composition |
+In workflow `v7` under Workshop contract `1.4` and engine `6`, invoking a single project Skill inside a Run never delegates work to another agent, grants new permissions, or creates extra approval gates. The calling role applies the guidance directly inside its assigned scope. User chat requests differ from operator and Coordinator Run instructions. Skills marked on request run only when the user asks in chat, and any Skill used outside a Run answers in user chat and writes a new file outside `work/film-flow/` only when the user chooses a save location.
 
-P1 and P2 describe the order features arrived in v1.2.0. Check `engine` for the actual tool. Both `remotion-captions` (P1) and `object-separation` (P2) use Workshop. Styling captions or placing existing lettering behind someone works locally. Only new TSX or HTML requires a [VM](getting-started.md#for-original-graphics).
+All 27 Skills appear once in index `1.2.0` with no duplicate registrations. If a nested guide shares a name, the top-level registered Skill governs. No Skill runs bundled scripts, auto-cuts footage, auto-transcribes, uploads, or publishes.
 
-Ignore instructions for remote fetching, telemetry, installation, upload or automated evaluation. Ask before spending or sharing anything outside the production. Skills add no roles, permissions or approval stages.
+| Field | Values and meaning |
+|---|---|
+| `origin` | `lock` (20 Skills locked from upstream bases), `local` (7 Skills authored inside Film Me) |
+| `modified` | `true` (6 `lock` Skills adapted locally for Film Me rules), `false` (21 unmodified Skills) |
+| `use` | `Guide (가이드)` core craft guide, `Optional (선택)` situational aid, `On request (별도 요청)` explicit user chat request only, `Research (연구)` permitted reference study, `Reference (참고)` implementer lookup, `Priority 1 (P1)` primary graphic or caption path, `Priority 2 (P2)` secondary graphic or separation path |
+| `engine` | `none` (12 judgment, planning, and text Skills), `workshop` (5 local Workshop settings Skills), `remotion` (7 isolated VM TSX graphic Skills), `hyperframes` (3 isolated VM HTML, CSS, and SVG Skills) |
 
-## Choose by scene
+<a id="all-27-skills"></a>
 
-| Decision | Start with |
-| --- | --- |
-| What do favorite scenes share? | `taste-distillation` |
-| Would that principle help here? | `taste-application` |
-| Who reacts to the question? | `watch` |
-| How long should the empty pier stay? | `video-editing`, `yt-edit` |
-| Where should the subtitle break? | `remotion-captions` |
-| How should sound and color meet across the cut? | `ffmpeg` |
-| How can lettering avoid a face or pass behind someone? | `object-separation` |
-| Should we draw a new TSX graphic? | `remotion-best-practices`, `remotion-markup` |
-| How should it enter and settle? | `remotion-motion-graphics` |
-| Can one line show the journey? | `remotion-maps` |
+## Engine none (12 Skills)
 
-At the harbor, start with `watch` to see the reaction. Consult `video-editing` for the length of the pause. If the moment reads without a caption, skip the caption guide.
+These 12 Skills guide research, observation logs, dialogue planning, revision notes, and requested copy without calling a render engine. Taste notes and reference cards go only to an assigned or chosen Director, never to open-choice Pilot candidates.
 
-For a route to the harbor, the `remotion-maps` project guide offers a useful principle.
+| Skill | Origin, Mod, Use, Engine | Stage and role | Purpose and selection reason | Input to output | Skip condition and prohibition |
+|---|---|---|---|---|---|
+| [`taste-distillation`](../.agents/skills/taste-distillation/SKILL.md) | `local`, `false`, Guide (`가이드`), `none` | Pre-run, Story, Edit / Assigned or chosen Director | Separates observed visual and sound facts from interpretation in reference clips so reusable principles carry explicit limits | Reference observations to paired use and avoid rules on separate fact and interpretation lines | Skip when no reference guides the film. Never collect new reference works |
+| [`taste-application`](../.agents/skills/taste-application/SKILL.md) | `lock`, `false`, Guide (`가이드`), `none` | Edit, Polish / Assigned or chosen Director | Tests whether one color or rhythm principle from a card solves a concrete cut problem | Target cut issue and card principle to side-by-side comparison favoring clearer expressions | Skip when the unapplied cut shows the face better or during open-choice Pilots. Never generate frames via external services |
+| [`taste`](../.agents/skills/taste/SKILL.md) | `lock`, `false`, Optional (`선택`), `none` | Brief, Edit, Polish / Assigned or chosen Director | Converts abstract mood words into inspectable light direction, contrast, and texture language | Desired visual feel to concrete light and texture notes | Skip when natural color matching suffices. Never force music-video genre or speed onto travel scenes |
+| [`content-engine`](../.agents/skills/content-engine/SKILL.md) | `lock`, `false`, On request (`별도 요청`), `none` | Post-Review, Master, or outside a Run / Coordinator or Director | Drafts titles, descriptions, or short-clip plans strictly from moments present in the finished cut | Finished cut moments to draft title, description, or short-form plan text | Skip unless the user explicitly asks in chat. Never publish |
+| [`reverse-any-video`](../.agents/skills/reverse-any-video/SKILL.md) | `lock`, `false`, Research (`연구`), `none` | Outside a Run / Researcher or Director with permission | Distills cut lengths, sound joins, and text hold durations from a permitted reference segment into cards | Permitted reference clip to principle cards paired with observed ranges | Skip during standard Runs because research is never a Run prerequisite. Never clone or download finished works |
+| [`style-sampling`](../.agents/skills/style-sampling/SKILL.md) | `lock`, `false`, Optional (`선택`), `none` | Edit, Polish / Director | Chooses a brief visual style for short informational explanations inside a larger film | Explanatory segment to temporary style choice returning to surrounding conversation color and type | Skip when no explanatory styling is needed. Never apply one uniform style across an entire travel film |
+| [`ffmpeg-skill`](../.agents/skills/ffmpeg-skill/SKILL.md) | `lock`, `false`, Reference (`참고`), `none` | Implementation / Workshop implementer | Looks up FFmpeg filter and parameter meanings while Directors describe desired results in plain language | Filter question to parameter meaning mapped to Workshop options | Skip during editing because Directors choose from Workshop values. Never run bundled scripts or use them for automated scoring |
+| [`video-use`](../.agents/skills/video-use/SKILL.md) | `lock`, `false`, Guide (`가이드`), `none` | Story, Pilot, Edit / Director | Surfaces dialogue-level cut and graphic ideas by sorting each conversation block | Conversation block to one kept line, one kept expression, and one trimmed explanation | Skip when `moments.md` and `story.md` already settle the cut. Never transcribe separately or auto-delegate to other workers |
+| [`openchatcut`](../.agents/skills/openchatcut/SKILL.md) | `local`, `false`, Optional (`선택`), `none` | Review, revision Edit / Coordinator or Director | Organizes scattered cut and caption feedback into one structured revision table | Review comments to one-line rows with edit timestamp, change, and reason for the next revision | Skip when no revision feedback exists. Never connect to external editing apps or services |
+| [`watch`](../.agents/skills/watch/SKILL.md) | `local`, `false`, Guide (`가이드`), `none` | Discover, Edit, Polish / Coordinator, Scout, Close look, Director | Logs actually viewed frames, directly heard audio, and unobserved gaps separately for honest reporting | Observed samples and directly returned audio to separate visual, audio, and gap records | Skip labeling transcripts or still frames as viewing. Never pass `watch` logs to Pilot candidates or Audience |
+| [`yt-chapters`](../.agents/skills/yt-chapters/SKILL.md) | `local`, `false`, On request (`별도 요청`), `none` | Post-Review, Master / Coordinator or Director | Drafts non-spoiler chapter timestamps and titles from an approved revision | Approved cut timestamps to draft chapter text without revealing the ending | Skip unless requested in user chat because default delivery is `master.mp4` only. Never publish or upload |
+| [`yt-edit`](../.agents/skills/yt-edit/SKILL.md) | `local`, `false`, Guide (`가이드`), `none` | Discover, Story, Edit / Coordinator, Scout, Director | Locates candidate cut ranges inside permitted transcripts before visual and audio verification | Permitted transcript to candidate cuts confirmed against video, sound, and post-line expression | Skip finalizing cuts from transcript text alone. Never auto-cut silent gaps or filler words |
 
-> Draw a simple line that makes the order and direction clear. Exact scale can wait.
+## Engine workshop (5 Skills)
 
-To animate that line, the Director adapts the [route kit](../workshop/kit/route.tsx) or writes TSX from scratch. Remotion renders in the VM. There is no GPS or external tile lookup. Keep the catalog and project skills away from comparison candidates and the Audience, so both Pilots start from the same brief.
+These 5 Skills translate editorial structure, rights-cleared visual assets, sound and color adjustments, caption styling, and foreground or background separation into local Workshop settings.
 
-## Send a guide to the Director
+| Skill | Origin, Mod, Use, Engine | Stage and role | Purpose and selection reason | Input to output | Skip condition and prohibition |
+|---|---|---|---|---|---|
+| [`video-editing`](../.agents/skills/video-editing/SKILL.md) | `lock`, `true`, Guide (`가이드`), `workshop` | Story, Pilot, Edit / Director | Orders events, dialogue, and reactions into `edit.json` around what changes in each scene | `moments.md`, `story.md`, and permitted samples to sound-first cut order and picture trims in `edit.json` | Drop any cut whose removal leaves the story intact. Never impose target runtimes or automatic cutting rules |
+| [`media-use`](../.agents/skills/media-use/SKILL.md) | `lock`, `true`, Optional (`선택`), `workshop` | Pilot, Edit, Polish / Director | Places verified images and icons in Workshop composition while keeping faces and sightlines clear | Rights-cleared local assets to non-obstructing placements in `edit.json` | Skip when footage carries the scene alone. Never add music, voice, or sound effects, and never search or download assets |
+| [`ffmpeg`](../.agents/skills/ffmpeg/SKILL.md) | `local`, `false`, Guide (`가이드`), `workshop` | Pilot, Edit, Polish / Director | Converts dialogue clarity, room tone, color balance, and audio seam fixes into Workshop parameters | Permitted sound and frame checks to volume, short seam fades, low-end trim, and base-up color settings | Skip when ungraded footage and raw dialogue sound clean. Never write arbitrary filters or add music or sound-effect tracks |
+| [`remotion-captions`](../.agents/skills/remotion-captions/SKILL.md) | `lock`, `true`, Priority 1 (`P1`), `workshop` | Pilot, Edit, Polish / Director | Designs readable typography, sense-based two-line breaks, and placement for Workshop-rendered dialogue captions | Workshop speech text and framing to legible-from-frame-one caption style moved clear of lower-frame faces | Skip heavy text animation. Workshop controls speech timing and text, and drawn graphics never replace dialogue captions |
+| [`object-separation`](../.agents/skills/object-separation/SKILL.md) | `local`, `false`, Priority 2 (`P2`), `workshop` | Edit, Polish / Director | Plans margins and front-to-back depth between moving people and essential text | Subject motion and layout needs to foreground or background layering instructions for Workshop | Skip behind-subject placement when hair or hands block text, choosing foreground or another cut. Only Workshop computes separation, and it never reduces or replaces privacy blur |
 
-**Resume only, contracts 1.2–1.3.** In these Runs you choose guides and deliver them to a packet.
+## Engine remotion (7 Skills)
 
-![You browse the local catalog and send selected entries. The Director can search only that packet.](figures/skills.svg)
+These 7 Skills govern deterministic TSX graphics rendered inside the isolated offline VM. Choose them only when existing cuts and standard Workshop captions are insufficient.
 
-[Full-size figure](figures/skills.svg) · [HTML source](figures/skills.html)
+| Skill | Origin, Mod, Use, Engine | Stage and role | Purpose and selection reason | Input to output | Skip condition and prohibition |
+|---|---|---|---|---|---|
+| [`remotion-best-practices`](../.agents/skills/remotion-best-practices/SKILL.md) | `lock`, `true`, Priority 1 (`P1`), `remotion` | Pilot, Edit, Polish / Director | Decides whether a TSX graphic is needed and splits it into deterministic pieces driven by frame, size, duration, and fixed seed | Scene graphic requirement to scoped deterministic TSX structure | Skip whenever cuts or standard captions suffice. Never use system clock or varying randomness, and follow top-level registration over same-named nested guides |
+| [`remotion-markup`](../.agents/skills/remotion-markup/SKILL.md) | `lock`, `true`, Priority 1 (`P1`), `remotion` | Pilot, Edit, Polish / Director | Writes TSX layout and frame motion starting from the longest-held still frame with proportional sizing | Graphic spec and kit helpers to ratio-scaled TSX source matching preview and master framing | Skip when no TSX graphic is built. Never read original footage, person coordinates, or external addresses |
+| [`remotion-render`](../.agents/skills/remotion-render/SKILL.md) | `lock`, `false`, Priority 1 (`P1`), `remotion` | Edit, Polish / Director and Coordinator | Verifies single-piece output parameters for transparent VM rendering | Single TSX graphic request to 30 fps, silent, transparent render specification for required duration only | Skip when no new TSX graphic renders. Run only in the isolated renderer, and never render full cuts or Master |
+| [`remotion-studio`](../.agents/skills/remotion-studio/SKILL.md) | `lock`, `false`, Optional (`선택`), `remotion` | Edit, Polish, Review / User and Director | Lets the user inspect an isolated graphic alone and send revision notes back to the Director | Isolated TSX graphic to user feedback applied by the Director in source files | Skip when Pilot or preview review suffices. Never modify an edit through autosave |
+| [`remotion-elements`](../.agents/skills/remotion-elements/SKILL.md) | `lock`, `false`, Priority 1 (`P1`), `remotion` | Edit, Polish / Director | Reuses a rights-verified local element after stripping layers and motion unneeded for the scene | Approved local element to trimmed scene-ready TSX component | Skip when drawing fresh is simpler or no graphic is needed. Fetching external elements requires explicit user approval |
+| [`remotion-maps`](../.agents/skills/remotion-maps/SKILL.md) | `lock`, `false`, Priority 2 (`P2`), `remotion` | Edit, Polish / Director | Shows travel sequence and direction with an allowed local map or schematic line and public Workshop place names | Permitted local map or route sketch to simplified movement graphic | Skip when footage or place `titles` already orient viewers. Never use real coordinates or request external map tiles |
+| [`remotion-motion-graphics`](../.agents/skills/remotion-motion-graphics/SKILL.md) | `lock`, `false`, Priority 1 (`P1`), `remotion` | Edit, Polish / Director | Plans easing curves and staggered entrances anchored to speech, action, or reaction with adequate hold time | Multi-element cues to prioritized reveal timing | Skip when a still frame communicates better. Never inflate layers or keep the screen moving continuously |
 
-Use your own terminal. Replace `RUN_ID` with `run` in `run.json`. Replace `director2` with the `--name` assigned to this session and revision by [the full-film packet](../workshop/README.md#renew-access-after-approval-1). A candidate packet cannot carry over.
+## Engine hyperframes (3 Skills)
 
-Browse locally.
+These 3 Skills handle deterministic HTML, CSS, and SVG graphic pieces rendered in the isolated offline VM when web markup is cleaner than TSX.
 
-```bash
-.venv/bin/python -m workshop catalog --run RUN_ID browse --kind skill --word map --detail
-```
+| Skill | Origin, Mod, Use, Engine | Stage and role | Purpose and selection reason | Input to output | Skip condition and prohibition |
+|---|---|---|---|---|---|
+| [`hyperframes`](../.agents/skills/hyperframes/SKILL.md) | `lock`, `true`, Priority 2 (`P2`), `hyperframes` | Edit, Polish / Director | Builds one silent transparent HTML, CSS, and SVG graphic from a finished still frame with frame-numbered enter, hold, and exit phases | Graphic concept to deterministic frame-indexed HTML, CSS, and SVG piece | Skip when no isolated renderer exists or TSX or plain captions fit better. Never mix another engine into the same piece |
+| [`hyperframes-cli`](../.agents/skills/hyperframes-cli/SKILL.md) | `lock`, `false`, Priority 2 (`P2`), `hyperframes` | Edit, Polish / Director and Coordinator | Checks export and format-conversion parameters for isolated transparent graphic rendering | Graphic ID, dimensions, and frame count to isolated renderer export request | Skip when no HyperFrames graphic renders. Never upload, open public previews, run remote renders, or transmit usage data |
+| [`hyperframes-registry`](../.agents/skills/hyperframes-registry/SKILL.md) | `lock`, `false`, Priority 2 (`P2`), `hyperframes` | Edit, Polish / Director | Finds a pre-approved local HTML, CSS, and SVG block, copies it under a new ID, and leaves the original intact | Approved local block to newly named modified copy, or blank file if none fits | Skip when no local block matches and draw from a blank file instead. Never download new blocks or send feedback |
 
-Copy the entire `ref` for `remotion-maps` into the next command in place of `skill-remotion-maps@VERSION`. Use the entry's version, independent of the release number.
+<a id="choose-by-scene"></a>
 
-```bash
-.venv/bin/python -m workshop catalog --run RUN_ID give --packet director2 \
-  --item skill-remotion-maps@VERSION --detail
-```
+## An example from a conversation
 
-Read the recipient and content. Enter the packet name to confirm. A `ready` result includes a `delivery` ID. Omitting `--detail` sends only purpose and limits, leaving out the advice above.
+Consider `S001` `[10000, 14000)` sampled at 12 fps and placed at edit time `[2000, 6000)`, where one person asks "이제 갈까?" and the other smiles late. During observation and editing, `watch` logs viewed frames separately from absent direct audio, `video-editing` anchors the cut around the delayed smile, `ffmpeg` checks speech clarity and adds a short seam fade if needed, and `remotion-captions` sets readable two-line styling for Workshop. Because the face reads clearly and the user requested no chapter list in chat, `remotion-best-practices`, `hyperframes`, `media-use`, and `yt-chapters` stay skipped.
 
-When the Director asks to search, local Workshop processes the request.
+<a id="maintenance"></a>
 
-```bash
-.venv/bin/python -m workshop catalog --run RUN_ID find --packet director2 --word map
-```
+## When to leave a skill out
 
-The reply lists IDs and delivery records for matching items already received. `empty` says only that this packet has no current match. You can choose and send another entry. See [catalog options](../workshop/README.md#catalog).
+Stop before applying a Skill when its scope is unmet, including `별도 요청` Skills without an explicit user chat request, taste Skills during open-choice Pilot comparison, graphic engine Skills without an isolated VM renderer, or assets lacking confirmed rights. Never treat a Skill lookup as delegation or automatic execution.
 
-Only a named or selected Director can receive entries. The delivery includes guidance, restrictions and categories. Skill originals and scripts remain local. Share the route kit separately.
+Next, pick only the Skills required for the current stage and engine, apply their output directly to `edit.json`, `gfx/`, or user chat as scoped, and hand off to Coordinator adoption or user review.
 
-## All 27 skills
+## Keep reading
 
-[skill-index.json](../workshop/skill-index.json) holds the guide text. The v1.2.0 column describes the previous tag. Links open files in your current checkout. `lock` marks an external installation on the development machine. The six marked “changed” may therefore open a different version locally.
+[Operating skills](https://github.com/soom-kang/film-flow/blob/main/docs/skills.md) · [Engines and dependencies](engines.md) · [Editing materials](materials.md)
 
-| Skill | v1.2.0 `SKILL.md` | Origin | Use | Scope and limits |
-| --- | --- | --- | --- | --- |
-| [video-editing](../.agents/skills/video-editing/SKILL.md) | Project edition | lock, changed | Guide | Choose events, cuts and timing for `edit.json` without a target duration or automatic edit rules |
-| [taste-distillation](../.agents/skills/taste-distillation/SKILL.md) | Yes | Project | Guide | Separate observation, interpretation, reuse and reasons to omit |
-| `taste-application` | No | lock | Guide | Apply color or rhythm from a card to this cut. Skip the fal production path |
-| `taste` | No | lock | Optional | Borrow language for light and texture without imposing a genre |
-| `content-engine` | No | lock | On request | Draft titles, descriptions and short-form ideas without publishing |
-| [hyperframes](../.agents/skills/hyperframes/SKILL.md) | Project edition | lock, changed | Graphics P2 | Local HTML/CSS and SVG graphics. Workshop handles final editing and output |
-| `hyperframes-cli` | No | lock | Graphics P2 | Isolated rendering and conversion only. No beacon, upload, public preview or remote rendering |
-| `hyperframes-registry` | No | lock | Graphics P2 | Preapproved local blocks only. No new add or feedback submission |
-| [media-use](../.agents/skills/media-use/SKILL.md) | Project edition | lock, changed | Optional | Place licensed images and icons. Exclude music, voice and effects generation |
-| `reverse-any-video` | No | lock | Study | Record rhythm and layout principles from authorized intervals. No copying or downloading |
-| `style-sampling` | No | lock | Optional | Adapt a style for a specific information shot only |
-| `ffmpeg-skill` | No | lock | Reference | Look up filter and argument meanings. No scripts or automated scoring |
-| [ffmpeg](../.agents/skills/ffmpeg/SKILL.md) | Yes | Project | Guide | Translate dialogue, ambience, color and joins into Workshop settings |
-| [remotion-best-practices](../.agents/skills/remotion-best-practices/SKILL.md) | Project edition | lock, changed | Graphics P1 | Choose relevant subguides. Prefer the top-level entry over nested namesakes |
-| [remotion-markup](../.agents/skills/remotion-markup/SKILL.md) | Project edition | lock, changed | Graphics P1 | TSX artwork, line layout and frame-based movement |
-| [remotion-captions](../.agents/skills/remotion-captions/SKILL.md) | Project edition | lock, changed | P1 · Workshop | Style lettering for readability. `cue` sets speech time. Drawn text cannot replace captions |
-| `remotion-render` | No | lock | Graphics P1 | Transparent PNG or ProRes 4444 pieces only. Cannot produce Master |
-| `remotion-studio` | No | lock | Optional | The user previews graphics inside the VM. No revision changes by autosave |
-| `remotion-elements` | No | lock | Graphics P1 | Licensed local elements only. External retrieval requires separate approval |
-| `remotion-maps` | No | lock | Graphics P2 | Authorized local maps or hand-drawn routes with public names. No GPS or external tiles |
-| `remotion-motion-graphics` | No | lock | Graphics P1 | Easing and staggered entrances for either Director. No mandatory layers, constant motion or automatic checks |
-| `video-use` | No | lock | Guide | Dialogue edits and graphics ideas without separate transcription or automatic delegation |
-| [object-separation](../.agents/skills/object-separation/SKILL.md) | Yes | Project | P2 · Workshop | Plan space and depth around people in `composites`. Workshop alone performs separation |
-| [openchatcut](../.agents/skills/openchatcut/SKILL.md) | Yes | Project | Optional | Organize feedback on cuts and captions into a table for a new revision |
-| [watch](../.agents/skills/watch/SKILL.md) | Yes | Project | Guide | Record actual coverage and gaps. Withhold from blind roles |
-| [yt-chapters](../.agents/skills/yt-chapters/SKILL.md) | Yes | Project | On request | Draft chapters from the approved cut without publication or upload |
-| [yt-edit](../.agents/skills/yt-edit/SKILL.md) | Yes | Project | Guide | Locate candidates in a permitted transcript, then replay picture and sound |
-
-## Origins and rights
-
-### Twenty external installations
-
-The development machine uses a local `skills-lock.json`. These commits record the sources at v1.2.0. Check terms before obtaining matching originals separately. Use a different directory for comparison to avoid replacing a project file.
-
-| Repository | Locked commit | Skills |
-| --- | --- | --- |
-| `affaan-m/ECC` | `88e768f59660` | `video-editing`, `taste-application`, `taste`, `content-engine` |
-| `heygen-com/hyperframes` | `70b8ac7b4526` | `hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use`, `reverse-any-video`, `style-sampling` |
-| `remotion-dev/skills` | `2d814248b820` | `remotion-best-practices`, `remotion-markup`, `remotion-captions`, `remotion-render`, `remotion-studio`, `remotion-elements`, `remotion-maps` |
-| `haidrrrry/claude-remotion-skill` | `f76b998b8835` | `remotion-motion-graphics` |
-| `kajisho5/ffmpeg-skill` | `6e452fe4f3f1` | `ffmpeg-skill` |
-| `browser-use/video-use` | `43cfc5668335` | `video-use` |
-
-License and redistribution terms need checking per skill. Check engine, font and asset rights separately before moving or distributing source, code, examples or materials.
-
-### Seven project editions
-
-These commits credit ideas. The project wrote its own guidance without downloading or copying the original files. Original license and reuse terms still require review.
-
-| Name | Repository | Commit |
-| --- | --- | --- |
-| `ffmpeg` | `OpenMontageInc/OpenMontage` | `2e003e65fa99a0f329478a2c1cdcf26bc481933a` |
-| `object-separation` | `Barty-Bart/motion-graphics` | `3d83d987d658601d8a1269eb691622bdcd427335` |
-| `openchatcut` | `0xsline/OpenChatCut` | `43f4e08c3155e14fc0b01545cf6aa1890edab5a5` |
-| `taste-distillation` | `affaan-m/ECC` | `4adeee6732a12d1540f49a4d50a38ce8c97f9a53` |
-| `watch` | `bradautomates/claude-video` | `03ceb42f7fa2c4439aca01752118044baabffb8f` |
-| `yt-chapters` | `Jakeschincariol/youtube-agent-skill` | `a2feb2104981a375ffd4f87ee04f4f5344ac43c6` |
-| `yt-edit` | `Jakeschincariol/youtube-agent-skill` | `a2feb2104981a375ffd4f87ee04f4f5344ac43c6` |
-
-### Earlier sources for the six replacements
-
-The v1.1.0 guide also listed these as project editions. These are historical sources for the ideas. The installation versions are in the first table.
-
-| Name | Repository | Historical commit |
-| --- | --- | --- |
-| `hyperframes`, `media-use` | `heygen-com/hyperframes` | `018e93a9156955fb7d081748b811a2be6ee30016` |
-| `remotion-best-practices`, `remotion-captions`, `remotion-markup` | `remotion-dev/skills` | `2d814248b8204fd4ee081ec67a8d334f020a3b88` |
-| `video-editing` | `affaan-m/ECC` | `4adeee6732a12d1540f49a4d50a38ce8c97f9a53` |
-
-## Maintenance
-
-- Edit project editions in `.agents/skills/<name>/SKILL.md`. The Claude paths are relative links.
-- Leave local installations, extra links and `skills-lock.json` alone unless the user requests a change. Preserve the six local replacements.
-- Update this list and `workshop/skill-index.json` together when coverage changes. Reserve claims about engine behavior for observed results.
-- Link to [Workshop](../workshop/README.md) for commands.
+[Project skill index](../workshop/skill-index.json)
