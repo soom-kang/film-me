@@ -236,6 +236,8 @@ A rendered folder is fixed. Put any later change in the next revision with its o
 
 `master` records the attempt itself, including a failure and its reason. Each attempt number works once. Fix the cause and use `a02`. A changed source reopens only the edits and decisions that used it.
 
+Runs of the same film cannot dispatch overlapping work. Assigning a new revision retires the earlier preview approval. After a change of direction, only the newly assigned edit is eligible. Final acceptance refers to the latest successful file. If it is missing or changed, render a new attempt.
+
 ### Drawings, materials and notes
 
 ```bash

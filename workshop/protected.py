@@ -1078,6 +1078,7 @@ def commissioned(run, record, place):
                             "적거나 새로 맡기세요.")
     if edit.get("expired"):
         raise WorkshopError(f"{place}: {edit['expired']} 바뀐 자료로 새로 맡기고 그 결과를 적으세요.")
+    production.require_active(record, task)
     if production.cuts_of(run, place)[0] != edit["cuts"]:
         raise WorkshopError(f"{place}: 결과를 반영한 뒤 편집이 바뀌었습니다. 새 요청 ID로 맡기고 그 결과를 "
                             "적으세요.")

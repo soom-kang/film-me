@@ -284,7 +284,15 @@ def lineage(run, old):
     if record.get("workshop_contract") == SINGLE:
         verified_fields(old)
         key = record["work"]
+    siblings_idle(run, key, old)
+    return key
+
+
+def siblings_idle(run, key, old=None):
+    """생성과 새 배정을 같은 상위 잠금으로 직렬화한다. 현재 Run의 잠금은 다시 잡지 않는다."""
     for directory in sorted(inside(BASE, BASE).iterdir()):
+        if directory.name.casefold() == run.casefold():
+            continue
         if directory.is_symlink() or not os.path.lexists(directory / "run.json"):
             continue
         try:
@@ -296,7 +304,6 @@ def lineage(run, old):
         if directory.name in (old, key) or record.get("work") == key:
             if why := busy(directory, record):
                 raise WorkshopError(f"{directory.name}: {why}")
-    return key
 
 
 def create(run, lead, key, old):
@@ -515,7 +522,7 @@ def appoint(record, session, model, why):
 
 def seat(record, task):
     """사용자가 요청한 감독 교체는 새 세션을 확인했을 때 한 번만 적는다."""
-    if task["takes_over"] and task["session"]:
+    if task["takes_over"] and task["session"] and not task["expired"]:
         appoint(record, task["session"], task["model"], "사용자의 요청으로 감독이 바뀌었습니다.")
 
 
@@ -546,6 +553,7 @@ def assign(run, record, body):
             return told(task) | {"send": False}
     if record["stage"] == "done":
         raise WorkshopError("완료한 작품입니다. 다시 만들려면 새 Run ID와 start --restart를 쓰세요.")
+    siblings_idle(run, record["work"])
     role, model, worker = body["role"], body["model"], body.get("session")
     if role not in tuple(ROLES) or not worded(model) or any(
             body.get(key) is not None and not worded(body[key]) for key in ("session", "dispatch")):
@@ -584,6 +592,14 @@ def assign(run, record, body):
     if task["takes_over"]:
         for past in waiting(record):
             past["takes_over"] = False
+    if place.startswith("revisions/"):
+        retire(record, [row for row in record["approvals"] if row["approval"] != 1],
+               "새 본편 편집을 시작했습니다.")
+        for past in waiting(record):
+            if past["output"].startswith("revisions/"):
+                past["expired"] = "다음 편집에 자리를 넘긴 요청입니다."
+                past["takes_over"] = False
+        record["active_edit"] = name
     record["tasks"].append(task)
     seat(record, task)
     if role == "director":
@@ -703,14 +719,26 @@ def direction(run, record, value, said):
     place = spot(value, "pilot")
     maker = shown(record, place)
     retire(record, record["approvals"], "사용자가 방향을 다시 골랐습니다.")
+    record["active_edit"] = None
+    for past in waiting(record):
+        if past["output"].startswith("revisions/"):
+            past["expired"] = "사용자가 방향을 다시 골랐습니다."
     appoint(record, maker["session"], maker["model"], "사용자가 방향을 다시 골랐습니다.")
     record["stage"] = "edit"
     return {"approval": 1, "pilot": place.partition("/")[2], "session": maker["session"], **said}
 
 
+def require_active(record, maker):
+    if maker["output"].startswith("revisions/") and (
+            maker["id"] != record.get("active_edit") or maker["session"] != record["director"]
+            or maker["model"] != leading(record)):
+        raise WorkshopError("지금 고른 감독과 방향으로 맡긴 최신 편집이 아닙니다.")
+
+
 def screening(run, record, value, said):
     place = spot(value, "revisions")
-    shown(record, place)
+    maker = shown(record, place)
+    require_active(record, maker)
     if not any(row["approval"] == 1 for row in record["approvals"]):
         raise WorkshopError("바뀐 자료로 다시 만든 시안의 방향부터 사용자에게 확인하세요.")
     home, rev = private_dir(run) / "renders" / place, place.partition("/")[2]
@@ -738,8 +766,14 @@ def acceptance(run, record, value, said):
         raise WorkshopError("지금 승인한 시사본으로 만든 납품본이 아닙니다. 다음 attempt로 다시 출력하세요.")
     if [row for row in record["attempts"] if row["rev"] == rev and row["status"] == "succeeded"][-1] is not made:
         raise WorkshopError("더 나중에 만든 납품본이 있습니다. 가장 최근 납품본을 보여 주고 다시 확인하세요.")
+    result = made["result"]
+    path = f"output/film-flow/{run}/{rev}/{attempt}/master.mp4"
+    movie = regular(inside(path, "output/film-flow"), "납품본")
+    if result["file"] != path or result["master_sha256"] != file_digest(movie):
+        raise WorkshopError("출력 뒤 납품본이 바뀌었습니다. 새 attempt로 출력하세요.")
     record["stage"] = "done"
-    return {"approval": 3, "rev": rev, "attempt": attempt, "path": made["path"],
+    return {"approval": 3, "rev": rev, "attempt": attempt, "path": path,
+            "master_sha256": result["master_sha256"],
             "binding_sha256": sealed, **said}
 
 
@@ -772,7 +806,8 @@ def task(run, file=None):
         body = parse_json(read_bytes(path, "작업 파일"), "작업 파일")
         if body.get("action") not in tuple(ACTIONS):
             raise WorkshopError(f"action은 {', '.join(ACTIONS)} 가운데 하나입니다.")
-    with ledger(run) as record:
+    outer = lock(folder(BASE), wait=True) if body and body["action"] == "assign" else contextlib.nullcontext()
+    with outer, ledger(run) as record:
         return ACTIONS[body["action"]](run, record, body) if body else summary(record)
 
 
@@ -792,24 +827,16 @@ def note(run, file, name):
 
 # 렌더 결과
 
-def rendered(run, kind, name, made):
-    """만든 시안이나 시사본을 그때의 컷과 원본 revision에 묶는다. 감독의 세션에서 불러도 된다."""
-    place = f"{kind}/{name}"
-    with ledger(safe_name(run, "RUN_ID"), owned=False, wait=True) as record:
-        remember(record["run"], record, place)
-        record["renders"][place] = {"result": json.loads(json.dumps(made, default=str)), "at": now()}
-        if record["stage"] != "done":
-            record["stage"] = "pilot" if kind == "pilot" else "review"
-    return made
-
-
 def deliver(run, rev, attempt, make):
     """승인한 시사본을 새 파일로 출력하고 실행 기록을 남긴다. 실패해도 앞선 파일과 편집은 그대로다."""
     run, rev, attempt = safe_name(run, "RUN_ID"), numbered(rev, "r"), numbered(attempt, "a")
     with ledger(run):
         pass  # 앞서 멈춘 출력이 있으면 여기서 실패로 닫힌다.
     with lock(private_dir(run, "deliver")):
-        with ledger(run) as record:
+        with lock(folder(BASE), wait=True), ledger(run) as record:
+            siblings_idle(run, record["work"])
+            if record["stage"] != "master":
+                raise WorkshopError("지금 출력할 수 있는 시사본 승인이 없습니다.")
             consent = next((row for row in reversed(record["approvals"]) if row["approval"] == 2), None)
             if not consent or consent["rev"] != rev:
                 raise WorkshopError("사용자가 승인한 시사본이 아닙니다. 시사본을 보여 주고 decide로 적으세요.")
