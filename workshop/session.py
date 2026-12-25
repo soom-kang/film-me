@@ -7,6 +7,7 @@ from pathlib import Path
 from .core import ROOT, WorkshopError, open_regular, parse_json
 
 MODEL, EFFORT = "gpt-6.3-astra", "xhigh"
+SESSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]*")
 UUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 
@@ -145,7 +146,7 @@ def current() -> dict:
     """Orca에서 받은 채팅 번호와 Codex의 실행 메타데이터만 반환한다."""
     session = os.environ.get("ORCA_AGENT_SESSION_ID", "")
     thread = os.environ.get("CODEX_THREAD_ID", "")
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]*", session) or not UUID.fullmatch(thread):
+    if not SESSION.fullmatch(session) or not UUID.fullmatch(thread):
         raise WorkshopError("Orca 채팅이나 Codex 스레드 번호를 확인할 수 없습니다. 주 채팅에서 조회하세요.")
     try:
         if ROOT != Path(__file__).resolve().parents[1]:
@@ -163,3 +164,18 @@ def current() -> dict:
     except (OSError, RuntimeError, ValueError):
         raise WorkshopError("세션 기록을 읽을 수 없습니다. 접근 가능한 호스트에서 다시 확인하세요.") from None
     return {**result, "orca_session": session, "source": "codex_rollout"}
+
+
+def coordinator() -> dict:
+    """새 작품을 시작할 채팅. 확인하지 못하면 시작하지 않으며, 값을 손으로 적어 대신하는 길은 없다."""
+    try:
+        return current()
+    except WorkshopError as error:
+        raise WorkshopError(f"{error} 새 작품은 Orca에서 {MODEL} {EFFORT}로 연 주 채팅에서만 시작합니다. 만든 "
+                            "것은 없고 브리프는 그대로입니다. 그 채팅에서 같은 start를 다시 실행하세요.") from None
+
+
+def resume(owner: str) -> None:
+    """작품 기록은 시작한 채팅에서만 고친다. 접근을 막는 장치가 아니라 두 채팅이 함께 쓰지 않게 하는 확인이다."""
+    if os.environ.get("ORCA_AGENT_SESSION_ID", "") != owner:
+        raise WorkshopError("이 작품을 시작한 Coordinator 채팅이 아닙니다. 원래 채팅에서 이어 가세요.")

@@ -16,6 +16,9 @@ renderer/shared.mjs의 sealed와 같은 식이다. bundle_digest는 엔트리와
 더한 값이다. renderer는 VM에 둘 workshop/renderer 파일의 값이며 package-lock.json도 함께 센다.
 
 VM의 worker가 알리는 rendered는 그리기를 마쳤다는 뜻일 뿐이다. ready는 accept를 마친 뒤 이 모듈만 답한다.
+
+계약 1.4는 packet, 해제, 사용자 확인 없이 같은 묶음과 VM을 쓴다. 이름이 _direct로 끝나는 함수가 맡으며, 거둔
+그래픽은 장부 대신 private/graphics/revoked.json에 적는다.
 """
 
 import hashlib
@@ -30,9 +33,10 @@ from pathlib import Path, PurePosixPath
 from . import catalog
 from .bridge import encoded
 from .core import (
-    CLEAN, WorkshopError, confirm, contract_fields, creative, digest, ffmpeg, ffmpeg_args,
+    CLEAN, SINGLE, WorkshopError, confirm, contract_fields, creative, digest, ffmpeg, ffmpeg_args,
     file_digest, inside, lock, now, numbered, only_user, open_regular, parse_json, private_dir,
-    read_bytes, regular, require_role, run_dir, safe_name, scratch, stable_digest, tool, write_json,
+    read_bytes, regular, require_role, run_dir, safe_name, scratch, single, stable_digest, tool,
+    write_json,
 )
 from .guard import Guard, received
 from .library import play
@@ -55,6 +59,9 @@ KIT_ROOT = {"remotion": "kit/index.ts", "hyperframes": "kit/film.css"}
 NEEDED = {"id", "engine", "entry", "size", "frames"}
 OPTIONAL = {"job_id", "materials", "props", "seed", "note"}
 RETURNED = {"output.mov", "receipt.json"}
+# 앞선 계약의 job에만 있는 근거와, 1.4에서 거둔 그래픽의 기록
+LEDGERED = ("bond", "packet", "session", "releases", "prior", "deliveries")
+DROPPED = "revoked.json"
 NUMBER = re.compile(r"j(0[1-9]|[1-9][0-9]+)")
 REFERENCE = re.compile(r"[0-9A-Za-z가-힣][0-9A-Za-z가-힣._@:-]{0,95}")
 RUNTIME = re.compile(r"[0-9A-Za-z][0-9A-Za-z .,;:+@()/_-]{0,159}")
@@ -214,26 +221,27 @@ def grounds(guard, bond):
     return mine, [{"bond": name, "releases": rows} for name, rows in sorted(live.items()) if rows], gone
 
 
-def gather(run, kind, name, request_id, packet):
-    """요청문, 정의, 소스, 키트, 근거를 지금 상태로 한 번 읽는다. 아무것도 쓰지 않는다."""
-    # 편집과 보호 모듈이 이 모듈을 먼저 읽으므로 쓸 때 불러온다.
-    from .protected import owner, permit_graphics
-    from .render import edit_folder
-
-    directory, guard = edit_folder(run, kind, name), Guard(run)
+def folder_of(run, kind, name):
+    """그래픽을 요청하는 편집 폴더. 판의 이름만으로 폴더를 되찾으므로 후보에는 r01 같은 이름을 쓰지 않는다."""
+    from .render import edit_folder  # 렌더가 편집을, 편집이 이 모듈을 먼저 읽으므로 쓸 때 불러온다.
+    directory = edit_folder(run, kind, name)
     if kind == "pilot" and re.fullmatch(r"r[0-9]+", directory.name):
         raise WorkshopError("r01처럼 revision과 같은 이름의 후보에서는 그래픽을 만들지 않습니다.")
-    bond = owner(guard, f"{kind}/{directory.name}", packet, True)
-    require_role(run, bond["role"], bond["model"], bond["session"], allow=bond.get("allow"))
-    request_id = numbered(request_id, "q")
+    return directory
+
+
+def asked(directory, request_id):
+    """요청 파일 하나에 적은 그래픽의 ID. 이 판의 요청이 아니면 받지 않는다."""
     request = parse_json(take(directory / "requests" / f"{request_id}.json", "요청", NOTE_LIMIT), "요청")
     graphic = request.get("graphic")
     if not isinstance(graphic, str) or request != {"request_id": request_id, "action": "gfx",
                                                    "rev": directory.name, "graphic": graphic}:
         raise WorkshopError("요청에는 request_id, action \"gfx\", rev, graphic만 이 판과 맞게 적습니다.")
-    body = take(directory / "edit.json", "edit.json", EDIT_LIMIT)
-    # 감독을 정하기 전의 Pilot과 다른 역할의 packet은 여기서 멈춘다.
-    permit_graphics(run, body, bond)
+    return graphic
+
+
+def drafted(run, directory, body, graphic):
+    """edit.json에 적은 정의 하나와 그 소스. VM에 넘길 수 없는 것은 여기서 거절한다."""
     edit = parse_json(body, "edit.json")
     listed = edit.get("graphics")
     found = [row for row in (listed if isinstance(listed, list) else ())
@@ -244,9 +252,29 @@ def gather(run, kind, name, request_id, packet):
     definition = settle(found[0])
     data = take(directory / definition["entry"], "그래픽 소스", SOURCE_LIMIT)
     screen(run, definition, data)
-    # 이름, 엔트리, 적은 재료만 바꾼 것은 같은 그림이다.
-    drawing = stable_digest([{key: definition[key] for key in ("engine", "size", "frames", "seed",
-                                                               "props")}, digest(data)])
+    return definition, data
+
+
+def portrait(definition, data):
+    """그림을 정하는 값의 해시. 이름, 엔트리, 적은 재료만 바꾼 것은 같은 그림이다."""
+    return stable_digest([{key: definition[key] for key in ("engine", "size", "frames", "seed",
+                                                            "props")}, digest(data)])
+
+
+def gather(run, kind, name, request_id, packet):
+    """요청문, 정의, 소스, 키트, 근거를 지금 상태로 한 번 읽는다. 아무것도 쓰지 않는다."""
+    from .protected import owner, permit_graphics  # 보호 모듈도 이 모듈을 먼저 읽는다.
+
+    directory, guard = folder_of(run, kind, name), Guard(run)
+    bond = owner(guard, f"{kind}/{directory.name}", packet, True)
+    require_role(run, bond["role"], bond["model"], bond["session"], allow=bond.get("allow"))
+    request_id = numbered(request_id, "q")
+    graphic = asked(directory, request_id)
+    body = take(directory / "edit.json", "edit.json", EDIT_LIMIT)
+    # 감독을 정하기 전의 Pilot과 다른 역할의 packet은 여기서 멈춘다.
+    permit_graphics(run, body, bond)
+    definition, data = drafted(run, directory, body, graphic)
+    drawing = portrait(definition, data)
     if barred(guard, drawing):
         raise WorkshopError("거둔 그래픽과 같은 그림입니다. 그림을 정하는 값이나 소스를 고쳐 새로 요청하세요.")
     kit, kit_refs = kit_for(definition["engine"], data)
@@ -395,16 +423,17 @@ def unpack(base):
     if (result["id"] != record["id"]
             or file_digest(regular(asset, "그래픽 결과")) != result["sha256"]):
         raise WorkshopError(f"{base.name}: 보관한 그래픽이 들여올 때와 다릅니다. 새로 요청하세요.")
-    spec = record["definition"]
+    spec, direct = record["definition"], record.get("contract", {}).get("workshop_contract") == SINGLE
     facts = {key: record[key] for key in ("id", "run", "kind", "rev", "bond", "packet", "session",
                                           "releases", "prior", "deliveries", "kit_refs", "definition",
-                                          "drawing", "renderer", "bundle_digest", "input_digest")}
+                                          "drawing", "renderer", "bundle_digest", "input_digest")
+             if not (direct and key in LEDGERED)}
     facts |= {"source_sha256": record["files"][ENTRIES[spec["engine"]]], "runtime": result["runtime"],
               "received_sha256": result["received_sha256"], "asset_sha256": result["sha256"],
               "record_sha256": sealed, "result_sha256": digest(data)}
-    return {"id": record["id"], "frames": spec["frames"], "size": spec["size"], "path": asset,
-            "sha256": result["sha256"], "releases": record["releases"],
-            "materials": spec["materials"], "binding": facts}
+    job = {"id": record["id"], "frames": spec["frames"], "size": spec["size"], "path": asset,
+           "sha256": result["sha256"], "materials": spec["materials"], "binding": facts}
+    return job if direct else job | {"releases": record["releases"]}
 
 
 # 편집과 동결이 쓰는 함수
@@ -419,6 +448,8 @@ def resolve(run, rev, definition, bond_id, frozen=None):
     name = definition.get("job_id")
     if not isinstance(name, str) or not name:
         raise WorkshopError(f"{wanted['id']}: job_id가 없습니다. gfx로 요청해 받은 번호를 적으세요.")
+    if single(run):
+        return resolve_direct(run, rev, wanted, name, frozen)
     job = unpack((Path(frozen) if frozen else private_dir(run)) / "graphics" / numbered(name, "j"))
     facts = job["binding"]
     if [facts["run"], facts["rev"], facts["bond"]] != [run, rev, bond_id]:
@@ -446,6 +477,11 @@ def current(run, job, guard=None):
     if ([facts["run"], facts["id"], facts["asset_sha256"]]
             != [safe_name(run, "RUN_ID"), job["id"], job["sha256"]]):
         raise WorkshopError("다른 Run에서 만들었거나 기록이 서로 맞지 않는 그래픽입니다.")
+    if single(run):
+        if dropped(run, facts["id"], *marks_of(job)):
+            raise WorkshopError(f"{facts['id']}: 거둔 그래픽과 내용이 같습니다. 고친 소스로 새로 요청하세요.")
+        require_stock(facts)
+        return
     guard = guard if guard and guard.live_ledger else Guard(run)
     if barred(guard, *marks_of(job)):
         raise WorkshopError(f"{facts['id']}: 거둔 그래픽과 내용이 같습니다. 고친 소스로 새로 요청하세요.")
@@ -471,7 +507,8 @@ def answered(run, ask):
     """같은 요청 번호로 이미 만든 job. 입력이 다르면 새 번호를 요구한다."""
     for record in records(run):
         if all(record[key] == ask[key] for key in ("kind", "rev", "request_id")):
-            if any(not alike(record[key], ask[key]) for key in ("definition", "drawing", "bond")):
+            # 1.4의 요청에는 packet이 없으므로 양쪽 모두 빈 값이다.
+            if any(not alike(record.get(key), ask.get(key)) for key in ("definition", "drawing", "bond")):
                 raise WorkshopError("이미 쓴 요청 번호입니다. 정의나 소스나 담당이 바뀌었으면 새 번호로 "
                                     "요청하세요.")
             return record
@@ -499,6 +536,8 @@ def twin(run, definition, bond_id, sources):
 def export(run, kind, name, request_id, packet=None):
     """사용자가 요청 하나를 고정한다. 같은 요청을 다시 부르면 만들지 않고 지금 상태만 돌려준다."""
     opened(run)
+    if single(run):
+        return export_direct(run, kind, name, request_id, packet)
     ask = gather(run, kind, name, request_id, packet)
     if ask["old"]:
         return answer(Guard(run), shelf(run) / ask["old"])
@@ -661,6 +700,8 @@ def accept(run, name, packet=None):
     그린 packet과 감독과 실작 허용 기록은 보기 전에 한 번, 다 본 뒤 잠근 채로 놓기 직전에 다시 읽는다.
     """
     opened(run)
+    if single(run):
+        return accept_direct(run, name, packet)
     only_user()
     base = shelf(run) / numbered(name, "j")
     record, sealed = pinned(base)
@@ -711,12 +752,16 @@ def accept(run, name, packet=None):
 
 # 상태와 철회
 
+def face(record):
+    spec = record["definition"]
+    return {"request_id": record["request_id"], "job_id": record["id"], "graphic": spec["id"],
+            "rev": record["rev"], "frames": spec["frames"], "size": spec["size"]}
+
+
 def answer(guard, base):
     """감독에게 돌려줘도 되는 번호와 상태만 준다. 경로, 세션, 원인의 자세한 글은 넣지 않는다."""
     record, _ = pinned(base)
-    spec = record["definition"]
-    row = {"request_id": record["request_id"], "job_id": record["id"], "graphic": spec["id"],
-           "rev": record["rev"], "frames": spec["frames"], "size": spec["size"]}
+    row = face(record)
     if record["id"] in guard.lifted or barred(guard, *traces(base)):
         return row | {"state": "failed", "code": "revoked"}
     try:
@@ -736,9 +781,12 @@ def answer(guard, base):
 def status(run, name=None):
     opened(run)
     with lock(run_dir(run)):
-        guard = Guard(run)
-        guard.sweep()
+        guard = None if single(run) else Guard(run)
+        if guard:
+            guard.sweep()
         names = [numbered(name, "j")] if name else [row["id"] for row in records(run)]
+        if not guard:
+            return {"graphics": [answer_direct(run, shelf(run) / item) for item in names]}
         return {"graphics": [answer(guard, shelf(run) / item) for item in names]}
 
 
@@ -751,6 +799,8 @@ def revoke(run, name, reason):
     name = numbered(name, "j")
     if not reason.strip():
         raise WorkshopError("철회 이유를 적어야 합니다.")
+    if single(run):
+        return revoke_direct(run, name, reason)
     with lock(run_dir(run), wait=True):
         guard = Guard(run)
         known = {path.name: traces(path) for path in sorted(shelf(run).iterdir())
@@ -767,3 +817,177 @@ def revoke(run, name, reason):
         moved = guard.sweep()
     return {"decisions": added, "withdrawn": moved,
             "unusable_releases": sorted(guard.closed - before)}
+
+
+# 계약 1.4. 정의와 소스가 같은 그림은 Run 전체에서 이어 쓴다. 소스는 여기서도 VM 밖에서 실행하지 않는다.
+
+def without_packet(packet):
+    if packet:
+        raise WorkshopError("이 작품에는 packet이 없습니다. --packet을 빼고 다시 하세요.")
+
+
+def drops(run):
+    path = shelf(run) / DROPPED
+    if not os.path.lexists(path):
+        return []
+    rows = parse_json(read_bytes(path, "거둔 그래픽 기록"), "거둔 그래픽 기록").get("rows")
+    if (not isinstance(rows, list) or not all(isinstance(row, dict) and isinstance(row.get("id"), str)
+                                              and isinstance(row.get("traces"), list) for row in rows)):
+        raise WorkshopError("거둔 그래픽 기록의 형식이 잘못되었습니다. 그래픽을 쓰지 않습니다.")
+    return rows
+
+
+def dropped(run, name, *hashes):
+    """거둔 그래픽인지. 번호가 달라도 그림이나 결과의 내용이 같으면 막는다."""
+    return any(row["id"] == name or not set(row["traces"]).isdisjoint(hashes) for row in drops(run))
+
+
+def require_stock(facts):
+    """그릴 때 쓴 재료와 키트를 철회하지 않았는지. 퇴역은 이미 만든 그림을 막지 않는다."""
+    for ref in facts["definition"]["materials"]:
+        catalog.require(ref)
+    if facts["kit_refs"]:
+        catalog.require_kit(facts["kit_refs"])
+
+
+def overtaken(run, record):
+    """요청한 뒤 그 판의 정의나 소스가 바뀌었는지. 늦게 온 결과를 새 편집에 섞지 않는다."""
+    try:
+        directory = folder_of(run, record["kind"], record["rev"])
+        body = take(directory / "edit.json", "edit.json", EDIT_LIMIT)
+        definition, data = drafted(run, directory, body, record["definition"]["id"])
+    except (OSError, WorkshopError):
+        return True
+    return not alike([definition, portrait(definition, data)],
+                     [record["definition"], record["drawing"]])
+
+
+def answer_direct(run, base):
+    """번호와 상태. 그릴 차례면 VM으로 옮길 묶음과 결과를 돌려놓을 자리의 상대 경로도 준다."""
+    record, _ = pinned(base)
+    row = face(record)
+    if dropped(run, record["id"], *traces(base)):
+        return row | {"state": "failed", "code": "revoked"}
+    try:
+        require_stock(record)
+    except (OSError, WorkshopError):
+        return row | {"state": "failed", "code": "materials"}
+    if not os.path.lexists(base / "result"):
+        if overtaken(run, record):
+            return row | {"state": "failed", "code": "expired"}
+        home = f"work/film-flow/{record['run']}/private/graphics/{record['id']}"
+        return row | {"state": "held", "code": "render", "bundle": f"{home}/bundle",
+                      "return": f"{home}/return"}
+    try:
+        unpack(base)
+    except WorkshopError:
+        return row | {"state": "unknown", "code": "record"}
+    return row | {"state": "ready"}
+
+
+def drawn_before(run, ask):
+    """같은 그림을 이미 받았거나 그리는 중인 job. 판이 달라도 이어 쓰고 VM에 다시 보내지 않는다."""
+    wanted = [ask["definition"], ask["bundle_digest"]]
+    for record in reversed(records(run)):
+        if not alike([record["definition"], record["bundle_digest"]], wanted):
+            continue
+        state = answer_direct(run, shelf(run) / record["id"])["state"]
+        # 기다리는 동안 렌더러가 바뀌었으면 VM이 그 묶음을 받지 않으므로 새로 만든다.
+        if state == "ready" or (state == "held" and record["renderer"] == renderer_digest()):
+            return record
+    return None
+
+
+def export_direct(run, kind, name, request_id, packet):
+    """요청 하나를 고정해 VM으로 옮길 묶음을 만든다. 대기 중이거나 끝난 같은 그림이 있으면 거기에 잇는다."""
+    without_packet(packet)
+    request_id = numbered(request_id, "q")
+    with lock(run_dir(run), wait=True):
+        directory = folder_of(run, kind, name)
+        graphic = asked(directory, request_id)
+        body = take(directory / "edit.json", "edit.json", EDIT_LIMIT)
+        definition, data = drafted(run, directory, body, graphic)
+        drawing = portrait(definition, data)
+        if dropped(run, None, drawing):
+            raise WorkshopError("거둔 그래픽과 같은 그림입니다. 그림을 정하는 값이나 소스를 고쳐 새로 요청하세요.")
+        kit, kit_refs = kit_for(definition["engine"], data)
+        contents = {ENTRIES[definition["engine"]]: data, **kit}
+        ask = {"kind": kind, "rev": directory.name, "request_id": request_id, "definition": definition,
+               "drawing": drawing, "kit_refs": kit_refs, "contents": contents, "same": None,
+               "bundle_digest": manifest_digest({file: digest(part) for file, part in contents.items()})}
+        if old := answered(run, ask) or drawn_before(run, ask):
+            return answer_direct(run, shelf(run) / old["id"])
+        catalog.use(data, definition["materials"])
+        if kit_refs:
+            catalog.require_kit(kit_refs, new=True)
+        return answer_direct(run, build(run, ask | {"renderer": renderer_digest()}))
+
+
+def require_open(run, base, record, *hashes):
+    """결과를 받아도 되는 요청인지. 열기 전과 제자리에 놓기 직전에 똑같이 본다."""
+    if dropped(run, record["id"], record["drawing"], *hashes):
+        raise WorkshopError("거둔 그래픽과 내용이 같습니다. 고친 소스로 새로 요청하세요.")
+    require_stock(record)
+    if overtaken(run, record):
+        raise WorkshopError(f"{record['id']}: 요청한 뒤 그래픽의 정의나 소스가 바뀌어 만료되었습니다. 새 번호로 "
+                            "요청하세요.")
+    intact(base, record)
+
+
+def accept_direct(run, name, packet):
+    """VM의 결과를 형식까지 확인하고 다시 인코딩해 받는다. 그림이 맞는지는 감독이 range나 시안에서 본다."""
+    without_packet(packet)
+    base = shelf(run) / numbered(name, "j")
+    record, sealed = pinned(base)
+    if os.path.lexists(base / "result"):
+        return answer_direct(run, base)
+    require_open(run, base, record)
+    with scratch(run) as room:
+        made = room / "result"
+        made.mkdir(mode=0o700)
+        facts = receive(base / "return", record, room)
+        normalize(record["definition"], room)
+        content = file_digest(regular(made / "asset.mov", "그래픽 결과"))
+        (made / "asset.mov").chmod(0o400)
+        write_json(made / "result.json", {"id": record["id"], **facts, "sha256": content,
+                                          "input_digest": record["input_digest"],
+                                          "accepted_at": now()}, mode=0o400)
+        with lock(run_dir(run), wait=True):
+            if os.path.lexists(base / "result") or pinned(base)[1] != sealed:
+                raise WorkshopError("받는 동안 이 job이 바뀌었습니다. gfx status로 확인하세요.")
+            require_open(run, base, record, facts["received_sha256"], content)
+            os.rename(made, base / "result")
+    return answer_direct(run, base)
+
+
+def resolve_direct(run, rev, wanted, name, frozen):
+    """그래픽 정의를 이 Run에서 받은 job으로 푼다. 정의와 소스가 같으면 처음 요청한 판이 달라도 된다."""
+    job = unpack((Path(frozen) if frozen else private_dir(run)) / "graphics" / numbered(name, "j"))
+    facts = job["binding"]
+    if facts["run"] != run or not alike(facts["definition"], wanted):
+        raise WorkshopError(f"{name}: 이 작품에서 지금의 정의로 그린 그래픽이 아닙니다. 새 번호로 요청하세요.")
+    current(run, job)
+    if not frozen:
+        kind = "revisions" if re.fullmatch(r"r[0-9]+", str(rev)) else "pilot"
+        home = f"work/film-flow/{run}/{kind}/{safe_name(rev, '판 이름')}"
+        source = inside(f"{home}/{wanted['entry']}", f"{home}/gfx")
+        if digest(take(source, "그래픽 소스", SOURCE_LIMIT)) != facts["source_sha256"]:
+            raise WorkshopError(f"{name}: 그린 뒤 소스가 바뀌었습니다. 새 번호로 요청하세요.")
+    return job
+
+
+def revoke_direct(run, name, reason):
+    """그림을 거둔다. 그림이나 결과가 같은 다른 job도 함께 막는다. 쓴 판은 current가 그때그때 멈춘다."""
+    with lock(run_dir(run), wait=True):
+        known = {path.name: set(traces(path)) for path in shelf(run).iterdir()
+                 if NUMBER.fullmatch(path.name)}
+        if name not in known:
+            raise WorkshopError("그런 그래픽이 없습니다.")
+        rows = drops(run)
+        before = {row["id"] for row in rows}
+        rows += [{"id": other, "traces": sorted(marks), "reason": reason, "at": now()}
+                 for other, marks in sorted(known.items())
+                 if other not in before and (other == name or known[name] & marks)]
+        write_json(shelf(run) / DROPPED, {"rows": rows}, mode=0o600)
+    return {"revoked": [row["id"] for row in rows if row["id"] not in before],
+            "next": "이 그래픽을 쓴 판은 새 그림으로 바꾸거나 빼고 다시 만듭니다."}

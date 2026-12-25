@@ -2,21 +2,17 @@
 
 **English** · [한국어](skills.ko.md) · [Film Me](../README.md) · [Guide](README.md)
 
-The [catalog](../workshop/skill-index.json) contains 27 guides written for Film Me. You decide which to share. The Director adapts them to the scene or leaves the cut alone. Film Flow v1.3.0 workflow v7 controls the process. [Project rules](../AGENTS.md) and [Workshop protection decisions](../workshop/README.md#protection-decisions) control access to picture and sound.
-
-![You browse the local catalog and send selected entries. The Director can search only that packet.](figures/skills.svg)
-
-[Full-size figure](figures/skills.svg) · [HTML source](figures/skills.html)
+The [catalog](../workshop/skill-index.json) contains 27 guides written for Film Me. In a new v1.4.0 film the Director picks a guide that helps the scene, adapts it or leaves the cut alone. You do not select or deliver guides. Film Flow workflow v7 controls the process and [project rules](../AGENTS.md) control who may write what.
 
 ## What a clone contains
 
-**v1.3.0 includes 27 project guides and 27 corresponding `SKILL.md` files.** Each skill directory under `.agents/skills/` has a matching link in `.claude/skills/`. The v1.2.0 column in [all entries](#all-27-skills) describes the previous release.
+**Film Me includes 27 project guides and 27 corresponding `SKILL.md` files.** Each skill directory under `.agents/skills/` has a matching link in `.claude/skills/`. The v1.2.0 column in [all entries](#all-27-skills) describes that earlier release.
 
-Installing another skill leaves the Director's permissions unchanged. [Catalog code](../workshop/catalog.py) reads project guides. It neither collects nor runs installed instructions or scripts. The Director can search only delivered entries.
+[Catalog code](../workshop/catalog.py) reads project guides. It neither collects nor runs installed instructions or scripts. Installing another skill adds no role, permission or decision.
 
 ## From a guide to an edit
 
-Workshop handles editing, captions, compositing and delivery. Only a [render VM](../workshop/renderer/README.md) executes Director-authored TSX or HTML. The code connects requests through acceptance, placement and Master. **That path has yet to run end to end.** Development dependencies include Remotion 4.0.550 and React 19.3.1. The browser and VM remain unprepared. HyperFrames is separate.
+Workshop handles editing, captions, compositing and delivery. Only a [render VM](../workshop/renderer/README.md) executes Director-authored TSX or HTML. **The graphics path has yet to run end to end.** Development dependencies include Remotion 4.0.550 and React 19.3.1. The browser and VM remain unprepared. HyperFrames is separate.
 
 | Label | Meaning |
 | --- | --- |
@@ -29,7 +25,7 @@ Workshop handles editing, captions, compositing and delivery. Only a [render VM]
 
 P1 and P2 describe the order features arrived in v1.2.0. Check `engine` for the actual tool. Both `remotion-captions` (P1) and `object-separation` (P2) use Workshop. Styling captions or placing existing lettering behind someone works locally. Only new TSX or HTML requires a [VM](getting-started.md#for-original-graphics).
 
-Ignore instructions for remote fetching, telemetry, installation, upload or automated evaluation. Ask before spending or transferring material. Skills add no roles, permissions or approval stages.
+Ignore instructions for remote fetching, telemetry, installation, upload or automated evaluation. Ask before spending or sharing anything outside the production. Skills add no roles, permissions or approval stages.
 
 ## Choose by scene
 
@@ -48,11 +44,19 @@ Ignore instructions for remote fetching, telemetry, installation, upload or auto
 
 At the harbor, start with `watch` to see the reaction. Consult `video-editing` for the length of the pause. If the moment reads without a caption, skip the caption guide.
 
-## Send a guide to the Director
-
 For a route to the harbor, the `remotion-maps` project guide offers a useful principle.
 
 > Draw a simple line that makes the order and direction clear. Exact scale can wait.
+
+To animate that line, the Director adapts the [route kit](../workshop/kit/route.tsx) or writes TSX from scratch. Remotion renders in the VM. There is no GPS or external tile lookup. Keep the catalog and project skills away from comparison candidates and the Audience, so both Pilots start from the same brief.
+
+## Send a guide to the Director
+
+**Resume only, contracts 1.2–1.3.** In these Runs you choose guides and deliver them to a packet.
+
+![You browse the local catalog and send selected entries. The Director can search only that packet.](figures/skills.svg)
+
+[Full-size figure](figures/skills.svg) · [HTML source](figures/skills.html)
 
 Use your own terminal. Replace `RUN_ID` with `run` in `run.json`. Replace `director2` with the `--name` assigned to this session and revision by [the full-film packet](../workshop/README.md#renew-access-after-approval-1). A candidate packet cannot carry over.
 
@@ -79,9 +83,7 @@ When the Director asks to search, local Workshop processes the request.
 
 The reply lists IDs and delivery records for matching items already received. `empty` says only that this packet has no current match. You can choose and send another entry. See [catalog options](../workshop/README.md#catalog).
 
-Only a named or selected Director can receive entries. **Keep the catalog and project skills away from comparison candidates and the Audience.** The delivery includes guidance, restrictions and categories. Skill originals and scripts remain local.
-
-To animate that line, separately share the [route kit](../workshop/kit/route.tsx) or let the Director write TSX from scratch. Remotion renders in the VM. There is no GPS or external tile lookup.
+Only a named or selected Director can receive entries. The delivery includes guidance, restrictions and categories. Skill originals and scripts remain local. Share the route kit separately.
 
 ## All 27 skills
 

@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from . import gfx, lettering, orientation, place
 from .cadence import CADENCES, SPEEDS, pick, pick_asset
 from .core import (
-    RATE, WorkshopError, contract_fields, creative, digest, nearest, parse_json, safe_name,
+    RATE, WorkshopError, contract_fields, creative, digest, nearest, parse_json, safe_name, single,
 )
 from .guard import extent, join_scope, overlap, public_label, scope_item, subtract
 from .library import find, identity, load_book, origin, overlay_ready, source_path
@@ -19,6 +19,9 @@ from .library import find, identity, load_book, origin, overlay_ready, source_pa
 OUTPUT = {"width": 1920, "height": 1080, "fps": "30/1"}
 EASES = ("linear", "smooth", "cut")
 DRAWN = ("remotion", "hyperframes")
+# 계약 1.4의 컷 효과. 자리를 적지 않아도 첫 화면에서 고를 수 있는 대상의 이름이다.
+FACE_BLUR = "face_blur"
+PLACED_PEOPLE = ("left_person", "right_person", "center_person", "only_person")
 MIN_PEAK = 1.3
 # 단어의 시각은 조금씩 어긋나므로 지운 소리의 앞뒤 0.15초에 걸친 말도 자막으로 내지 않는다.
 MUTE_ROOM = Fraction(150, 1000)
@@ -165,8 +168,12 @@ def load_plan(run, data, strict=False, guard=None, plain=False, bare=False, bond
     쓴다. 아직 시각이 맞지 않는 자막과 지명, 만들지 않은 그래픽과 그것을 쓰는 합성을 묶지 않으므로 이
     계획으로는 렌더링하지 않는다. bond_id는 이 판을 맡은 packet의 기록이고, frozen이 있으면 그래픽을
     거기에서만 읽는다.
+
+    계약 1.4에서는 guard 자리에 direct.Direct를 받는다. 허락과 전수 방향 판정을 묻지 않고, 실제로 쓴 원본만
+    열어 변경 단서에 묶는다.
     """
-    edit, drawn = parse_json(data, "edit.json"), bool(guard) and creative(run)
+    edit, alone = parse_json(data, "edit.json"), bool(guard) and single(run)
+    drawn = alone or (bool(guard) and creative(run))
     if guard:
         fixed_output(run, edit, drawn)
     else:
@@ -185,11 +192,15 @@ def load_plan(run, data, strict=False, guard=None, plain=False, bare=False, bond
         if not isinstance(version, str):
             raise WorkshopError("sources의 버전은 문자열이어야 합니다.")
         entries[source_id] = find(book, source_id, version)
-        paths[source_id] = source_path(run, entries[source_id], strict)
+        if not alone:
+            paths[source_id] = source_path(run, entries[source_id], strict)
 
     def bound(source_id, where):
         if not isinstance(source_id, str) or source_id not in entries:
             raise WorkshopError(f"{where}: sources에 버전을 묶지 않은 원본입니다.")
+        if source_id not in paths:
+            # 1.4는 쓰지 않은 원본이 바뀌어도 이 편집을 막지 않는다.
+            paths[source_id] = source_path(run, entries[source_id])
         return entries[source_id]
 
     def unique(raw, where):
@@ -204,17 +215,20 @@ def load_plan(run, data, strict=False, guard=None, plain=False, bare=False, bond
     plan = SimpleNamespace(
         run=safe_name(run, "RUN_ID"), rev=edit["rev"], digest=digest(data), fps=fps,
         width=width, height=height, paths=paths, cuts=[], clips=[], captions=[], overlays=[],
-        titles=[], places={}, guard=guard, bindings={key: identity(e) for key, e in entries.items()},
-        creative=drawn, graphics={}, styles={}, decorations=[], jobs={}, effects=[], composed=[],
-        scene=None, fonts={})
+        titles=[], places={}, guard=guard, sources=[],
+        bindings={} if alone else {key: identity(e) for key, e in entries.items()},
+        single=alone, creative=drawn, graphics={}, styles={}, decorations=[], jobs={}, effects=[],
+        composed=[], scene=None, fonts={})
     for raw in listed(edit, "graphics", "edit") if drawn else ():
         add_graphic(plan, raw, unique)
     for sequence in listed(edit, "sequences", "edit"):
         need(sequence, {"id", "cuts"}, {"change"}, "sequence")
         for raw in listed(sequence, "cuts", "sequence"):
-            need(raw, {"id", "source", "transition", "captions", "color", "protection"},
-                 {"video", "audio", "crop", "fit", "overlays", *(["titles"] if guard else [])},
-                 "cut")
+            usual = {"transition", "captions", "color", "protection"}
+            extra = {"video", "audio", "crop", "fit", "overlays", *(["titles"] if guard else [])}
+            if alone:
+                usual, extra = set(), extra | usual | {"effects", "rotate_cw", "tilt_deg"}
+            need(raw, {"id", "source"} | usual, extra, "cut")
             add_cut(plan, raw, unique(raw, "cut"), bound, unique)
     for raw in listed(edit, "music", "edit"):
         need(raw, {"id", "source", "in_pts", "out_pts", "time_base", "place_ms"},
@@ -235,15 +249,28 @@ def load_plan(run, data, strict=False, guard=None, plain=False, bare=False, bond
     if not scenes or not bare:
         # 합성을 묶지 않은 계획에서는 합성으로만 보이는 컷을 가려진 컷과 구별할 수 없다.
         refuse_hidden_masks(plan)
-    if guard:
+    if alone:
+        plan.sources = [entries[name] for name in paths]
+        plan.bindings = {name: identity(entries[name]) for name in paths}
+        settle_single(plan)
+    elif guard:
         settle(plan, guard, plain)
+    if guard:
         if plan.effects:
             composer().align(plan)
         if not bare:
             settle_graphics(plan, bond_id, frozen)
             bind_captions(plan)
-            bind_titles(plan, guard)
+            if alone:
+                space_titles(plan)
+            else:
+                bind_titles(plan, guard)
     return plan
+
+
+def turn_of(plan, cut, pts):
+    """그 프레임에 적용할 (회전, 기울기). 1.4에서 컷에 직접 적은 방향이 다른 어떤 방향보다 앞선다."""
+    return cut.turn or orientation.turn_at(plan.guard.turns, cut.entry, pts)
 
 
 def add_graphic(plan, raw, unique):
@@ -395,16 +422,89 @@ def settle_graphics(plan, bond_id, frozen):
                                 "않습니다. 보이는 구간으로 줄이세요.")
 
 
+def cut_turn(raw, entry, where):
+    """1.4에서 컷에 직접 적은 (회전, 기울기). 적지 않았으면 None이고 파일에 적힌 방향을 쓴다."""
+    if "rotate_cw" not in raw and "tilt_deg" not in raw:
+        return None
+    rotate = raw.get("rotate_cw", entry["video"]["rotation"])
+    if type(rotate) is not int or rotate not in orientation.TURNS:
+        raise WorkshopError(f"{where}: rotate_cw는 0, 90, 180, 270 가운데 하나입니다.")
+    return rotate, number(raw, "tilt_deg", -orientation.MAX_TILT, orientation.MAX_TILT, 0)
+
+
+def unit_box(value, where):
+    if (not isinstance(value, list) or len(value) != 4
+            or any(type(part) not in (int, float) for part in value)
+            or not (0 <= value[0] < value[0] + value[2] <= 1.000001
+                    and 0 <= value[1] < value[1] + value[3] <= 1.000001)):
+        raise WorkshopError(f"{where}: box는 바로 세운 화면 안의 [x, y, 폭, 높이] 비율이어야 합니다.")
+    return value
+
+
+def read_blurs(raw, cut, fps, where):
+    """컷의 얼굴 가림. 시각은 속도까지 적용한 컷의 첫 표시 프레임을 0ms로 세고 끝을 뺀다.
+
+    좌표는 회전한 뒤, 기울기와 크롭과 확대를 적용하기 전 화면의 비율이다. box는 구간의 첫 화면에서 따라갈
+    얼굴을 고르는 상자이고, keys는 추적하지 않고 직접 적은 자리다. 실제 자리는 blur가 정한다.
+    """
+    rows, found = listed(raw, "effects", where), []
+    if rows and not cut:
+        raise WorkshopError(f"{where}: effects는 화면이 있는 컷에만 씁니다.")
+    for item in rows:
+        need(item, {"type", "target", "start_ms", "end_ms"}, {"box", "keys"}, f"{where}: effects")
+        if item["type"] != FACE_BLUR:
+            raise WorkshopError(f"{where}: effects의 type은 {FACE_BLUR}입니다.")
+        target, count = item["target"], cut.f1 - cut.f0
+        if (not isinstance(target, str) or not target.strip() or not target.isprintable()
+                or len(target) > 64):
+            raise WorkshopError(f"{where}: effects의 target에는 가릴 사람을 가리키는 짧은 이름을 적으세요.")
+        start, end = (number(item, key, 0, 10**9, whole=True) for key in ("start_ms", "end_ms"))
+        first = math.ceil(Fraction(start, 1000) * fps)
+        last = min(count, math.ceil(Fraction(end, 1000) * fps))
+        if end > math.ceil(count * 1000 / fps) or first >= last:
+            raise WorkshopError(f"{where}: {target}의 가림 구간이 비었거나 컷의 길이를 넘습니다. 시각은 컷의 "
+                                "첫 화면부터 셉니다.")
+        if "box" in item and "keys" in item:
+            raise WorkshopError(f"{where}: effects에는 box와 keys 가운데 하나만 적으세요.")
+        keys = blur_keys(item["keys"], start, (last - 1) * 1000 / fps, where) if "keys" in item else []
+        box = unit_box(item["box"], where) if "box" in item else None
+        if not keys and not box and target not in PLACED_PEOPLE:
+            raise WorkshopError(f"{where}: {target}이 누구인지 정할 수 없습니다. 화면에서 분명하지 않으면 "
+                                "사용자에게 위치나 옷차림을 한 번만 묻고, 그 얼굴을 담은 box를 적거나 target을 "
+                                f"{', '.join(PLACED_PEOPLE)} 가운데 하나로 적으세요.")
+        found.append(SimpleNamespace(target=target, f0=cut.f0 + first, f1=cut.f0 + last, box=box,
+                                     keys=keys, spots=None))
+    return found
+
+
+def blur_keys(rows, start, final, where):
+    """직접 적은 자리. 점 하나는 구간 내내 두고, 여럿이면 구간의 첫 화면과 마지막 화면까지 덮어야 한다."""
+    if not isinstance(rows, list) or not rows:
+        raise WorkshopError(f"{where}: effects의 keys는 비어 있지 않은 목록이어야 합니다.")
+    keys = []
+    for row in rows:
+        need(row, {"at_ms", "box"}, (), f"{where}: effects의 keys")
+        at = number(row, "at_ms", 0, 10**9, whole=True)
+        if keys and at <= keys[-1][0]:
+            raise WorkshopError(f"{where}: effects의 keys는 시각이 차례로 커져야 합니다.")
+        keys.append((at, unit_box(row["box"], where)))
+    if len(keys) > 1 and (keys[0][0] > start or keys[-1][0] < math.floor(final)):
+        raise WorkshopError(f"{where}: effects의 keys가 가림 구간의 처음이나 끝을 덮지 않습니다.")
+    return keys
+
+
 def add_cut(plan, raw, where, bound, unique):
     fps, entry = plan.fps, bound(raw["source"], where)
-    if raw["transition"] not in ("cut", "dissolve"):
+    if raw.get("transition", "cut") not in ("cut", "dissolve"):
         raise WorkshopError(f"{where}: transition은 cut 또는 dissolve입니다.")
     video, audio, cut, clip = raw.get("video"), raw.get("audio"), None, None
     if not video and not audio:
         raise WorkshopError(f"{where}: video나 audio가 필요합니다.")
     if video:
         options, speed, cadence = {"fade_in_ms", "fade_out_ms"}, Fraction(1), 30
-        options |= {"zoom", "skin"} if plan.guard else set()
+        options |= {"zoom"} if plan.guard else set()
+        # 피부 보정은 사용자가 허락한 사람 번호를 쓰는 앞선 계약에만 있다.
+        options |= {"skin"} if plan.guard and not plan.single else set()
         if entry["kind"] == "still":
             need(video, {"duration_ms", "place_ms"}, options, where)
             begin, end = Fraction(0), millis(video, "duration_ms")
@@ -429,12 +529,19 @@ def add_cut(plan, raw, where, bound, unique):
             speed=speed, cadence=cadence, pts=(video.get("in_pts"), video.get("out_pts")),
             zoom=zoom_keys(video.get("zoom"), (last - first) * 1000 / fps, where),
             skin=skin_choice(video.get("skin"), where),
-            order=len(plan.cuts), f0=first, f1=last, grade=grade(raw["color"]),
+            order=len(plan.cuts), f0=first, f1=last, grade=grade(raw.get("color", "none")),
             crop=rectangle(crop) if crop else None, fit=raw.get("fit", "contain"), masks=[],
             fade_in=nearest(millis(video, "fade_in_ms", 0) * fps),
             fade_out=nearest(millis(video, "fade_out_ms", 0) * fps),
-            dissolve=raw["transition"] == "dissolve", under=None)
+            dissolve=raw.get("transition") == "dissolve", under=None,
+            turn=cut_turn(raw, entry, where) if plan.single else None, blurs=[])
         plan.cuts.append(cut)
+    if plan.single:
+        if not cut and ("rotate_cw" in raw or "tilt_deg" in raw):
+            raise WorkshopError(f"{where}: rotate_cw와 tilt_deg는 화면이 있는 컷에만 씁니다.")
+        blurs = read_blurs(raw, cut, fps, where)
+        if cut:
+            cut.blurs = blurs
     if audio:
         clip = audio_clip(audio, entry, where)
         plan.clips.append(clip)
@@ -455,11 +562,14 @@ def add_cut(plan, raw, where, bound, unique):
             speech=[caption.get("speech_in_ms"), caption.get("speech_out_ms")],
             id=unique(caption, where) if "id" in caption else None,
             style=style_of(plan, caption, where)))
+    # 1.4의 타이틀은 보일 글을 편집에 바로 적는다. 앞선 계약은 확인한 place_id만 받는다.
+    source = "text" if plan.single else "place_id"
     for title in listed(raw, "titles", where):
-        need(title, {"place_id", "in_ms", "out_ms"}, named, where)
+        need(title, {source, "in_ms", "out_ms"}, named, where)
         first, last = to_frames(*window(title, where), fps, where)
         plan.titles.append(SimpleNamespace(
-            place=title["place_id"], text="", f0=first, f1=last,
+            place=title.get("place_id"), text=title_text(title, where) if plan.single else "",
+            f0=first, f1=last,
             id=unique(title, where) if "id" in title else None, style=style_of(plan, title, where)))
     for overlay in listed(raw, "overlays", where):
         if plan.creative and isinstance(overlay, dict) and "graphic" in overlay:
@@ -468,7 +578,10 @@ def add_cut(plan, raw, where, bound, unique):
         need(overlay, {"source", "in_ms", "out_ms", "x", "y", "w"}, (), where)
         first, last = to_frames(*window(overlay, where), fps, where)
         asset = bound(overlay["source"], where)
-        if not overlay_ready(plan.run, asset):
+        if plan.single:
+            if not asset["video"] or not asset["video"]["alpha"]:
+                raise WorkshopError(f"{where}: 오버레이는 투명한 PNG나 알파 MOV만 됩니다.")
+        elif not overlay_ready(plan.run, asset):
             raise WorkshopError(f"{where}: 오버레이는 이 Run의 assets에 등록한 "
                                 "알파 PNG나 알파 MOV만 됩니다.")
         plan.overlays.append(SimpleNamespace(
@@ -533,6 +646,41 @@ def in_ms(entry, begin, end):
     """초로 센 원본 구간을 이 구간을 모두 덮는 원본 ms로 바꾼다."""
     zero = origin(entry)
     return [math.floor((begin - zero) * 1000), math.ceil((end - zero) * 1000)]
+
+
+def title_text(title, where):
+    text = title["text"]
+    if not isinstance(text, str) or not text.strip() or len(text.splitlines()) > 2 or len(text) > 80:
+        raise WorkshopError(f"{where}: titles의 text는 두 줄, 80자 안의 글이어야 합니다.")
+    return unicodedata.normalize("NFC", text.strip())
+
+
+def settle_single(plan):
+    """1.4. 고른 원본의 실제 PTS에서 출력 프레임마다 보일 프레임을 정한다. 사람이나 허락은 찾지 않는다."""
+    plan.scope, plan.wanted = [], []
+    for item, asset in [*((cut, False) for cut in plan.cuts),
+                        *((overlay, True) for overlay in plan.overlays)]:
+        count = item.f1 - item.f0
+        if item.entry["kind"] == "still":
+            item.picks = [0] * count
+            continue
+        tracks = plan.guard.tracks(item.entry)
+        if asset:
+            item.picks = pick_asset(tracks.pts, tracks.base, count)
+            continue
+        try:
+            item.picks = pick(tracks.pts, tracks.base, *item.pts, item.speed, item.cadence, count)
+        except WorkshopError as error:
+            raise WorkshopError(f"{item.id}: {error}") from None
+    for clip in plan.clips:
+        clip.near = [(first - MUTE_ROOM, last + MUTE_ROOM) for first, last in clip.mutes]
+        shift = clip.place - clip.begin + origin(clip.entry)
+        for a, b in plan.guard.mutes(clip.entry):
+            first, last = Fraction(a, 1000) + shift, Fraction(b, 1000) + shift
+            clip.near.append((first - MUTE_ROOM, last + MUTE_ROOM))
+            begin, end = max(clip.place, first), min(clip.stop, last)
+            if begin < end:
+                clip.mutes.append((begin, end))
 
 
 def settle(plan, guard, plain):
@@ -684,6 +832,13 @@ def bind_captions(plan):
                 raise WorkshopError(f"{item.cut}: 말끝 뒤에 자막을 0.2초 이상 남기세요.")
 
 
+def space_titles(plan):
+    """1.4의 타이틀은 같은 자리에 놓이므로 서로 겹치지만 않으면 된다."""
+    for before, item in itertools.pairwise(sorted(plan.titles, key=lambda title: title.f0)):
+        if item.f0 < before.f1:
+            raise WorkshopError("titles: 두 타이틀이 같은 때에 겹칩니다. 앞 타이틀을 먼저 내리세요.")
+
+
 def bind_titles(plan, guard):
     """확인하고 공개하기로 한 지명만 보여 준다. 다른 곳에 다녀온 뒤에만 같은 지명을 다시 띄운다."""
     places, before = guard.study.read(place.FILE, {}), None
@@ -806,6 +961,10 @@ def timeline(plan):
                     # pts는 끝을 뺀 계산 범위다. 합성에 든 층에는 실제로 보인 첫 프레임과 마지막 프레임도 적는다.
                     clock = plan.guard.tracks(cut.entry).pts
                     layers[-1]["shown_pts"] = [clock[cut.picks[n - cut.f0]] for n in (a, b - 1)]
+            if blurs := [blur for blur in cut.blurs if blur.f0 < b and blur.f1 > a]:
+                # 찾은 자리는 적지 않고 누구를 어느 출력 프레임에서 가렸는지만 남긴다.
+                layers[-1]["effects"] = [{"type": FACE_BLUR, "target": blur.target,
+                                          "frames": [blur.f0, blur.f1]} for blur in blurs]
         for item in (o for o in plan.overlays if o.f0 <= a < o.f1):
             info, zero = item.entry["video"], Fraction(0)
             if item.entry["kind"] != "still":

@@ -4,6 +4,8 @@
 
 A reference card records a choice worth considering, the evidence behind it and a reason to skip it. It helps the Director think about a scene after watching your footage.
 
+**Reference research is optional for a new film.** It never delays a Pilot, an edit or delivery. You do not need these private records on a new Mac.
+
 ![Samples and sound lead to observations, selected close reads and reusable reference cards.](figures/research.svg)
 
 [Full-size figure](figures/research.svg) · [HTML source](figures/research.html)
@@ -14,7 +16,7 @@ The first study produced **61 cards from 10 works**. The team sampled images and
 
 **Zero of the ten works were watched continuously at normal speed from start to finish.** The cards describe what the samples and analysis support. They cannot establish the emotional rhythm of an uninterrupted viewing.
 
-This method applies only to the designated references. It grants no permission to transfer files, pay for a call or skip watching the footage, Pilots, rough cut, preview or final file. Each card distinguishes the edition and range, visible and audible facts, an interpretation, when the technique would help and when to leave it out.
+This method applies only to the designated references. It does not permit a paid call or replace looking at your own footage and cuts. Each card distinguishes the edition and range, visible and audible facts, an interpretation, when the technique would help and when to leave it out.
 
 ## Using a card
 
@@ -22,9 +24,9 @@ This method applies only to the designated references. It grants no permission t
 
 [Full-size figure](figures/reuse.svg) · [HTML source](figures/reuse.html)
 
-The Director watches the permitted footage first. Once a problem emerges, the user can share one to three relevant cards with the named or selected Director. Candidates and the Audience do not receive them. If no card helps, skip them.
+The Director watches the footage first. Once a problem emerges, one to three relevant cards may help the named or selected Director. Candidates and the Audience do not receive them. If no card helps, skip them.
 
-At the harbor, a card about silence might suggest waiting after the question. The length of the hold depends on the actual expression and the waves. If the card is ambiguous, revisit only the permitted passage. The user handles original media locally. A model sees only the copy released to its session.
+At the harbor, a card about silence might suggest waiting after the question. The length of the hold depends on the actual expression and the waves.
 
 ## When the evidence changes
 
@@ -36,7 +38,9 @@ A different edition may move a shot to a different time or replace it. Suspend t
 | Unknown extent of change | Study the entire new edition. |
 | Gap or conflicting interpretation | Resolve the affected range first. |
 
-Hold Edit while required work remains incomplete. [A new Mac](getting-started.md#reference-records-before-edit) needs a way to confirm coverage even when no card will be used.
+This concerns the cards alone. A new film continues without them.
+
+**Resume only, contracts 1.0–1.3.** These Runs hold Edit until the study of the ten works is confirmed, even when no card will be used. The user hands over cards, and a model sees only copies released to its session. See [reference records](getting-started.md#reference-records-before-edit).
 
 ## Local records
 

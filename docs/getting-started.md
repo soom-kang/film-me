@@ -2,13 +2,7 @@
 
 **English** · [한국어](getting-started.ko.md) · [Film Me](../README.md) · [Guide](README.md)
 
-Prepare Film Me v1.3.0 and send [your first request](#make-the-first-request). A **Run** holds the work and records for one film. You can discuss the Brief before opening a Run.
-
-The figure shows Protected.
-
-![Prepare the tools, confirm isolation before creating a Run, record it before Ingest and watch the protected copy at Discover.](figures/setup.svg)
-
-[Full-size figure](figures/setup.svg) · [HTML source](figures/setup.html)
+Prepare Film Me v1.4.0 once, then make every film from chat. Go straight to [your first request](#make-the-first-request) if the tools are ready. A **Run** holds the work and records for one film.
 
 ## Installation guide
 
@@ -30,19 +24,15 @@ The figure shows Protected.
 | Python 3.12.x, uv, [cached locked packages](#prepare-python) | Workshop |
 | ffmpeg-full and ffplay | Preview, output, playback |
 | Swift toolchain | Local FilmVision build |
-| Selected `film-flow` v1.3.0 | Roles, stages and approvals |
+| Selected `film-flow` v1.4.0 | Roles, stages and decisions |
 | Orca with the Film Me project, `orca-cli` and `orchestration` skills | Model sessions |
-| Models for the roles you select | [Assignments](models.md#model-assignments) |
-| Enforced isolation that blocks model access to originals and `private/` | Protected Runs |
-
-**Required before Edit.** An authorized person must confirm study coverage for the [same editions of all ten works](#reference-records-before-edit). Plan access to this private record now. Using individual cards is optional.
+| Astra 6.3 xhigh for the Coordinator and at least one Director model | [Assignments](models.md#model-assignments) |
 
 ### As needed
 
 | Goal | Prepare |
 | --- | --- |
 | Transcribe speech locally | MLX Whisper large v3 |
-| Suggest names from locations | Supply `gazetteer.tsv` in the Run's `private/` |
 | Draw TSX or HTML | [Offline render VM](#for-original-graphics) |
 | Use personal direction or reference cards | `style/DIRECTION.md`, `style/REFERENCE_PLAYBOOK.md`, `research/` |
 | Use collected materials | `workshop/materials/` |
@@ -52,12 +42,12 @@ The bilingual moment template is the only public guide under `style/`. The [v1.2
 
 ## Prepare in order
 
-Prepare the tools, select Film Flow and prepare Python. Choose any optional tools. Agree on the Brief, permissions and mode before opening media. [Protected](#isolation-and-playback) requires isolation before Run creation. Use [Personal](../workshop/README.md#personal) only by explicit choice on a trusted machine with your own footage.
+Prepare the tools, select Film Flow and prepare Python. Add optional tools only when a film needs them. Making a film after this needs no terminal.
 
 ## Connect Film Flow
 
-1. Install [Film Flow v1.3.0](https://github.com/soom-kang/film-flow/releases/tag/v1.3.0) globally or in the project. Preserve the original versions separately for existing Runs. Ask Orca for the actual loaded path, `metadata.version` `1.3.0` and heading `Film Flow v7`. Confirm [contract](../workshop/README.md#protection-contract) `1.3` and engine `5`.
-2. Verify the active Orca chat, Film Me project and actual Coordinator settings `gpt-6.3-astra xhigh`. Only for missing values, cross-check the [current turn](../workshop/README.md#session-check) on an authorized host with `.venv/bin/python -m workshop session` once Python is ready. Stop on conflicts or unknown values.
+1. Install [Film Flow](https://github.com/soom-kang/film-flow) v1.4.0 globally or in the project. Film Me and Film Flow must both be v1.4.0, with workflow v7, contract `1.4` and engine `6`. Preserve earlier versions separately for existing Runs.
+2. Open the Film Me project in Orca with a `gpt-6.3-astra xhigh` Coordinator. The Coordinator checks the session information Orca provides. If the model or effort cannot be read, it keeps your brief and tells you which session is needed. You never look up or enter a session ID.
 
 ## Prepare Python
 
@@ -102,64 +92,79 @@ input/
 
 ## Make the first request
 
-Open a Codex Astra 6.3 xhigh Coordinator session in the Film Me project in Orca. Only this Coordinator may start a new Run.
+Open a Codex Astra 6.3 xhigh Coordinator session in the Film Me project in Orca. Only this Coordinator may start a new Run. Name the folder and the film you want.
 
 ```text
-$film-flow
-Use Film Flow v1.3.0 for this new Run.
-
-Use the videos and photos in input/harbor/ for a film about a day with friends.
+$film-flow Make the first episode from input/harbor/.
 Keep the bit where my friend asks a question and walks out of frame.
-I want to compare two Pilots of the same event before choosing a Director.
-I'll select the leads locally. Mask everyone else.
-Graphics are optional. Use them only after selection if a scene needs them.
-Ask before sending material to an external model or incurring a charge.
+Blur only my face and keep the location sound.
 ```
 
-Before opening footage, agree on scope, models, media, faces, voices, delivery and cost. It is fine to leave duration open. Distinguish required effects from optional ones. Ask if a required effect is unavailable. The Director may replace or omit an optional one. Follow [the harbor film](workflow.md#the-harbor-film) to delivery.
+That is enough to begin. If no Director is named and both candidates are available, the first reply looks like this.
 
-**Protected is the default.** If you need enforced isolation, use only Protected. Otherwise you can explicitly request Personal for a new Run. Other processes on the account may access originals and other sessions’ files. Controls on network destinations and fully blind comparisons cannot be guaranteed. Masking can miss faces and sensitive sounds. Copies already seen cannot reliably be recalled.
+> Two Directors will cut the same scene from the folder you named. I'll apply the face blur and keep the location sound. Scenes and sound needed for the edit may be sent to the production model providers. I'll show you both Pilots when they are ready.
 
-For Personal add “Use Personal for this new Run. Give each candidate only the same masked event and the approved sound.” The request alone authorizes no transfer. In your own terminal [start, register and approve](../workshop/README.md#personal). The Coordinator verifies actual recipients before binding and sharing. Both modes retain the three film decisions.
+Work starts without waiting for a reply to that notice. Say more only if it matters to you.
 
-## Isolation and playback
+| To control | Add something like |
+| --- | --- |
+| The Director | “Opus directs this one.” You get one Pilot instead of two |
+| What models may see | “Leave out `harbor-02.mov`.” “Don't send anything to an outside model” |
+| A blur | “Blur the man in the red jacket when he walks past” |
+| Required and optional effects | “The route map is a must. Other graphics are optional” |
+| Length | “Around five minutes.” Without this, the story sets the length |
 
-The first two checks below cover Protected. Playback applies to both modes.
+Limits apply before work is assigned. If one makes a task impossible, only that limitation is explained. You will also be asked when a path is ambiguous or unreadable, when a required scene is missing or when nothing in the folder can be used. Unsupported or damaged files are left out and counted for you.
+
+Extra cost, publishing, sharing outside the production and a change of named model always need your decision. Follow [the harbor film](workflow.md#the-harbor-film) to delivery.
+
+## Continue or start again
+
+```text
+$film-flow Carry on with the harbor film.
+```
+
+The Coordinator reconnects unfinished work under the film's original version and contract. It does not send a running request twice.
+
+```text
+$film-flow Make it again from the same footage.
+```
+
+This starts a new film once the earlier request has finished or been cancelled. Only the source paths and direction notes carry over. Earlier decisions, frozen edits and permissions stay with the old Run. See [resume conditions](workspace.md#resume-a-run).
+
+## Resume only: contracts 1.0–1.3
+
+Everything below concerns a Run started before v1.4.0. Keep its original owner, workspace, Film Flow version and recorded mode. A new film needs none of these steps.
+
+![Prepare the tools, confirm isolation before creating a Run, record it before Ingest and watch the protected copy at Discover.](figures/setup.svg)
+
+[Full-size figure](figures/setup.svg) · [HTML source](figures/setup.html)
+
+### Isolation and playback
+
+The first two checks cover Protected. Playback applies to both 1.3 modes.
 
 | When | What to confirm | If uncertain |
 | --- | --- | --- |
-| Before creating a Run | You and the operator inspect actual permissions, mounts and network policy. Block originals, private folders and other roles' files for every session including the Coordinator. Allow only approved model connections. Confirm the same Director session can resume | Hold creation. Consent and different folders alone cannot establish isolation |
-| After creation, before any Run operation | Personally record policy IDs and times in `work/film-flow/RUN_ID/private/boundary.json`. Replace `jeju` in the [example](workspace.md#boundary-record) with your Run ID. Models cannot read or write this file | Hold Ingest. A record cannot enforce isolation |
-| First released copy at Discover | The assigned session actually watches and listens. Identify silent sources separately | Record `시청하지 못함` and stop all dependent work if required picture or sound is unavailable |
+| Before any session continues | You and the operator inspect actual permissions, mounts and network policy. Block originals, private folders and other roles' files for every session including the Coordinator. Allow only approved model connections. Confirm the same Director session can resume | Hold work. Consent and different folders alone cannot establish isolation |
+| Before a Run operation | Keep policy IDs and times current in `work/film-flow/RUN_ID/private/boundary.json`. See the [example](workspace.md#boundary-record). Models cannot read or write this file | Hold the operation. A record cannot enforce isolation |
+| First released copy a session opens | The assigned session actually watches and listens. Identify silent sources separately | Record `시청하지 못함` and stop all dependent work if required picture or sound is unavailable |
 
-Orca isolation and playback remain unconfirmed. Do not create a test Task or trial Run. Recheck [Protected boundaries](workspace.md#changing-roles) or [Personal permissions](workspace.md#personal-workspace) when roles change and before follow-ups.
+Recheck [Protected boundaries](workspace.md#changing-roles) or [Personal permissions](workspace.md#personal-workspace) when roles change and before follow-ups. In Personal check `guard status`, bindings and source versions first. [Withdraw a slot or stop](../workshop/README.md#personal) if needed. Never resume a closed authorization.
 
-## Reference records before Edit
+### Reference records before Edit
 
-The development environment completed [the ten-work study](references.md). An authorized person should confirm edition and coverage from the existing `research/references/README.md` or equivalent records. These records and the 61 cards stay private.
+These contracts hold Edit until an authorized person confirms edition and coverage of [the ten-work study](references.md) from the existing `research/references/README.md` or equivalent records. These records and the 61 cards stay private.
 
-Reuse complete research for the same edition. If coverage is missing or cannot be confirmed, hold Edit and address the missing evidence first. The Director chooses whether to use a card. Never forward an entire personal archive to a model.
+Reuse complete research for the same edition. If coverage is missing or cannot be confirmed, address the missing evidence first. The Director chooses whether to use a card. Never forward an entire personal archive to a model.
 
-## What you do yourself
+### What you do yourself
 
-1. **Protected** · Confirm isolation for each role and write the [boundary record](workspace.md#boundary-record) in your own terminal.
-2. Play the originals locally. Select protagonists, mark missed people and sensitive speech. Personal batch consent can allow tracked masked picture and specified sound without certifying a full viewing. Explicit holds remain. Plan enough time for long sources.
+1. **Protected** · Confirm isolation for each role and maintain the [boundary record](workspace.md#boundary-record) in your own terminal.
+2. Play the originals locally. Select protagonists, mark missed people and sensitive speech. Personal batch consent can allow tracked masked picture and specified sound without certifying a full viewing. Explicit holds remain.
 3. **Protected** · Bind packets to actual sessions and grant only the material needed. **Personal** · Review the proposed roles, models and intervals in the terminal. Approve new slots separately when scope changes.
 4. Read and register any note or story crossing to another session.
-5. For graphics, choose materials, transfer the bundle to the VM and inspect the result before accepting it.
+5. For graphics, choose materials, transfer the bundle to the VM and inspect the result before accepting it. Location name suggestions need `gazetteer.tsv` in the Run's `private/`.
 6. Decide on the Pilot, full `preview.mp4` and exact `master.mp4`. Watch and hear the last two in full.
 
-See [registration and review](../workshop/README.md#registration-and-first-review) for commands.
-
-## Resume interrupted work
-
-Use the original owner, workspace and Film Flow version. Replace `RUN_ID` with your identifier and check the [resume conditions](workspace.md#resume-a-run).
-
-```text
-$film-flow
-
-Resume the existing RUN_ID.
-Read the last state and reason for stopping in run.json first.
-```
-
-Consult [Workshop recovery](../workshop/README.md#when-work-stops). Keep the mode fixed. In Personal check `guard status`, bindings and source versions first. [Withdraw a slot or stop](../workshop/README.md#personal) if needed. Never resume a closed authorization. For failed output see the [retry rules](delivery.md).
+See [registration and review](../workshop/README.md#registration-and-first-review) and [Workshop recovery](../workshop/README.md#when-work-stops) for commands, and the [retry rules](delivery.md#attempts-and-recovery) for failed output.

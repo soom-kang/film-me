@@ -46,9 +46,11 @@ Build the story chronologically. Align two cameras with a shared sound or action
 
 Confirm a place through signs or speech. Show its public name once at the upper left on arrival. When uncertain, use a broader region or omit the label.
 
-## Protect people
+## Blur only what was asked
 
-Keep round masks on everyone except the leads the user has cleared. If a mask competes with the story, reframe or choose another shot while keeping the protection intact.
+Keep the picture as it was filmed unless the user asks for a face blur. Apply it to that person in the shots they mean. If tracking slips or the blur competes with the story, reframe or choose another shot. Ask the user only when a required shot cannot be saved.
+
+Films resumed under contracts 1.1–1.3 keep their original masking decisions. Reframe around a mask there. Never remove it as a creative choice.
 
 ## Keep the sound of the place
 
@@ -82,13 +84,13 @@ Keep dialogue, unconfirmed locations and likenesses of real people out of graphi
 | A memory or photo opens | Shrink and move the frame or use a drawn transition | A sound or gesture already joins the shots |
 | A hand or object becomes the subject | Follow it with a small drawing | The target keeps disappearing |
 
-Never suggest simultaneity with unrelated reactions. Composition works on protected frames and cannot reveal a masked bystander. If tracking fails, consider a fixed position or omit the optional layer. See [scene composition](../workshop/README.md#scene-composition).
+Never suggest simultaneity with unrelated reactions. Composition never lifts a blur the user asked for. If tracking fails, consider a fixed position or omit the optional layer. See [scene composition](../workshop/README.md#scene-composition).
 
 ## Keep color and skin natural
 
 Begin with the untreated image. Adjust exposure, white balance and contrast only as needed. Look at the light on the face. Matching skin to a daytime shot can erase the sunset.
 
-Use light skin treatment only where needed on permitted leads. Keep expression, texture and contours. Turn it off if texture smears or flickers.
+A new v1.4.0 film has no skin retouching. Expression, texture and contours stay as filmed. Only a resumed older Run can use it, within the limits of its own contract.
 
 ## Let the story set the length
 
@@ -96,6 +98,6 @@ Unless the user has chosen a runtime, finish when the important moments land and
 
 ## The Director's discretion
 
-Within the Brief the chosen Director decides sequence, cuts, captions, graphics, composition and materials. A whole film can go without decoration. Stop and report the interval and reason if a required effect cannot be made. Reference cards and [editing materials](materials.md) are optional. A change of direction reopens approval 1.
+Within the Brief the chosen Director decides sequence, cuts, captions, graphics, composition and materials. A whole film can go without decoration. Report the interval and reason if a required effect cannot be made. Reference cards and [editing materials](materials.md) are optional. A change of direction returns to the Pilot decision.
 
-Personal preferences live in `style/DIRECTION.md`. Keep them private and away from comparison candidates and the Audience.
+Personal preferences live in `style/DIRECTION.md`. Keep them private and away from comparison candidates and the Audience, so both Pilots start from the same brief.

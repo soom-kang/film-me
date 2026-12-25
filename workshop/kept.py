@@ -13,6 +13,9 @@
 
 초안은 꺼낸 Run, 판, 그래픽마다 따로 두고, 어느 승인과 동결본에서 나왔는지는 사용자가 고치는 폴더 밖의
 origins에 한 번만 적는다. 보관할 때 그 기록이 지금의 승인 2, 동결본과 똑같아야 한다.
+
+계약 1.4에서는 사용자가 채팅에서 보관을 요청했을 때만 쓴다. 터미널 확인을 받지 않으므로 origin의 consent는
+비워 두며, 받지 않은 승인을 대신 적지 않는다.
 """
 
 import difflib
@@ -31,9 +34,10 @@ from .catalog import (
 )
 from .core import (
     WorkshopError, confirm, contract_fields, digest, file_digest, inside, lock, making, now, only_user,
-    owner, parse_json, read_bytes, regular, run_dir, stable_digest, worded, write_json,
+    owner, parse_json, read_bytes, regular, run_dir, single, stable_digest, study, worded, write_json,
 )
 from .guard import PLACES, Guard, job_record
+from .library import load_book
 from .place import plain, private_names, reveals
 from .render import agrees, edit_folder, filled
 
@@ -72,7 +76,8 @@ def shape(ref, parts):
         return Item(
             "kept", name, version, stable_digest({file: digest(data) for file, data in parts.items()}),
             template["engine"], template["name"], template["use"], tuple(template["skip"]),
-            "사용자가 보관을 승인함", tuple(template["tags"]),
+            "사용자가 보관을 승인함" if origin.get("consent") else "요청을 받아 작품에서 보관함",
+            tuple(template["tags"]),
             {"file": place, "use": TEMPLATE, "scope": origin["scope"], "made_with": origin["kit"],
              **{key: template[key] for key in ("expect", "size", "frames", "props")}},
             note={key: origin[key] for key in ("rights", "scope", "needs", "proof")},
@@ -113,16 +118,79 @@ def strings(value):
             yield from strings(row)
 
 
-def film_words(run, studies, entries, edit, props):
+def film_words(run, tables, entries, edit, props):
     """보관본에 남으면 안 되는 이 작품의 지명, 자막, 원본 파일 이름, 그때 넣은 글."""
-    places = {plain(row["label"]) for study in studies for row in study.read(PLACES, {}).values()}
-    said = [caption["text"] for sequence in edit["sequences"] for cut in sequence["cuts"]
-            for caption in cut.get("captions", ())]
+    cuts = [cut for sequence in edit["sequences"] for cut in sequence["cuts"]]
+    # 1.4의 타이틀에는 지명이 글로 적혀 있다. 짧은 영문은 소스의 흔한 낱말과 겹치므로 자막처럼 센다.
+    titles = [line for cut in cuts for title in cut.get("titles", ())
+              for line in title.get("text", "").splitlines()]
+    places = {plain(text) for text in (*(row["label"] for table in tables for row in table.values()),
+                                       *(line for line in titles if not line.isascii()))}
+    said = [*(caption["text"] for cut in cuts for caption in cut.get("captions", ())), *titles]
     files = [PurePosixPath(entry["path"]).stem for entry in entries]
     typed = [text for text in strings(props) if re.search(r"\s|[^\x00-\x7f]", text.strip())]
     others = {plain(text) for text in (*said, *files, *typed)}
     return ({word for word in places | private_names(run) if len(word) > 1}
             | {word for word in others if len(word) > 3 and any(map(str.isalpha, word))})
+
+
+def consented(run, wanted):
+    """run.json에서 이 판과 맞고 문장과 시각이 있는 승인 2."""
+    rows = parse_json(read_bytes(run_dir(run) / "run.json", "run.json"), "run.json").get("approvals")
+    approval = next((row for row in (rows if isinstance(rows, list) else ()) if agrees(row, wanted)
+                     and filled(row, "text") and filled(row, "at")), None)
+    if not approval:
+        raise WorkshopError("이 판과 맞는 승인 2 기록이 없습니다. 승인한 판에 쓴 그래픽만 보관합니다.")
+    return approval
+
+
+def onscreen(definition, shown, graphic):
+    if (not definition or definition.get("engine") not in SOURCES
+            or not any(row.get("graphic") == graphic for row in shown)):
+        raise WorkshopError("이 판의 화면에 실제로 쓴 새 그래픽이 아닙니다. 그 판의 graphics에 있는 id를 "
+                            "적으세요.")
+
+
+def adopted_direct(run, rev, graphic):
+    """1.4. 승인한 시사본의 동결본에서 그래픽 하나를 찾는다. packet, 해제, 보호 장부는 없다.
+
+    승인 2가 binding을, binding이 편집과 동결 목록을, 동결 목록이 job의 기록을 가리키는지 맞춰 본다.
+    """
+    from . import gfx, protected
+    run, directory = run_dir(run).name, edit_folder(run, "revisions", rev)
+    home = protected.stored(run, "revisions", directory)
+    sealed, snapshot = (read_bytes(home / name, name) for name in ("binding.json", "edit.snapshot.json"))
+    listed = read_bytes(home / "frozen" / "manifest.json", "동결 목록")
+    preview = file_digest(regular(home / "preview.mp4", "시사본"))
+    if not agrees(parse_json(sealed, "binding.json"), {
+            "run": run, "rev": directory.name, "kind": "revisions", **contract_fields(run),
+            "edit_sha256": digest(snapshot), "frozen_sha256": digest(listed), "preview_sha256": preview}):
+        raise WorkshopError("동결본이 이 판의 기록과 다릅니다. 보관하지 않습니다.")
+    approval = consented(run, {"approval": 2, "rev": directory.name, "preview_sha256": preview,
+                               "binding_sha256": digest(sealed)})
+    edit = parse_json(snapshot, "edit.snapshot.json")
+    definition = next((row for row in edit.get("graphics", ()) if row.get("id") == graphic), None)
+    onscreen(definition, [*(row for sequence in edit["sequences"] for cut in sequence["cuts"]
+                            for row in cut.get("overlays", ())), *edit.get("composites", ())], graphic)
+    job = gfx.resolve(run, directory.name, definition, None, frozen=home / "frozen")
+    base, facts = job["path"].parents[1], job["binding"]
+    files = parse_json(listed, "동결 목록").get("files") or {}
+    if files.get(f"graphics/{job['id']}/record.json") != facts["record_sha256"]:
+        raise WorkshopError("동결한 그래픽이 이 판의 작업 기록과 다릅니다. 보관하지 않습니다.")
+    spec, places = facts["definition"], home / "frozen" / PLACES
+    source = read_bytes(base / "bundle" / SOURCES[spec["engine"]], "그래픽 소스")
+    if digest(source) != facts["source_sha256"]:
+        raise WorkshopError("동결한 소스가 작업 기록과 다릅니다. 보관하지 않습니다.")
+    tables = [study(run).read(PLACES, {})]
+    if os.path.lexists(places):
+        tables.append(parse_json(read_bytes(places, "동결한 지명"), "동결한 지명"))
+    return {"definition": spec, "source": source, "kit": facts["kit_refs"],
+            "words": film_words(run, tables, load_book(run)["sources"], edit, spec["props"]),
+            "proof": {"run": run, "rev": directory.name, "graphic": graphic, "job_id": job["id"],
+                      "source_sha256": facts["source_sha256"], "record_sha256": facts["record_sha256"],
+                      "preview_sha256": preview, "binding_sha256": digest(sealed),
+                      "approved_at": approval["at"],
+                      "approval_sha256": stable_digest([approval["text"], approval["at"]])}}
 
 
 def adopted(run, rev, graphic):
@@ -134,6 +202,8 @@ def adopted(run, rev, graphic):
     """
     from . import gfx, protected
     making(run)
+    if single(run):
+        return adopted_direct(run, rev, graphic)
     run, directory = run_dir(run).name, edit_folder(run, "revisions", rev)
     guard, home = Guard(run), protected.stored(run, "revisions", directory)
     past, limits, frozen = protected.thaw(run, home)
@@ -150,20 +220,11 @@ def adopted(run, rev, graphic):
         whole["owner"] = owner(run)
     if not agrees(parse_json(sealed, "binding.json"), whole) or not agrees(limits, given):
         raise WorkshopError("동결본이 이 판의 기록과 다릅니다. 보관하지 않습니다.")
-    rows = parse_json(read_bytes(run_dir(run) / "run.json", "run.json"), "run.json").get("approvals")
-    wanted = {"approval": 2, "rev": directory.name, "preview_sha256": preview,
-              "binding_sha256": digest(sealed)}
-    approval = next((row for row in (rows if isinstance(rows, list) else ()) if agrees(row, wanted)
-                     and filled(row, "text") and filled(row, "at")), None)
-    if not approval:
-        raise WorkshopError("이 판과 맞는 승인 2 기록이 없습니다. 승인한 판에 쓴 그래픽만 보관합니다.")
+    approval = consented(run, {"approval": 2, "rev": directory.name, "preview_sha256": preview,
+                               "binding_sha256": digest(sealed)})
     edit, drawing = parse_json(snapshot, "edit.snapshot.json"), past.study.read(protected.GRAPHICS)
     definition = next((row for row in edit.get("graphics", ()) if row.get("id") == graphic), None)
-    shown = [*drawing["placed"], *edit.get("composites", ())] if drawing else []
-    if (not definition or definition.get("engine") not in SOURCES
-            or not any(row.get("graphic") == graphic for row in shown)):
-        raise WorkshopError("이 판의 화면에 실제로 쓴 새 그래픽이 아닙니다. 그 판의 graphics에 있는 id를 "
-                            "적으세요.")
+    onscreen(definition, [*drawing["placed"], *edit.get("composites", ())] if drawing else [], graphic)
     # 그린 packet, 받은 자료, 재료를 지금 기준으로 다시 확인하고 동결한 파일만 읽는다.
     job = gfx.resolve(run, directory.name, definition, limits["bond"], frozen=home / "frozen")
     entered = [guard.row(name, "graphic")["job"] for name in product.get("jobs", ())]
@@ -176,8 +237,8 @@ def adopted(run, rev, graphic):
         raise WorkshopError("동결한 소스가 작업 기록과 다릅니다. 보관하지 않습니다.")
     received = sum(len(part["releases"]) for part in (record, *record["prior"]))
     return {"definition": spec, "source": source, "kit": facts["kit_refs"],
-            "words": film_words(run, (past.study, guard.study), guard.entries.values(), edit,
-                                spec["props"]),
+            "words": film_words(run, [part.read(PLACES, {}) for part in (past.study, guard.study)],
+                                guard.entries.values(), edit, spec["props"]),
             "proof": {"run": run, "rev": directory.name, "graphic": graphic, "job_id": job["id"],
                       "source_sha256": facts["source_sha256"], "record_sha256": facts["record_sha256"],
                       "preview_sha256": preview, "binding_sha256": digest(sealed),
@@ -276,7 +337,8 @@ def draft(run, rev, graphic, name):
     유래부터 고정하고 초안을 한꺼번에 놓는다. 중간에 끊기거나 사용자가 초안을 지웠으면 같은 승인에서만 다시
     꺼낼 수 있다.
     """
-    only_user()
+    if not single(run):
+        only_user()
     if not KEPT_REF.fullmatch(f"kept-{name}@1"):
         raise WorkshopError(NAMING)
     found = adopted(run, rev, graphic)
@@ -401,10 +463,14 @@ def write(made, consent):
 
 def keep(run, rev, graphic, name, version, scope):
     """사용자가 버전과 사용 범위를 정해 보관을 따로 승인한다. 작품의 승인이나 전달 허락을 대신하지 않는다."""
-    only_user()
+    direct = single(run)
+    if not direct:
+        only_user()
     if not worded(scope):
         raise WorkshopError("--scope에는 다시 써도 되는 범위를 128자 안으로 적으세요.")
     asked = run, rev, graphic, name, version, wording(scope, "--scope")
+    if direct:
+        return keep_direct(run, asked)
     made = gather(*asked)
     if done := settled(made):
         return done
@@ -426,6 +492,18 @@ def keep(run, rev, graphic, name, version, scope):
         item = write(made, {"text": text, "at": now()})
     return {"item": item.ref, "state": "kept", "sha256": item.digest,
             "next": "새 작품에서 쓰려면 그 Run의 감독에게 catalog give --detail로 따로 전달합니다."}
+
+
+def keep_direct(run, asked):
+    """1.4. 사용자가 채팅에서 요청한 보관을 한 번에 마친다. 작품의 말, 지명, 권리 검사는 앞선 계약과 같다."""
+    with lock(run_dir(run), wait=True), store():
+        made = gather(*asked)
+        if done := settled(made):
+            return done
+        item = write(made, None)
+    return {"item": item.ref, "state": "kept", "sha256": item.digest, "scope": made.origin["scope"],
+            "rights": made.origin["rights"], "changed": made.origin["changed"],
+            "next": "새 작품에서는 catalog browse --kind kept --detail로 찾아 ID@버전을 materials에 적습니다."}
 
 
 # 퇴역과 철회
@@ -461,6 +539,10 @@ def mark(run, ref, state, reason):
         result = {"item": ref, "state": standing()[ref]}
     if state != "revoked":
         return result
+    if single(run):
+        # 1.4에는 거둘 전달본이 없다. 이 버전을 쓴 그래픽과 판은 gfx.current가 다음에 쓸 때 막는다.
+        return result | {"notice": "이 버전을 쓴 재료, 그래픽, 시사본, Master가 이 기기의 모든 Run에서 막힙니다. "
+                                   "이미 내보낸 파일의 회수는 보장할 수 없습니다."}
     try:
         with lock(run_dir(run), wait=True):
             result |= close(run)

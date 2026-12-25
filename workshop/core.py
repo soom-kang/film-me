@@ -20,14 +20,18 @@ from fractions import Fraction
 from pathlib import Path, PurePosixPath
 
 ROOT = Path.cwd().resolve()
-ENGINES = {"1.0": "3", "1.1": "4", "1.2": "5", "1.3": "5"}
+ENGINES = {"1.0": "3", "1.1": "4", "1.2": "5", "1.3": "5", "1.4": "6"}
 CONTRACTS = {number: {"skill_version": f"{number}.0", "workflow": "v7", "workshop_contract": number,
-                      "engine": ENGINES[number]} for number in ("1.1", "1.2", "1.3")}
+                      "engine": ENGINES[number]} for number in ("1.1", "1.2", "1.3", "1.4")}
+# 새 작품은 이 계약으로만 만든다. 앞선 계약은 재개할 때만 읽는다.
+SINGLE = "1.4"
 # v1.1 동결본에 봉인한 값. Run마다 다른 값은 contract_fields(run)로 읽는다.
 CONTRACT = CONTRACTS["1.1"]
 # private에서 사용자가 적는 실작 허용 기록과, 그 기록을 확인한 뒤 Workshop이 남기는 v1.2 계약 표시.
 BOUNDARY, SEAL = "boundary.json", "contract.json"
 PERSONAL = "personal.json"
+# 1.4에서 start가 한 번만 적고 그 뒤로 바꾸지 않는 값
+FOUNDING = ("owner", "workspace", "work")
 RUN_CHECKS = ("permission", "workshop", "tools")
 ROLE_CHECKS = ("files", "network", "continuity")
 RATE = 48000
@@ -138,12 +142,45 @@ def verified_fields(run):
     """최초 계약과 일치하는 값만 동결한다. 구 계약의 직렬화는 유지한다."""
     fields = declared(run)
     number = fields["workshop_contract"]
-    if number in ("1.2", "1.3"):
+    if number == SINGLE:
+        started(run, fields)
+    elif number in ("1.2", "1.3"):
         keep_contract(run, fields)
     elif number == "1.1" and any(os.path.lexists(run_dir(run) / "private" / name)
                                  for name in (BOUNDARY, SEAL, PERSONAL)):
         raise WorkshopError("서로 다른 계약의 기록이 섞인 Run입니다. 계약을 낮추지 않습니다.")
     return fields
+
+
+def single(run):
+    """단일 제작 흐름의 Run인지. mode가 없다는 사실로 짐작하지 않고 적힌 계약만 본다."""
+    return declared(run)["workshop_contract"] == SINGLE
+
+
+def started(run, fields):
+    """1.4는 start가 남긴 표시와 run.json을 맞춰 본다. 허용 기록이나 역할 증명은 읽지도 만들지도 않는다."""
+    directory, record = run_record(run)
+    home = directory / "private"
+    if any(os.path.lexists(home / name) for name in (BOUNDARY, PERSONAL)):
+        raise WorkshopError("이전 계약의 허용 기록이 섞인 Run입니다. 새 작품은 새 Run으로 시작하세요.")
+    if not os.path.lexists(home / SEAL):
+        raise WorkshopError("시작을 마치지 않은 Run입니다. start로 먼저 만드세요.")
+    sealed = parse_json(read_bytes(home / SEAL, "계약 표시"), "계약 표시")
+    wanted = {"run": directory.name, **fields, **{key: record.get(key) for key in FOUNDING}}
+    if sealed != wanted or not worded(sealed["owner"], sealed["work"]):
+        raise WorkshopError("계약 표시가 run.json과 다릅니다. 기록을 고쳐 맞추지 말고 owner가 확인하세요.")
+    if sealed["workspace"] != str(ROOT):
+        raise WorkshopError("이 Run을 시작한 작업공간이 아닙니다. 원래 작업공간에서 이어 가세요.")
+
+
+def begun(run):
+    """이전 계약은 이미 시작한 Run만 이어 간다. 계약 표시를 처음 남기는 일도 새로 시작하는 것으로 본다."""
+    number, directory = declared(run)["workshop_contract"], run_dir(run)
+    marks = ((f"private/{SEAL}",) if number in ("1.2", "1.3")
+             else ("sources.json", "private/paths.json"))
+    if not any(os.path.lexists(directory / name) for name in marks):
+        raise WorkshopError("이전 버전으로는 새 작품을 시작하지 않습니다. 새 Run ID로 start를 실행하세요. 이미 "
+                            "진행한 Run이면 시작 기록이 없어진 것이니 owner가 확인하세요.")
 
 
 def contract(run):
@@ -162,13 +199,13 @@ def is_personal(run):
 
 
 def modern(run):
-    """보호 및 해제 절차가 있는 계약인지."""
+    """v1.0 이후의 계약인지. 1.4도 참이다. 권한 절차가 있는지는 single로 먼저 가른다."""
     return contract(run) in CONTRACTS
 
 
 def creative(run):
     """감독 그래픽과 동결 기능을 지원하는 계약인지."""
-    return contract(run) in ("1.2", "1.3")
+    return contract(run) in ("1.2", "1.3", "1.4")
 
 
 def keep_contract(run, fields):
@@ -311,7 +348,9 @@ def personal_consent(run):
 
 
 def require_role(run, role, model, session, *, allow=None):
-    """실제 허락과 세션을 전달과 재사용 직전에 다시 확인한다."""
+    """실제 허락과 세션을 전달과 재사용 직전에 다시 확인한다. 1.4에는 이 절차가 없다."""
+    if single(run):
+        return
     if is_personal(run):
         from .personal import require_recipient
         personal_consent(run)
@@ -325,7 +364,7 @@ def require_role(run, role, model, session, *, allow=None):
 
 
 def making(run):
-    """새 자료를 만들 곳을 열기 직전. v1.2는 실작 허용 기록을 그때마다 다시 읽는다.
+    """새 자료를 만들 곳을 열기 직전. v1.2와 v1.3은 실작 허용 기록을 그때마다 다시 읽는다. 1.4는 계약만 본다.
 
     보류, 음소거, 철회, 상태 확인은 여기를 지나지 않으므로 기록이 막힌 뒤에도 할 수 있다.
     """

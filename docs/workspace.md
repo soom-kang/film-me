@@ -2,13 +2,56 @@
 
 **English** · [한국어](workspace.ko.md) · [Film Me](../README.md) · [Guide](README.md)
 
-Keep originals, rebuildable files, film records and final deliveries separate.
+Keep originals, rebuildable files, film records and final deliveries separate. You work in chat. Workshop and the assigned sessions maintain these folders.
+
+| Path | Contents and lifetime |
+| --- | --- |
+| `input/` | Read-only originals. You manage originals and backups |
+| `cache/` | Files Workshop can make again |
+| `work/film-flow/RUN_ID/` | One film's contract, requests, story and edits. Keep it for resumption |
+| `output/film-flow/RUN_ID/` | Delivered files. Each output goes to a new path |
+| `workshop/kit/`, `workshop/renderer/` | Distributed kit and the files for the offline VM |
+| `workshop/materials/` | Local materials excluded from Git |
+
+Git excludes footage, photos, transcripts and personal direction material. Cloning the repository does not bring them along.
+
+## In a new film
+
+- **Input.** Workshop reads only the files and folders you named and does not follow links that lead outside them. There is no registration step. The list of files is part of preparing the edit.
+- **Assignments.** The Coordinator records each film's current step, worker, request, status, edit version, cuts in use and output. One writer works on an assigned edit at a time.
+- **Late results.** A request remembers the source and edit versions it used. If they no longer match, its result is not applied. An uncertain request is held and never sent twice.
+- **Finished work.** Pilots, previews, edits and delivered files are never overwritten. After a failed render, work resumes from the part that failed.
+
+A new Run has no mode, boundary record or grants. Its `packets/` folder holds notes from assigned workers, never released copies. See [what a new Run does](architecture.md#inside-a-new-run).
+
+## Protect the sources
+
+Never move, rename or modify an original. If a file used in the edit is found to have changed, only the cuts that used it lose their frame times, effects, cached files, outputs and later decisions. Old blur positions are never applied to new content. You see the affected Pilot or preview again. Unrelated scenes stay.
+
+The check compares file metadata. A replacement with identical metadata may go unnoticed.
+
+## Resume a Run
+
+| You say | What happens |
+| --- | --- |
+| “Carry on” | The film continues with its original owner, workspace, version and contract |
+| “Make it again from the same footage” | A new Run under a new ID, once the earlier request is finished or cancelled |
+
+A new Run takes only the source paths and direction notes. Earlier decisions, transfer permissions, frozen edits and task status stay with the old one. An unfinished request for the same film is reconnected first. Another film that uses the same folder can run on its own.
+
+Changing the version in `run.json` never upgrades a film. A damaged or unknown contract stops with an explanation. Runs older than contract 1.0 continue only in their original environment.
+
+## Resume only: contracts 1.0–1.3
+
+**The rest of this page applies only to Runs started before v1.4.0.** Contracts 1.0–1.2 have no `mode`. A 1.3 Run keeps its recorded Protected or Personal mode. Never create any of these records for a new film.
 
 ![Read-only sources, rebuildable caches, private Run records and Masters have different owners and lifetimes.](figures/workspace.svg)
 
 [Full-size figure](figures/workspace.svg) · [HTML source](figures/workspace.html)
 
 ## Folder layout
+
+*Contracts 1.0–1.3.*
 
 ```text
 input/                          # Read-only originals
@@ -64,7 +107,7 @@ workshop/materials/             # Local materials excluded from Git
 
 ## Personal workspace
 
-Use `mode: personal` only for an explicitly chosen new 1.3 Run on a trusted machine. Same-account processes may reach private files or other roles’ work. Network separation and blind review cannot be guaranteed. Choose Protected if isolation is essential.
+*Contract 1.3 Runs already recorded as `mode: personal`.* Same-account processes may reach private files or other roles’ work. Network separation and blind review cannot be guaranteed. The mode cannot change.
 
 The user runs [start, ingest and approve](../workshop/README.md#personal) in a terminal. Workshop records consent in `private/personal.json`. The Coordinator writes only the proposal in `work/film-flow/RUN_ID/personal.json`, with IDs instead of paths. Never copy either file over the other or create `boundary.json`. The Coordinator may invoke approved local operations and bind verified Orca sessions to approved slots. Each slot names its packet. After approval 1, bind the selected session to a separate Director slot for the revision. Never broaden the Pilot assignment.
 
@@ -74,13 +117,13 @@ Check `guard status` before resuming or changing roles. Recheck versions, owner,
 
 ## Boundary record
 
-For Protected and existing 1.2 Runs, check actual isolation for each role before Run creation. After creation, the user records the settings and consent in `private/boundary.json`. Even `ingest` cannot start without that record and all required permissions. Runs under v1.0.0 and v1.1.0 retain their original requirements.
+*Contract 1.2 and 1.3 Protected Runs only.* Actual isolation is checked for each role, and the user records the settings and consent in `private/boundary.json`. Recheck both before resuming. Even `ingest` cannot start without that record and all required permissions. Runs under v1.0.0 and v1.1.0 retain their original requirements.
 
 The record attests to existing isolation. Workshop cannot establish the truth of the entries. **Whether Orca can enforce this separation remains unconfirmed.** Neither `--worktree current` nor user consent alone justifies `allowed`.
 
 ### Create the record
 
-1. The Coordinator creates `run.json` under the [protection contract](../workshop/README.md#protection-contract) with `skill_version` `1.3.0`, `workflow` `v7`, `workshop_contract` `1.3`, `engine` `5` and `mode` `protected` (default). Existing 1.2 Runs retain `1.2.0`, `1.2` and no `mode`.
+1. `run.json` already holds the fields of the [protection contract](../workshop/README.md#protection-contract). A 1.3 Protected Run has `skill_version` `1.3.0`, `workflow` `v7`, `workshop_contract` `1.3`, `engine` `5` and `mode` `protected`. A 1.2 Run retains `1.2.0`, `1.2` and no `mode`. Leave them unchanged.
 2. Recheck actual mounts, permissions, network policy and session continuity with the operator.
 3. In your own terminal create the directory and write the file yourself. Models must never read or write it. Replace `jeju`, session details, decision IDs and timestamps with the actual values.
 
@@ -168,6 +211,8 @@ The worker stops on a missing VM marker, a network connection or an administrato
 
 ## Permissions and retention
 
+*Contracts 1.0–1.3.*
+
 | Path | Access and lifetime |
 | --- | --- |
 | `input/` | Read-only. You manage originals and backups |
@@ -186,9 +231,9 @@ No model, including the Coordinator, may open originals, caches or private files
 
 Run caches stay separate. Frozen revisions retain their own copies of graphics, composition data and fonts. Clearing `private/cache/` requires regenerating observation copies and excerpts. Rebuilding `cache/filmvision/` can prevent Master output for an existing frozen revision. Only you decide on deletion. A v1.0.0 Run keeps `cache/RUN_ID/` and stores previews and frozen records inside `pilot/` and `revisions/`.
 
-## Protect the sources
+## Restore a changed source
 
-Never move, rename or modify an original. Make proxies, Pilots, previews and Masters elsewhere. If an approved source changes or disappears, hold output and restore the exact version. If that fails, follow these steps.
+*Contracts 1.0–1.3.* If an approved source changes or disappears, hold output and restore the exact version. If that fails, follow these steps.
 
 1. Preserve the record and register a new source version.
 2. Repeat masking, human review and orientation.
@@ -196,9 +241,9 @@ Never move, rename or modify an original. Make proxies, Pilots, previews and Mas
 4. Rework notes, cuts and joins in a new revision.
 5. Watch the whole revision and decide on approval 2 again.
 
-Git excludes footage, photos, transcripts and personal direction material.
+## Steps for an older Run
 
-## Resume a Run
+*Contracts 1.0–1.3.*
 
 1. The original Coordinator verifies permissions, actual settings, versions and workspace. Preserve `run`, versions, `owner` and the required 1.3 `mode`. Keep 1.0–1.2 unchanged. Recheck isolation and the applicable [boundary record](#boundary-record) for Protected or follow [Personal](#personal-workspace).
 2. Compare `run.json` with the actual Orca Task or Dispatch.

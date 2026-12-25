@@ -7,6 +7,9 @@
 
 모델 세션이 쓰는 pilot과 revisions 폴더에서는 edit.json만 읽는다. 만든 결과와 동결본은 모두
 private/renders에 두고, 해제하고 전달한 사본만 packet으로 나간다.
+
+계약 1.4는 같은 렌더러를 쓰되 Guard, packet, 장부를 거치지 않는다. 원본은 direct가 바로 읽고, 가림은 편집에
+적은 effects뿐이다. 결과의 번호 대신 파일의 상대 경로를 돌려준다. 이 파일의 끝에 따로 모았다.
 """
 
 import json
@@ -16,22 +19,27 @@ import secrets
 from fractions import Fraction
 from types import SimpleNamespace
 
-from . import gfx, lettering, orientation, place, sync
-from .bridge import Chain, raw_input, tools
+from . import blur, gfx, lettering, orientation, place, production, sync
+from .bridge import Chain, raw_input, record as layer_record, tools
 from .core import (
     CLEAN, RATE, ROOT, Study, WorkshopError, cache_dir, cache_key, contract_fields, creative,
-    digest, ffmpeg, file_digest, folder, inside, lock, making, numbered, owner as run_owner,
+    digest, ffmpeg, file_digest, folder, inside, lock, making, now, numbered, owner as run_owner,
     parse_json, private_dir, publish,
-    read_bytes, ready, regular, require_role, run_dir, safe_name, scratch, write_json,
+    read_bytes, ready, regular, require_role, run_dir, run_record, safe_name, scratch, single,
+    write_json,
 )
+from .direct import Direct, Frames
 from .edit import (
-    OUTPUT, acting, composer, cue, load_plan, range_scope, shown_art, timeline, visible, zoom_at,
+    OUTPUT, acting, composer, cue, in_ms, load_plan, range_scope, shown_art, timeline, turn_of,
+    visible, zoom_at,
 )
 from .guard import (
     Guard, frozen_rows, holds_place, job_record, overlap, packet_views, received, subtract,
     track_file,
 )
-from .library import DEMUXERS, TAGS, TO_709, identity, label, source_path
+from .library import (
+    DEMUXERS, TAGS, TO_709, assert_current, find, identity, label, load_book, source_path,
+)
 from .render import (
     QUALITY, agrees, assemble, covers, during, edit_folder, encoding, fading, filled, frame_size,
     spans, subtitles, tint,
@@ -42,6 +50,8 @@ FULL = (OUTPUT["width"], OUTPUT["height"])
 FINISHED = ("edit.snapshot.json", "timeline.json", "frames.jsonl", "preview.mp4")
 JUDGED = (orientation.FILE, sync.FILE, place.FILE)
 SKIN, LIMITS, GRAPHICS = "skin.json", "limits.json", "graphics.json"
+# 1.4가 동결하는 원본의 실제 프레임 시각과 얼굴 가림의 자리
+CLOCKS, BLURS = "clocks.json", "blur.json"
 # 분석이 아니라 그림, 합성 자료, 글꼴의 실제 파일을 동결하는 폴더
 KEPT = ("graphics", "scene", "fonts")
 
@@ -132,7 +142,13 @@ def link_into(home, name, path):
 
 def settle_look(plan, room, low, high):
     """피부, 글꼴, 합성에 쓸 윤곽과 움직임을 한 번 정한다. 만들 구간에 합성이 없으면 찾지 않는다."""
-    settle_skin(plan)
+    if plan.single:
+        # 합성은 자기 구간 전체의 화면을 보므로 만들 구간 밖이라도 거기에 걸린 가림까지 정한다.
+        acts = acting(plan, low, high)
+        blur.settle(plan, min([low, *(row["f0"] for row in acts)]),
+                    max([high, *(row["f1"] for row in acts)]))
+    else:
+        settle_skin(plan)
     plan.fonts = {family: lettering.stock(plan.run, family) for family in families(plan)}
     if acting(plan, low, high):
         room.mkdir(mode=0o700)
@@ -146,7 +162,10 @@ def settle_look(plan, room, low, high):
 
 def restore_look(plan, home, room):
     """동결한 피부, 글꼴, 합성을 그대로 되돌린다. 얼굴, 사람의 윤곽, 대상을 다시 찾지 않는다."""
-    restore_skin(plan)
+    if plan.single:
+        blur.restore(plan, plan.guard.study.read(BLURS))
+    else:
+        restore_skin(plan)
     files = plan.guard.study.files
     for family in families(plan):
         path, content = lettering.face(family)
@@ -246,8 +265,16 @@ def draw(plan, cut, n, canvas, read=True):
     """전체 출력의 n번째 프레임에서 이 컷이 쓰는 변환."""
     index = cut.picks[n - cut.f0]
     moment = Fraction(n - cut.f0) * 1000 / plan.fps
-    return paint(plan.guard, cut.entry, index, canvas, read, True, cut.crop, cut.fit,
-                 zoom_at(cut.zoom, moment), cut.curve[index] if cut.skin else None)
+    zoom = zoom_at(cut.zoom, moment)
+    if plan.single:
+        tracks = plan.guard.tracks(cut.entry)
+        pts = None if tracks.still else tracks.pts[index]
+        turn = turn_of(plan, cut, pts)
+        shape = orientation.layout(orientation.upright(cut.entry["video"], turn[0]), turn[1],
+                                   cut.crop, cut.fit, canvas, zoom)
+        return layer_record(read, turn, (blur.circles(cut, n), []), shape, 0 if tracks.still else pts)
+    return paint(plan.guard, cut.entry, index, canvas, read, True, cut.crop, cut.fit, zoom,
+                 cut.curve[index] if cut.skin else None)
 
 
 def layer_sheet(plan, cut, low, high, canvas):
@@ -539,6 +566,8 @@ def write_frames(plan, target):
         row = {"source": entry["id"], "version": entry["version"],
                "pts": None if tracks.still else tracks.pts[index],
                "time_base": None if tracks.still else entry["video"]["time_base"]}
+        if plan.single:
+            return row
         circles, boxes, clear = guard.veils(entry, index, True)
         return row | {"veiled": len(circles), "boxes": len(boxes),
                       "open": [spot[0] for spot in clear]}
@@ -560,6 +589,9 @@ def write_frames(plan, target):
                                  "skin": shape["skin"]["strength"] if shape["skin"] else 0,
                                  "mix": round((n - top.f0 + 1) / (top.under.f1 - top.f0 + 1), 6)
                                  if top else None if acts else 1})
+                    if plan.single:
+                        rows[-1]["blurred"] = [item.target for item in cut.blurs
+                                               if item.f0 <= n < item.f1]
                 above = [{"cut": item.cut, **seen(item, item.picks[n - item.f0])}
                          for item in plan.overlays if item.f0 <= n < item.f1]
                 body = {"n": n, "layers": rows, "overlays": above}
@@ -581,19 +613,24 @@ def freeze(plan, room):
 
     촬영 위치 좌표와 수신자 정보는 넣지 않는다. 캐시와 job 폴더를 비워도 여기 있는 파일로 Master를 만든다.
     그림의 고정한 소스와 결과는 graphics/JOB/에, 그림의 ID와 job의 짝은 graphics.json의 jobs에 있다.
+    1.4에는 보호 결정과 받은 범위가 없으므로 그 자리에 프레임 시각과 얼굴 가림을 둔다.
     """
     guard, home = plan.guard, room / "frozen"
     home.mkdir(mode=0o700)
     names = {track_file(guard.entry(item["source"])) for item in plan.scope if item["picture"]}
     names |= {name for name in JUDGED if name in guard.study.files}
+    if plan.single:
+        bodies = ((CLOCKS, clocks(plan)), (BLURS, blur.record(plan)), (GRAPHICS, drawing(plan)))
+    else:
+        limits = {"bond": plan.bond, "releases": plan.grounds, "views": guard.lens}
+        bodies = (("guard.json", {"rows": frozen_rows(guard)}), (SKIN, skin_record(plan)),
+                  (LIMITS, limits), *([(GRAPHICS, drawing(plan))] if plan.creative else []))
     files = {}
     for name in sorted(names):
         (home / name).parent.mkdir(exist_ok=True)
         os.link(regular(guard.study.directory / name, "분석"), home / name)
         files[name] = guard.study.files[name]
-    limits = {"bond": plan.bond, "releases": plan.grounds, "views": guard.lens}
-    for name, body in (("guard.json", {"rows": frozen_rows(guard)}), (SKIN, skin_record(plan)),
-                       (LIMITS, limits), *([(GRAPHICS, drawing(plan))] if plan.creative else [])):
+    for name, body in bodies:
         write_json(home / name, body, mode=0o400)
         files[name] = file_digest(home / name)
     for job in plan.jobs.values():
@@ -653,6 +690,8 @@ def preview(run, kind, name, packet=None):
 
     한 판은 private 안에서 모두 만든 뒤 폴더째 한 번에 놓는다. 편집 폴더에는 아무것도 쓰지 않는다.
     """
+    if single(run):
+        return preview_direct(run, kind, name, packet)
     directory = edit_folder(run, kind, name)
     with lock(run_dir(run)):
         home = stored(run, kind, directory)
@@ -706,6 +745,8 @@ def render_range(run, kind, name, start_ms, end_ms, full=False, packet=None):
 
     v1.2에서 이미 동결한 판이면 그 판의 편집과 자료로만 만든다.
     """
+    if single(run):
+        return range_direct(run, kind, name, start_ms, end_ms, full, packet)
     directory = edit_folder(run, kind, name)
     with lock(run_dir(run)), scratch(run) as room:
         used, sealed = tools(), None
@@ -745,6 +786,10 @@ def render_range(run, kind, name, start_ms, end_ms, full=False, packet=None):
 def caption_time(run, kind, name, cut, speech, packet=None):
     """자막에 적을 시각만 구한다. 렌더링하지 않지만 폴더를 맡은 packet의 조건을 똑같이 적용한다."""
     directory = edit_folder(run, kind, name)
+    if single(run):
+        gfx.without_packet(packet)
+        plan = open_direct(run, directory, read_bytes(directory / "edit.json", "edit.json"), bare=True)
+        return cue(plan, cut, speech)
     with lock(run_dir(run)):
         plan = bind(run, kind, directory, read_bytes(directory / "edit.json", "edit.json"), packet,
                     strict=False, bare=True)
@@ -839,6 +884,8 @@ def master(run, rev, attempt):
     run, attempt = safe_name(run, "RUN_ID"), numbered(attempt, "a")
     directory = edit_folder(run, "revisions", rev)
     home = f"output/film-flow/{run}/{directory.name}/{attempt}"
+    if single(run):
+        return master_direct(run, directory, attempt, home)
     # 같은 Run의 Master만 직렬화한다. 렌더와 원본·전달본을 읽는 동안에도 철회를 쓸 수 있다.
     with lock(private_dir(run, "master")), scratch(run) as room:
         past = approved(run, directory, attempt, home, room / "start")
@@ -884,8 +931,22 @@ def master(run, rev, attempt):
             "next": "사용자가 play로 이 파일을 처음부터 끝까지 보고 들은 뒤 승인 3을 정합니다."}
 
 
+def nameless(movie, target):
+    """미리보기 하나를 이름, 시각, 메타데이터가 남지 않는 비교용 규격으로 옮긴다."""
+    lines = parse_json(read_bytes(movie.with_name("timeline.json"), "timeline"), "timeline")
+    ffmpeg("-protocol_whitelist", "file", "-f", "mov", "-i", movie,
+           "-map", "0:v:0", "-map", "0:a:0", "-vf", "scale=1280:720,setsar=1,fps=30",
+           "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+           "-a53cc", "0", "-c:a", "aac", "-b:a", "192k", "-ar", RATE, "-ac", 2,
+           *CLEAN, target, lasting=lines["frames"] / Fraction(lines["fps"]))
+    target.chmod(0o400)
+    os.utime(target, (0, 0))
+
+
 def neutral(run, packet, names):
     """두 후보의 이름을 지운 같은 규격의 사본. 대응표는 receipts에만 있다."""
+    if single(run):
+        return neutral_direct(run, packet, names)
     run, packet = safe_name(run, "RUN_ID"), safe_name(packet, "packet 이름")
     folders = [edit_folder(run, "pilot", name) for name in names]
     if len(folders) != 2 or folders[0].samefile(folders[1]):
@@ -904,16 +965,7 @@ def neutral(run, packet, names):
         named = dict(zip(("pilot-a.mp4", "pilot-b.mp4"), rows))
         with scratch(run) as room:
             for name, (row, _) in named.items():
-                movie = guard.product_path(row)
-                lines = parse_json(read_bytes(movie.with_name("timeline.json"), "timeline"),
-                                   "timeline")
-                ffmpeg("-protocol_whitelist", "file", "-f", "mov", "-i", movie,
-                       "-map", "0:v:0", "-map", "0:a:0", "-vf", "scale=1280:720,setsar=1,fps=30",
-                       "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
-                       "-a53cc", "0", "-c:a", "aac", "-b:a", "192k", "-ar", RATE, "-ac", 2,
-                       *CLEAN, room / name, lasting=lines["frames"] / Fraction(lines["fps"]))
-                (room / name).chmod(0o400)
-                os.utime(room / name, (0, 0))
+                nameless(guard.product_path(row), room / name)
             guard = Guard(run)
             for row, _ in rows:
                 if why := guard.authority(row):
@@ -933,3 +985,335 @@ def neutral(run, packet, names):
                                       art=row.get("art", ()))["id"]
                  for name, (row, _) in named.items()}
     return {"packet": packet, "products": shown}
+
+
+# 계약 1.4. 권한 장부 없이 같은 편집 자료로 시안, 시사본, 구간본, 비교본, 납품본을 만든다.
+
+class Kept(Direct):
+    """동결한 판이 읽는 자료. 프레임 시각과 같은 순간의 기록은 지금의 분석이 아니라 동결본에서 온다."""
+
+    def __init__(self, run, analysis):
+        super().__init__(run)
+        self.study, self.clocks = analysis, analysis.read(CLOCKS)
+
+    def tracks(self, entry):
+        name = label(entry)
+        if name not in self.cached and entry["video"] and entry["kind"] != "still":
+            if name not in self.clocks:
+                raise WorkshopError(f"{entry['id']}: 동결본에 프레임 시각이 없습니다. 새 판을 만드세요.")
+            self.cached[name] = Frames(entry, self.clocks[name])
+        return super().tracks(entry)
+
+
+def clocks(plan):
+    """화면에 쓴 원본의 실제 프레임 시각 전부. 이 값이 있으면 고른 프레임을 그대로 되살릴 수 있다."""
+    entries = {label(item.entry): item.entry for item in (*plan.cuts, *plan.overlays)}
+    return {name: plan.guard.tracks(entry).pts for name, entry in sorted(entries.items())
+            if entry["kind"] != "still"}
+
+
+def working(run, kind, directory):
+    """판마다 따로 잠근다. 두 시안을 함께 만들고, 만드는 동안에도 작업 기록을 쓸 수 있다."""
+    return lock(private_dir(run, f"locks/{kind}/{directory.name}"))
+
+
+def heed(plan):
+    """사용자가 쓰지 말라고 한 원본이나 구간이 편집에 들었으면 만들지 않는다."""
+    limits = run_record(plan.run)[1].get("limits")
+    if not limits:
+        return
+    rows = [(item.id, item.entry, "picture", item) for item in plan.cuts]
+    rows += [(item.id, item.entry, "sound", item) for item in plan.clips]
+    rows += [(item.cut, item.entry, "picture", None) for item in plan.overlays]
+    for name, entry, kind, item in rows:
+        whole = item is None or entry["kind"] == "still"
+        given = {"picture": [], "sound": []} | {
+            kind: "all" if whole else [in_ms(entry, item.begin, item.end)]}
+        if production.barred(limits, entry, given):
+            raise WorkshopError(f"{name}: 사용자가 쓰지 말라고 한 원본이나 구간입니다. 빼고 다시 편집하세요.")
+
+
+def open_direct(run, directory, data, bare=False, kept=None, frozen=None):
+    """편집을 읽어 계획으로 바꾼다. kept가 있으면 프레임 시각과 그래픽을 동결본에서만 읽는다."""
+    plan = load_plan(run, data, guard=kept or Direct(run), bare=bare, frozen=frozen)
+    if plan.rev != directory.name:
+        raise WorkshopError("edit.json의 rev와 폴더 이름이 다릅니다.")
+    heed(plan)
+    return plan
+
+
+def unchanged(directory, plan):
+    """결과를 놓기 직전에 원본, 그래픽, 편집, 사용자가 둔 제한을 다시 본다. 하나라도 다르면 놓지 않는다."""
+    assert_current(plan.run, plan.sources)
+    for job in plan.jobs.values():
+        gfx.current(plan.run, job)
+    heed(plan)
+    same_edit(directory, plan)
+
+
+def bound(plan, kind, hashes):
+    """이 판을 이루는 모든 값. 권한 기록이 없으므로 범위나 허락을 대신 적지 않는다."""
+    return json.loads(json.dumps({
+        "run": plan.run, "rev": plan.rev, "kind": kind, **contract_fields(plan.run),
+        "owner": run_owner(plan.run), "output": OUTPUT, "edit_sha256": plan.digest,
+        "sources": plan.bindings, "quality": QUALITY, "tools": tools(), **hashes}))
+
+
+def placed_at(path):
+    return path.relative_to(ROOT).as_posix()
+
+
+def commissioned(run, record, place):
+    """이 판을 마지막으로 맡은 감독의 요청 ID와 그 결과로 반영한 편집. 지금도 그대로일 때만 준다.
+
+    ledger 안에서만 부른다. 바뀐 원본은 ledger를 열 때 이미 만료로 적혀 있다. 만료하거나 취소한 요청의 결과는
+    반영되지 않고, 같은 폴더를 새로 맡겼으면 마지막 요청이 달라지므로 모두 여기서 멈춘다.
+    """
+    task = next((row for row in reversed(record["tasks"]) if row["role"] == "director"
+                 and row["output"].casefold() == place.casefold()), None)
+    edit = record["edits"].get(place)
+    if (not task or task["state"] != "completed" or not task["adopted"] or not edit
+            or edit["task"] != task["id"]):
+        raise WorkshopError(f"{place}: 이 판을 마지막으로 맡은 감독의 결과가 반영되지 않았습니다. result를 먼저 "
+                            "적거나 새로 맡기세요.")
+    if edit.get("expired"):
+        raise WorkshopError(f"{place}: {edit['expired']} 바뀐 자료로 새로 맡기고 그 결과를 적으세요.")
+    if production.cuts_of(run, place)[0] != edit["cuts"]:
+        raise WorkshopError(f"{place}: 결과를 반영한 뒤 편집이 바뀌었습니다. 새 요청 ID로 맡기고 그 결과를 "
+                            "적으세요.")
+    return {"task": task["id"], "edit": edit}
+
+
+def preview_direct(run, kind, name, packet=None):
+    """전체를 만들고 원본의 변경 단서, 고른 프레임, 효과, 소리, 글자, 그래픽을 한 판으로 동결한다.
+
+    반영한 감독의 결과로만 만든다. 만들기 전과 놓기 직전에 같은 요청과 편집인지 보고, 놓는 일과 기록을 한
+    ledger에서 마친다. 끝까지 만든 뒤에만 폴더째 놓으므로, 실패하면 앞선 결과와 편집은 그대로이고 같은 이름으로
+    다시 할 수 있다.
+    """
+    gfx.without_packet(packet)
+    directory = edit_folder(run, kind, name)
+    spot = f"{kind}/{directory.name}"
+    with working(run, kind, directory), scratch(run) as room:
+        home = stored(run, kind, directory)
+        if os.path.lexists(home):
+            raise WorkshopError("이미 결과를 만든 판입니다. 새 이름이나 새 번호를 쓰세요.")
+        used = tools()
+        with production.ledger(run, owned=False, wait=True) as record:
+            given = commissioned(run, record, spot)
+            data = read_bytes(directory / "edit.json", "edit.json")
+        plan = open_direct(run, directory, data)
+        settle_look(plan, room / "scene", 0, plan.frames)
+        made = room / "render"
+        made.mkdir(mode=0o700)
+        hashes = {"frames_sha256": write_frames(plan, made / "frames.jsonl"),
+                  "frozen_sha256": freeze(plan, made)}
+        assemble(plan, 0, plan.frames, "preview", made / "preview.mp4", segment)
+        (made / "edit.snapshot.json").write_bytes(data)
+        write_json(made / "timeline.json", {"rev": plan.rev, "edit_sha256": plan.digest,
+                                            "engine": contract_fields(run)["engine"]} | timeline(plan))
+        hashes |= {"timeline_sha256": file_digest(made / "timeline.json"),
+                   "preview_sha256": file_digest(made / "preview.mp4")}
+        write_json(made / "binding.json", bound(plan, kind, hashes | {"task": given["task"]}))
+        for item in (*FINISHED, "binding.json"):
+            (made / item).chmod(0o400)
+        same_tools(used)
+        result = {"rev": plan.rev, "kind": kind, "task": given["task"],
+                  "path": placed_at(home / "preview.mp4"),
+                  "duration_ms": round(plan.frames * 1000 / plan.fps),
+                  "preview_sha256": hashes["preview_sha256"],
+                  "binding_sha256": file_digest(made / "binding.json"),
+                  "effects": blur.summary(plan, 0, plan.frames)}
+        try:
+            # ledger가 이미 Run을 잠갔다. flock은 겹쳐 잡을 수 없으므로 이 안에서 Run을 다시 잠그지 않는다.
+            with production.ledger(run, owned=False, wait=True) as record:
+                if commissioned(run, record, spot) != given:
+                    raise WorkshopError(f"{spot}: 만드는 동안 맡은 요청이나 반영한 결과가 바뀌어 영상을 놓지 "
+                                        "않았습니다.")
+                unchanged(directory, plan)
+                production.remember(run, record, spot)
+                record["renders"][spot] = {"result": json.loads(json.dumps(result, default=str)),
+                                           "at": now()}
+                if record["stage"] != "done":
+                    record["stage"] = "pilot" if kind == "pilot" else "review"
+                os.rename(made, home)
+        except BaseException:
+            # 놓은 뒤 기록을 저장하지 못했으면 기록에 없는 영상이 남지 않게 되돌린다.
+            if os.path.lexists(home) and spot not in run_record(run)[1]["renders"]:
+                os.rename(home, made)
+            raise
+    return result
+
+
+def thaw_direct(run, home):
+    """동결한 자료를 읽는다. 적힌 해시와 다르거나 빠진 파일이 있으면 쓰지 않는다."""
+    body = parse_json(read_bytes(home / "manifest.json", "동결 목록"), "동결 목록")
+    analysis = Study(home, body.get("files") or {}, body.get("version"))
+    if any(name not in analysis.files for name in (CLOCKS, BLURS, GRAPHICS)):
+        raise WorkshopError("동결한 프레임 시각이나 효과가 없습니다. 새 판을 만드세요.")
+    kept = {name: content for name, content in analysis.files.items()
+            if name.partition("/")[0] in KEPT}
+    if frozen_files(home) != kept:
+        raise WorkshopError("동결한 그래픽, 합성 자료, 글꼴이 목록과 다릅니다. 새 판을 만드세요.")
+    return Kept(run, analysis), file_digest(home / "manifest.json")
+
+
+def revive_direct(run, kind, directory, room):
+    """동결한 판을 그대로 되돌린다. 얼굴이나 대상을 다시 찾지 않으며, 원본이 바뀌었으면 멈춘다."""
+    home = stored(run, kind, directory)
+    data = read_bytes(home / "edit.snapshot.json", "edit.snapshot.json")
+    if read_bytes(directory / "edit.json", "edit.json") != data:
+        raise WorkshopError("시사본을 만든 뒤에 edit.json이 바뀌었습니다. 새 판을 만드세요.")
+    kept, frozen_digest = thaw_direct(run, home / "frozen")
+    plan = open_direct(run, directory, data, kept=kept, frozen=home / "frozen")
+    room.mkdir(mode=0o700)
+    restore_look(plan, home / "frozen", room / "scene")
+    if kept.study.read(GRAPHICS) != drawing(plan):
+        raise WorkshopError("동결한 그래픽, 글자, 합성이 편집과 다릅니다. 새 판을 만드세요.")
+    hashes = {"frames_sha256": write_frames(plan, room / "frames.jsonl"),
+              "frozen_sha256": frozen_digest,
+              "timeline_sha256": file_digest(regular(home / "timeline.json", "timeline")),
+              "preview_sha256": file_digest(regular(home / "preview.mp4", "시사본"))}
+    if file_digest(regular(home / "frames.jsonl", "프레임 표")) != hashes["frames_sha256"]:
+        raise WorkshopError("프레임 표가 동결한 값과 다릅니다. 새 판을 만드세요.")
+    binding = parse_json(read_bytes(home / "binding.json", "binding.json"), "binding.json")
+    if "task" in binding:
+        # 요청을 함께 묶기 전에 만든 1.4 판에는 이 값이 없으며, 그대로 이어 간다.
+        edit = run_record(run)[1]["edits"].get(f"{kind}/{directory.name}") or {}
+        hashes["task"] = edit.get("task")
+    if binding != bound(plan, kind, hashes):
+        raise WorkshopError("편집, 원본, 도구, 시사본 가운데 동결한 값과 다른 것이 있습니다. 새 판을 만드세요.")
+    return SimpleNamespace(plan=plan, preview=hashes["preview_sha256"],
+                           sealed=file_digest(home / "binding.json"))
+
+
+def range_direct(run, kind, name, start_ms, end_ms, full=False, packet=None):
+    """편집의 일부. 이미 동결한 판이면 그 판의 자료로, 아니면 지금의 편집으로 만든다."""
+    gfx.without_packet(packet)
+    directory = edit_folder(run, kind, name)
+    with working(run, kind, directory), scratch(run) as room:
+        used, sealed = tools(), None
+        if os.path.lexists(stored(run, kind, directory)):
+            past = revive_direct(run, kind, directory, room / "frozen")
+            plan, sealed = past.plan, past.sealed
+        else:
+            plan = open_direct(run, directory, read_bytes(directory / "edit.json", "edit.json"))
+        low = math.floor(Fraction(start_ms, 1000) * plan.fps)
+        high = min(plan.frames, math.ceil(Fraction(end_ms, 1000) * plan.fps))
+        if not 0 <= low < high:
+            raise WorkshopError("편집 안에 있는 구간이 아닙니다.")
+        size = FULL if full else frame_size(plan, "preview")
+        # 가림의 자리는 편집, 원본, 방향, 도구에서 정해지므로 그 값들로 충분히 구별된다.
+        key = cache_key(run, "range", kind, directory.name, plan.digest, plan.bindings, size,
+                        QUALITY["preview"], low, high, plan.guard.study.files, used, drawing(plan),
+                        sealed)
+        target = cache_dir(run, "ranges") / f"{key}.mp4"
+        if not ready(target):
+            if not sealed:
+                settle_look(plan, room / "scene", low, high)
+            assemble(plan, low, high, "preview", room / "out.mp4", segment, size)
+            same_tools(used)
+            (room / "out.mp4").chmod(0o400)
+            unchanged(directory, plan)
+            os.replace(room / "out.mp4", target)
+        else:
+            unchanged(directory, plan)
+    return {"rev": plan.rev, "kind": kind, "path": placed_at(target), "size": list(size),
+            "edit_ms": [round(low * 1000 / plan.fps), round(high * 1000 / plan.fps)],
+            "effects": blur.summary(plan, low, high)}
+
+
+def consented(run, rev, past):
+    """이 시사본을 승인한 사용자의 말. 없으면 만들거나 채워 넣지 않고 멈춘다."""
+    rows = run_record(run)[1].get("approvals")
+    wanted = {"approval": 2, "rev": rev, "preview_sha256": past.preview,
+              "binding_sha256": past.sealed}
+    found = [row for row in (rows if isinstance(rows, list) else ())
+             if agrees(row, wanted) and filled(row, "text") and filled(row, "at")]
+    if not found:
+        raise WorkshopError("사용자가 이 시사본을 승인한 기록이 없습니다. 시사본을 보여 주고 답을 받은 뒤 task의 "
+                            "decide로 적으세요.")
+    return found
+
+
+def master_direct(run, directory, attempt, home):
+    """승인한 시사본과 같은 자료로 새 파일을 만든다. 실패하면 앞선 파일과 편집을 그대로 둔다."""
+    with lock(private_dir(run, "master")), scratch(run) as room:
+        if os.path.lexists(inside(home, "output/film-flow")):
+            raise WorkshopError("이미 쓴 attempt 폴더입니다. 다음 번호를 쓰세요.")
+        past = revive_direct(run, "revisions", directory, room / "start")
+        plan, movie = past.plan, room / "master.mp4"
+        consent = consented(run, plan.rev, past)
+        assemble(plan, 0, plan.frames, "master", movie, segment)
+        movie.chmod(0o400)
+        content = file_digest(movie)
+        latest = revive_direct(run, "revisions", directory, room / "end")
+        with lock(run_dir(run), wait=True):
+            if latest.sealed != past.sealed or consented(run, plan.rev, latest) != consent:
+                raise WorkshopError("출력하는 동안 동결한 판이나 승인이 바뀌어 결과를 확정하지 않았습니다.")
+            unchanged(directory, plan)
+            target = inside(home, "output/film-flow")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                target.mkdir()
+            except FileExistsError:
+                raise WorkshopError("이미 쓴 attempt 폴더입니다. 다음 번호를 쓰세요.") from None
+            publish(movie, target / "master.mp4")
+    return {"rev": plan.rev, "attempt": attempt, "path": home, "file": f"{home}/master.mp4",
+            "master_sha256": content, "preview_sha256": past.preview,
+            "next": "사용자에게 이 납품본을 보여 주고 수락할지 묻습니다."}
+
+
+def compared(run, record, directory):
+    """비교할 시안의 요청, 반영한 편집, 판 기록. 반영한 결과로 만든 그대로가 아니면 멈춘다. ledger 안에서만 부른다."""
+    spot, home = f"pilot/{directory.name}", stored(run, "pilot", directory)
+    given, row = commissioned(run, record, spot), record["renders"].get(spot)
+    if not row:
+        raise WorkshopError(f"{spot}: 아직 만든 시안이 없습니다. pilot을 먼저 실행하세요.")
+    sealed = read_bytes(home / "binding.json", "binding.json")
+    binding = parse_json(sealed, "binding.json")
+    if (row["result"].get("binding_sha256") != digest(sealed)
+            or binding.get("task", given["task"]) != given["task"]
+            or not agrees(binding, {
+                "run": run, "rev": directory.name, "kind": "pilot", **contract_fields(run),
+                "edit_sha256": digest(read_bytes(directory / "edit.json", "edit.json")),
+                "preview_sha256": row["result"].get("preview_sha256")})):
+        raise WorkshopError(f"{directory.name}: 시안이 만들 때의 기록과 다릅니다. 새 시안을 만드세요.")
+    return given | {"binding": binding}
+
+
+def neutral_direct(run, packet, names):
+    """두 시안의 이름을 지운 같은 규격의 사본. 어느 쪽이 누구의 것인지는 receipts에만 적는다."""
+    run, packet = safe_name(run, "RUN_ID"), safe_name(packet or "compare", "비교본 이름")
+    folders = [edit_folder(run, "pilot", name) for name in names]
+    if len(folders) != 2 or folders[0].samefile(folders[1]):
+        raise WorkshopError("서로 다른 두 후보가 필요합니다.")
+    chart = folder(f"work/film-flow/{run}/receipts") / f"neutral-map-{packet}.json"
+    home, rows, book = private_dir(run, "neutral") / packet, [], load_book(run)
+    with production.ledger(run, owned=False, wait=True) as record:
+        given = [compared(run, record, directory) for directory in folders]
+    for directory, past in zip(folders, given):
+        movie, binding = regular(stored(run, "pilot", directory) / "preview.mp4", "시안"), past["binding"]
+        content = file_digest(movie)
+        if content != binding["preview_sha256"]:
+            raise WorkshopError(f"{directory.name}: 시안이 만들 때의 기록과 다릅니다. 새 시안을 만드세요.")
+        entries = [find(book, row["id"], row["version"]) for row in binding["sources"].values()]
+        rows.append((directory.name, movie, content, entries))
+    secrets.SystemRandom().shuffle(rows)
+    named = dict(zip(("pilot-a.mp4", "pilot-b.mp4"), rows))
+    with scratch(run) as room:
+        for name, (_, movie, _, _) in named.items():
+            nameless(movie, room / name)
+        with production.ledger(run, owned=False, wait=True) as record:
+            if os.path.lexists(chart) or os.path.lexists(home):
+                raise WorkshopError("이미 쓴 이름입니다. 새 이름을 쓰세요.")
+            if [compared(run, record, directory) for directory in folders] != given:
+                raise WorkshopError("비교본을 만드는 동안 시안의 요청이나 결과가 바뀌어 놓지 않았습니다.")
+            assert_current(run, [entry for row in rows for entry in row[3]])
+            write_json(chart, {"packet": packet, "files": {
+                name: {"candidate": candidate, "preview_sha256": content}
+                for name, (candidate, _, content, _) in named.items()}}, new=True, mode=0o600)
+            home.mkdir()
+            for name in named:
+                publish(room / name, home / name)
+    return {"packet": packet, "files": [placed_at(home / name) for name in named]}

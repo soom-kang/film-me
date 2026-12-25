@@ -34,9 +34,23 @@ Confirm provenance, the right to use the material for this film and its intended
 
 Local details live in `workshop/materials/README.md`. Keep personal materials away from comparison candidates and the Audience.
 
-## Share with the Director
+## In a new film
 
-In a v1.2 Run, choose materials, kit examples and saved templates through `catalog`. Replace `RUN_ID`, `PACKET`, `ID@VERSION` and the example delivery ID with current values. Only a named or selected Director receives your choices.
+The Director of a v1.4.0 film picks a material or kit example while editing, adapts it or leaves it out. You do not deliver items or approve each one. If you want a particular look, say so in chat.
+
+> Use a small hand-drawn lighthouse when the light comes on. Skip it if it hides a face.
+
+New TSX or HTML still runs only in the [render VM](../workshop/renderer/README.md). An original drawing belongs to its film by default.
+
+To reuse a drawing in another film, ask in chat after you approve the full preview. The Coordinator extracts a draft, removes text and values that belong to this film and keeps it as a template with the scope you name. The [Workshop guide](../workshop/README.md#drawings-materials-and-notes) has the commands. Retiring or revoking a kept version affects every film on this machine, so only you can do it, [in your own terminal](#retirement-and-revocation).
+
+## Resume only: catalog under contracts 1.2–1.3
+
+**The steps below are for Runs started under contract 1.2 or 1.3**, where materials pass through packets and terminal confirmation. In v1.4.0 there are no packets or deliveries, and keeping a template needs no typed confirmation. The template format, the checks for film-specific text and rights, and the effect of retirement and revocation carry over.
+
+### Share with the Director
+
+Choose materials, kit examples and saved templates through `catalog`. Replace `RUN_ID`, `PACKET`, `ID@VERSION` and the example delivery ID with current values. Only a named or selected Director receives your choices.
 
 ```bash
 .venv/bin/python -m workshop catalog --run RUN_ID browse --word quiet --detail
@@ -54,7 +68,7 @@ In a v1.2 Run, choose materials, kit examples and saved templates through `catal
 
 ## Keep a template
 
-An original drawing belongs to its film by default. You may approve individual templates separately. The three film approvals neither require nor grant permission to keep one.
+*Steps for contracts 1.2–1.3. For v1.4.0 see [In a new film](#in-a-new-film).* An original drawing belongs to its film by default. You may approve individual templates separately. The three film approvals neither require nor grant permission to keep one.
 
 ```bash
 .venv/bin/python -m workshop catalog --run RUN_ID draft --rev r02 --graphic lamp --name lamp

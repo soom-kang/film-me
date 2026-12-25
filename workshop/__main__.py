@@ -1,9 +1,10 @@
 """명령행 진입점: .venv/bin/python -m workshop
 
-session은 Run 없이 읽는다. v1.0 Run은 기존 동작과 출력을 그대로 쓰고, v1.1 이후 Run은
-파일 경로 대신 결과물 번호를 돌려준다. gfx와 catalog은 v1.2부터 연다.
+session은 Run 없이 읽는다. 새 작품은 start로만 만들고 언제나 v1.4다. v1.4 Run은 direct가 맡으며 허락, 해제,
+전달 명령이 없다. 그 아래는 이미 시작한 이전 Run을 이어 갈 때만 쓴다. v1.0 Run은 기존 동작과 출력을 그대로
+쓰고, v1.1~v1.3 Run은 파일 경로 대신 결과물 번호를 돌려준다. gfx와 catalog은 v1.2부터 연다.
 
-v1.2에서는 자료를 만들거나 열거나 넓히는 명령마다 실작 허용 기록을 다시 읽는다. 좁히고 거두고 상태를 보는
+v1.2와 v1.3에서는 자료를 만들거나 열거나 넓히는 명령마다 실작 허용 기록을 다시 읽는다. 좁히고 거두고 상태를 보는
 명령은 그 기록이 막힌 뒤에도 할 수 있다.
 """
 
@@ -11,9 +12,15 @@ import argparse
 import json
 import re
 import sys
+from pathlib import Path
 
-from . import adopt, catalog, gfx, guard, library, personal, place, protected, render, session, sight
-from .core import ROOT, WorkshopError, confirm, creative, is_personal, making, modern, only_user, worded
+from . import (
+    adopt, catalog, gfx, guard, library, personal, place, production, protected, render, session, sight,
+)
+from .core import (
+    ROOT, WorkshopError, begun, confirm, creative, inside, is_personal, making, modern, only_user,
+    single, worded,
+)
 
 MEDIA = ("picture", "sound")
 # v1.2부터 여는 명령
@@ -91,9 +98,14 @@ def parser():
         choice.add_argument("--candidate")
 
     commands.add_parser("session", help="Run 없이 현재 Orca Coordinator의 Codex 턴 확인")
-    home = commands.add_parser("personal", help="v1.3. 공유 환경에서 작품별 허락 관리")
+    item = command("start", "v1.4. 새 작품을 만들고 지정한 촬영분을 엶. 이미 만든 작품이면 다시 연결")
+    item.add_argument("--restart", metavar="OLD", help="같은 작품을 새로 만들 때 앞선 Run의 ID")
+    item.add_argument("paths", nargs="*", metavar="PATH", help="사용자가 지정한 파일이나 폴더")
+    command("task", "v1.4. 작업 배정, 결과, 사용자 결정 기록. 빼면 현재 상태").add_argument(
+        "--file", help="Run 폴더의 tasks/ 안에 둔 JSON 파일")
+    home = commands.add_parser("personal", help="v1.3 재개 전용. 공유 환경에서 작품별 허락 관리")
     home = home.add_subparsers(dest="action", required=True)
-    command("start", "사용자. 새 Personal Run의 공유 위험을 확인하고 로컬 처리 허용", home=home)
+    command("start", "새로 시작할 수 없음. 새 작품은 최상위 start를 씀", home=home)
     command("approve", "사용자. Run 폴더의 personal.json에 적힌 새 슬롯 목록 확인", home=home)
     item = command("bind", "승인 슬롯을 실제 Orca 수신 세션에 연결", home=home)
     item.add_argument("--slot", required=True)
@@ -122,8 +134,9 @@ def parser():
     item.add_argument("--ms", type=int)
     item = command("note", "v1.1. 사용자. 관찰 노트나 이야기를 읽고 결과물로 등록")
     item.add_argument("--file", required=True)
-    item.add_argument("--packet", required=True, help="글을 쓴 세션의 packet")
-    item.add_argument("--release", action="append", required=True)
+    item.add_argument("--packet", help="v1.1~v1.3 필수. 글을 쓴 세션의 packet")
+    item.add_argument("--release", action="append", help="v1.1~v1.3 필수")
+    item.add_argument("--request", help="v1.4 필수. 글을 맡긴 요청 ID")
     item = command("pilot", "Pilot 미리보기")
     item.add_argument("--candidate", required=True)
     bound(item)
@@ -386,6 +399,8 @@ def perform(args):
                 raise WorkshopError("--file이나 --source와 --ms가 필요합니다.")
             return adopt.same_moment(run, args.source, args.version, args.ms)
         case "note":
+            if not args.packet or not args.release or args.request:
+                raise WorkshopError("이 Run의 note에는 --packet과 --release를 적고 --request는 쓰지 않습니다.")
             return adopt.note(run, args.file, args.release, args.packet)
         case "pilot":
             return protected.preview(run, "pilot", args.candidate, args.packet)
@@ -403,6 +418,65 @@ def perform(args):
             return protected.master(run, args.rev, args.attempt)
         case "play":
             return sight.show(run, args.product)
+
+
+def direct(args):
+    """v1.4 Run의 명령. 허락, 해제, 전달, 사용자 터미널 확인을 거치지 않고 원본과 편집에 바로 닿는다."""
+    run, command = args.run, args.command
+    if any(getattr(args, name, None) for name in ("faces", "silent", "slot")) or (
+            command not in ("neutral", "catalog") and getattr(args, "packet", None)):
+        raise WorkshopError("v1.4 Run에는 없는 옵션입니다. 가림과 소리는 편집의 효과로 정합니다.")
+    match command:
+        case "list":
+            return library.listing(run)
+        case "proxy":
+            return library.proxy(run, args.source, args.version)
+        case "view":
+            return library.view(run, args.source, args.version, args.from_ms, args.to_ms)
+        case "transcribe":
+            return library.transcribe(run, args.source, args.version)
+        case "pts":
+            return library.to_pts(run, args.source, args.version, args.ms)
+        case "pilot":
+            return protected.preview(run, "pilot", args.candidate)
+        case "preview":
+            return protected.preview(run, "revisions", args.rev)
+        case "range":
+            return protected.render_range(run, *chosen(args), args.from_ms, args.to_ms, args.full)
+        case "cue":
+            return protected.caption_time(run, *chosen(args), args.cut, (args.from_ms, args.to_ms))
+        case "neutral":
+            return protected.neutral(run, args.packet, args.candidates)
+        case "master":
+            return production.deliver(run, args.rev, args.attempt,
+                                      lambda: protected.master(run, args.rev, args.attempt))
+        case "gfx":
+            return drawn(args)
+        case "catalog":
+            return shelved(args)
+        case "note" if not args.release:
+            return production.note(run, args.file, args.request)
+        case "orient":
+            return adopt.turns(run, args.file)
+        case "place" if args.file:
+            return adopt.places(run, args.file)
+        case "clock" if args.file:
+            return adopt.clock(run, args.file)
+        case "clock" if args.source and args.ms is not None:
+            return adopt.same_moment(run, args.source, args.version, args.ms)
+        case _:
+            raise WorkshopError("v1.4 Run에는 없는 명령입니다. 촬영분은 start, 배정과 결정은 task로 하고 허락, 해제, "
+                                "전달 명령은 쓰지 않습니다.")
+
+
+def play(result):
+    """v1.4의 --play. 경로 자체나 결과의 path에 적힌 프로젝트 안 상대 경로를 받는다."""
+    if not isinstance(result, Path):
+        place = result.get("path") if isinstance(result, dict) else None
+        if not isinstance(place, str):
+            raise WorkshopError("결과는 만들었지만 재생할 파일의 자리를 알 수 없습니다.")
+        result = inside(place, "work/film-flow")
+    library.play(result)
 
 
 def legacy(args):
@@ -444,11 +518,21 @@ def legacy(args):
 def main():
     args = parser().parse_args()
     try:
+        alone = False
         if args.command == "session":
             result = session.current()
+        elif args.command == "start":
+            result = production.start(args.run, args.paths, args.restart)
+        elif args.command == "task":
+            result = production.task(args.run, args.file)
         elif args.command == "personal" and args.action == "start":
-            result = personal.start(args.run)
+            raise WorkshopError("Personal로는 새 작품을 시작하지 않습니다. 새 Run ID로 start를 실행하세요. 이미 "
+                                "시작한 Personal Run은 나머지 명령으로 이어 갑니다.")
+        elif alone := single(args.run):
+            result = direct(args)
         else:
+            # 계약 표시를 남기는 modern보다 먼저, 이미 시작한 이전 Run인지 본다.
+            begun(args.run)
             fresh = modern(args.run)
             if getattr(args, "slot", None) is not None and not is_personal(args.run):
                 raise WorkshopError("--slot은 Personal에서만 사용합니다.")
@@ -459,12 +543,14 @@ def main():
             result = current(args) if fresh else legacy(args)
         if isinstance(result, dict):
             print(json.dumps(result, ensure_ascii=False, indent=2))
-            if getattr(args, "play", False):
+            if getattr(args, "play", False) and not alone:
                 sight.show(args.run, result["product"])
         elif result:
             print(result.relative_to(ROOT))
-            if getattr(args, "play", False):
+            if getattr(args, "play", False) and not alone:
                 library.play(result)
+        if alone and getattr(args, "play", False):
+            play(result)
     except WorkshopError as error:
         print(f"중단: {error}", file=sys.stderr)
         return 1

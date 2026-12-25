@@ -15,6 +15,9 @@
 
 퇴역은 새로 쓰는 일만 막고, 철회는 이미 만든 판과 Master까지 막는다. 여러 Run이 함께 쓰는 이 폴더는
 store()로 잠근다. Run 잠금과 함께 쓸 때는 언제나 Run을 먼저 잠그고 store()를 안쪽에서 짧게 잡는다.
+
+계약 1.4에는 packet과 전달 기록이 없다. 목록을 바로 보고, 그래픽에 쓴 재료는 use가 그때의 내용만 고정한다.
+권리나 출처를 확인하지 못한 재료와 철회한 재료는 1.4에서도 쓰지 않는다.
 """
 
 import contextlib
@@ -27,8 +30,8 @@ from pathlib import PurePosixPath
 
 from .core import (
     ROOT, WorkshopError, confirm, creative, digest, folder, inside, lock, now, only_user, parse_json,
-    private_dir, read_bytes, require_role, run_dir, safe_name, scratch, stable_digest, worded,
-    write_json,
+    private_dir, read_bytes, require_role, run_dir, safe_name, scratch, single, stable_digest,
+    worded, write_json,
 )
 from .guard import Guard
 
@@ -46,8 +49,8 @@ USABLE = "사용 가능"
 FREEDOM = ("필요한 것만 고르세요. 고쳐 쓰거나, 새로 그리거나, 쓰지 않아도 됩니다. 이 자료는 원본을 쓸 수 있는 "
            "범위를 늘리지 않습니다.")
 CLOSED = "이 packet에서는 쓸 수 없는 요청입니다. 사용자가 받는 세션과 packet을 확인하세요."
-UNUSABLE = "쓸 수 없는 재료 참조가 있습니다. 전달받은 ID@버전을 확인하세요."
-UNDECLARED = ("소스와 materials가 맞지 않습니다. 템플릿을 그대로 썼다면 전달받은 ID@버전을 적고, 이미 적었다면 지금 "
+UNUSABLE = "쓸 수 없는 재료 참조가 있습니다. 재료의 ID@버전을 확인하세요."
+UNDECLARED = ("소스와 materials가 맞지 않습니다. 템플릿을 그대로 썼다면 그 ID@버전을 적고, 이미 적었다면 지금 "
               "쓸 수 있는 버전인지 사용자에게 확인하세요.")
 # 거두는 일을 끝내지 못했을 때 알리는 단계의 이름
 LISTS, COPIES = "재료 목록", "해제와 전달본"
@@ -547,6 +550,21 @@ def require_source(data, refs):
         raise WorkshopError(UNDECLARED) from None
 
 
+def use(data, refs):
+    """1.4의 새 그래픽에 쓸 재료를 전달 기록 없이 목록에서 바로 확인하고 그때의 내용을 고정한다.
+
+    고정은 같은 버전의 내용이 뒤에 바뀌었는지 알아보기 위한 것이며 승인이나 허락이 아니다. Run을 잠근 채
+    부른다.
+    """
+    if not all(REF.fullmatch(ref) and kind_of(ref) in BOUND for ref in refs):
+        raise WorkshopError(UNUSABLE)
+    require_source(data, refs)
+    if refs:
+        with store():
+            for item in pick(refs):
+                fix(item)
+
+
 def spoiled(ref, marks):
     """이미 전달한 것까지 거둬야 하는 재료인지. 보관한 템플릿은 바탕이 된 재료와 키트의 철회도 물려받는다."""
     if marks.get(ref) == "revoked":
@@ -735,8 +753,13 @@ def bundle(items, detail):
 # 명령
 
 def browse(run, words, kind, engine, with_cards, detail):
-    """사용자가 이 기기의 목록을 본다. 참고 카드는 따로 청하고 찾는 말을 적었을 때만 읽는다."""
-    only_user()
+    """이 기기의 목록을 본다. 참고 카드는 따로 청하고 찾는 말을 적었을 때만 읽는다.
+
+    앞선 계약에서는 사용자만 본다. 1.4에서는 바로 보되 사용자에게만 보이는 권리와 출처의 원문은 뺀다.
+    """
+    direct = single(run)
+    if not direct:
+        only_user()
     if (with_cards or kind == "card") and not words:
         raise WorkshopError("참고 카드를 찾으려면 --word로 장면의 단서를 적으세요.")
     kinds = [name for name in KINDS if name == kind or (name == "card" and with_cards)
@@ -747,11 +770,29 @@ def browse(run, words, kind, engine, with_cards, detail):
 
     def shown(item):
         note = {"local_note": item.note} if detail and item.note else {}
+        if direct:
+            note = source_of(item) if detail else {}
         return {**item.view(detail), "state": condition(item, marks), **note}
 
     return {"state": "ready" if items or near else "empty", "items": [shown(item) for item in items],
             "cards": [shown(item) for item in near],
             "absent": [name for name in kinds if not shelves[name]]}
+
+
+def source_of(item):
+    """고쳐 쓸 소스가 있는 상대 경로. 원래 파일은 두고 편집 폴더의 gfx/그래픽ID/에 복사해 고친다."""
+    if not item.file:
+        return {}
+    if item.kind == "kept":
+        return {"source": f"{KEPT}/versions/{item.id}/{item.version}/{PurePosixPath(item.file).name}"}
+    return {"source": f"workshop/{item.file}"}
+
+
+def show(refs, detail):
+    """1.4. 고른 항목을 바로 돌려준다. 사본이나 전달 기록을 만들지 않는다."""
+    views = [item.view(detail) | (source_of(item) if detail else {}) for item in pick(refs)]
+    return {"state": "ready", "items": [view for view in views if view["kind"] != "card"],
+            "cards": [view for view in views if view["kind"] == "card"], "note": FREEDOM}
 
 
 def give(run, packet, refs, detail):
@@ -855,7 +896,8 @@ def add_commands(command):
     def add(name, text, packet=False, search=False):
         item = home.add_parser(name, help=text)
         if packet:
-            item.add_argument("--packet", required=True)
+            # 1.4에는 packet이 없으므로 앞선 계약에서 빠졌는지는 dispatch가 본다.
+            item.add_argument("--packet", help="v1.2와 v1.3에서 필수. v1.4에서는 쓰지 않음")
         if search:
             item.add_argument("--word", action="append", default=[], help="찾는 말. 여럿이면 좁혀짐")
             item.add_argument("--kind", choices=KINDS)
@@ -891,7 +933,18 @@ def dispatch(args):
     if not creative(args.run):
         raise WorkshopError("v1.2 이후 Run에서만 쓰는 명령입니다.")
     from . import kept as shelf
+    direct = single(args.run)
+    if args.action in ("give", "find") and direct == bool(args.packet):
+        raise WorkshopError("이 작품에는 packet이 없습니다. --packet을 빼고 다시 하세요." if direct else
+                            "--packet에 받는 세션의 packet을 적어야 합니다.")
     match args.action:
+        case "give" if direct:
+            return show(args.item, args.detail)
+        case "find" if direct:
+            return browse(args.run, args.word, args.kind, args.engine, args.kind == "card", True)
+        case "withdraw" if direct:
+            raise WorkshopError("이 작품에는 재료를 전달한 기록이 없어 거둘 것이 없습니다. 그래픽은 gfx revoke로 "
+                                "거둡니다.")
         case "browse":
             return browse(args.run, args.word, args.kind, args.engine, args.cards, args.detail)
         case "give":

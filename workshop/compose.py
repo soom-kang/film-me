@@ -17,7 +17,9 @@ from . import lettering, orientation, subject, sync
 from .core import (
     WorkshopError, file_digest, nearest, parse_json, read_bytes, regular, safe_name, write_json,
 )
-from .edit import EASES, link_dissolves, need, number, to_frames, visible, window, zoom_at
+from .edit import (
+    EASES, link_dissolves, need, number, to_frames, turn_of, visible, window, zoom_at,
+)
 from .library import DEMUXERS, TAGS, TO_709, label
 from .subject import CANVAS, FRAME
 
@@ -179,7 +181,7 @@ def read_moving(plan, effect, cuts):
         color = effect["border"]["color"]
         if not isinstance(color, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", color):
             raise WorkshopError(f"{where}: border의 color는 \"#FFFFFF\" 같은 값이어야 합니다.")
-    refuse_masks(effect, cuts)
+    refuse_masks(plan, effect, cuts)
 
 
 def read_split(plan, effect, cuts):
@@ -189,7 +191,7 @@ def read_split(plan, effect, cuts):
     (ax, ay, aw, ah), (bx, by, bw, bh) = (box_of(box, where, SMALLEST_PICTURE) for box in boxes)
     if ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah:
         raise WorkshopError(f"{where}: 두 칸이 겹칩니다.")
-    refuse_masks(effect, cuts)
+    refuse_masks(plan, effect, cuts)
     one_voice(plan, effect)
     # 같은 순간인지는 보일 원본 프레임을 고른 뒤 align이 본다.
     if type(effect.get("simultaneous", True)) is not bool:
@@ -211,12 +213,13 @@ READ = {"behind_person": read_placed, "follow": read_placed, "moving_frame": rea
         "split": read_split, "matte_transition": read_transition}
 
 
-def refuse_masks(effect, cuts):
+def refuse_masks(plan, effect, cuts):
     """화면을 옮기면 완성 화면에 고정한 검은 면이 대상을 놓친다. 전체를 덮는 면만 그대로 둔다."""
     if any(begin < effect["f1"] and end > effect["f0"] and (x, y, w, h) != (0, 0, 1, 1)
            for cut in cuts for x, y, w, h, begin, end in cut.masks):
-        raise WorkshopError(f"{effect['id']}: 컷에 mask가 있는 구간의 화면은 옮길 수 없습니다. 새 구도에 맞춘 "
-                            "보호를 사용자가 guard box로 정하거나 합성을 빼세요.")
+        instead = ("얼굴이면 화면과 함께 움직이는 컷의 effects로 가리거나 합성을 빼세요." if plan.single else
+                   "새 구도에 맞춘 보호를 사용자가 guard box로 정하거나 합성을 빼세요.")
+        raise WorkshopError(f"{effect['id']}: 컷에 mask가 있는 구간의 화면은 옮길 수 없습니다. {instead}")
 
 
 def one_voice(plan, effect):
@@ -329,10 +332,10 @@ def shifts(plan, effect):
     구간 안에서 방향이나 기울기가 바뀌면 같은 점이 다른 곳으로 가므로 맞추지 않고 멈춘다.
     """
     cut, moves, before = next(cut for cut in plan.cuts if cut.id == effect["clip"]), [], None
-    guard, tracks = plan.guard, plan.guard.tracks(cut.entry)
+    tracks = plan.guard.tracks(cut.entry)
     for n in range(effect["f0"], effect["f1"]):
         pts = None if tracks.still else tracks.pts[cut.picks[n - cut.f0]]
-        turn = orientation.turn_at(guard.turns, cut.entry, pts)
+        turn = turn_of(plan, cut, pts)
         if before and turn != before:
             moment = nearest(Fraction(n * 1000) / plan.fps)
             raise WorkshopError(f"{effect['id']}: 출력 {moment}ms 근처에서 원본의 방향이나 기울기가 바뀌어 "
