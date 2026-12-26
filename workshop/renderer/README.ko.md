@@ -1,6 +1,6 @@
 # 오프라인 VM에서 그래픽 한 개 렌더하기
 
-[English](README.md) · **한국어** · [Film Me](../../README.ko.md) · [문서 찾아보기](../../docs/README.ko.md) · v1.4.1
+[English](README.md) · **한국어** · [Film Me](../../README.ko.md) · [문서 찾아보기](../../docs/README.ko.md) · Workshop 1.5
 
 내보낸 읽기 전용 `bundle` 폴더만 일회용 오프라인 VM으로 보내 무음 투명 ProRes 4444 영상(`output.mov`) 한 건과 `receipt.json`을 만듭니다. 호스트 Workshop은 Director 코드를 실행하지 않으며, 호스트에는 `/etc/film-me-renderer`를 만들지 마십시오. 실제 VM에서의 알파, 한글 글꼴, PNG, 타이밍 동작은 아직 확인되지 않았습니다.
 
@@ -14,7 +14,7 @@
 
 ## 호스트에서 묶음을 보내고 결과 받기
 
-계약 `1.4`는 `--packet` 없이 작업을 바로 반출하고 반입합니다.
+계약 `1.4`와 `1.5`의 본편 그래픽은 `--packet` 없이 작업을 바로 반출하고 반입합니다.
 
 Film Me 루트에서 `workshop`은 `.venv/bin/python -m workshop`을 뜻합니다. `RUN_ID`를 현재 Run ID로 바꿉니다. 요청 번호 `q07`과 작업 번호 `j01`은 따로 정해집니다.
 
@@ -64,6 +64,12 @@ node /opt/film-me-renderer/worker.mjs \
 | `--work`, `--minutes` | 임시 상위 폴더와 `1`–`240`분 제한(기본 `20`) |
 
 작업이나 호스트 마운트 없이 온라인 상태에서 게스트를 준비합니다. Node.js `20+`, FFmpeg, `chrome-headless-shell`, `/bin/ps`(`procps`), 시스템 한글 글꼴(Linux의 Noto Sans CJK KR은 Apple SD Gothic Neo와 다르게 보입니다), HyperFrames `0.10.58`을 설치합니다. `node_modules`를 제외하고 `package.json`, `package-lock.json`, `*.mjs`, `*.tsx`를 `/opt/film-me-renderer/`에 복사해 `npm ci --ignore-scripts --no-audit --no-fund`를 실행하며 `npm install`은 쓰지 않습니다. 게스트에만 빈 `/etc/film-me-renderer`와 비권한 워커 계정을 만들고 네트워크, 클립보드, 호스트 소켓을 제거하며 디스크와 메모리를 제한합니다. `workshop/renderer`가 바뀌면 이미지를 다시 만듭니다.
+
+### 보안 패치 후 VM 전환
+
+Remotion `4.0.550`이 지정한 `semver@7.5.3`에만 [버전 범위 해석 취약점](https://github.com/advisories/GHSA-rfgr-cjwv-66j6)을 수정한 `7.8.6`을 적용합니다. Remotion을 업데이트할 때는 패치가 포함된 의존성으로 바뀌었는지 확인한 뒤 불필요해진 `overrides` 항목을 제거하세요.
+
+두 npm 파일이 렌더러 식별값에 포함됩니다. 새 묶음을 처리하기 전에 **Remotion과 HyperFrames 모두** 호스트와 같은 커밋으로 VM 이미지를 다시 만드세요. 이미 반입한 그래픽은 그대로 둡니다. 대기 중인 이전 묶음은 새 VM에 넣지 마세요. 진행 중인 렌더가 없는지 확인한 뒤 계약 1.4와 1.5에서는 새 요청 번호로 다시 내보내세요. 기존 번호는 원래 작업을 가리킵니다.
 
 <a id="묶음과-영수증"></a>
 <a id="멈출-때"></a>

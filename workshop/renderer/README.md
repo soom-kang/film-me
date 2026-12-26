@@ -1,6 +1,6 @@
 # Render one graphic in an offline VM
 
-**English** · [한국어](README.ko.md) · [Film Me](../../README.md) · [Explore the guides](../../docs/README.md) · v1.4.1
+**English** · [한국어](README.ko.md) · [Film Me](../../README.md) · [Explore the guides](../../docs/README.md) · Workshop 1.5
 
 Send only the exported read-only `bundle` folder to a disposable offline VM to render one silent transparent ProRes 4444 `output.mov` and `receipt.json`. Host Workshop never runs Director code, and never create `/etc/film-me-renderer` on the host. Live VM alpha, Korean font, PNG, and timing remain unconfirmed.
 
@@ -14,7 +14,7 @@ Send only the exported read-only `bundle` folder to a disposable offline VM to r
 
 ## Host commands and round trip
 
-Contract `1.4` exports and accepts jobs directly without `--packet`.
+Contracts `1.4` and `1.5` export and accept full-film graphics directly without `--packet`.
 
 From the Film Me root, `workshop` means `.venv/bin/python -m workshop`. Replace `RUN_ID` with the active Run. The request number `q07` and job number `j01` are independent examples.
 
@@ -64,6 +64,12 @@ node /opt/film-me-renderer/worker.mjs \
 | `--work`, `--minutes` | Temp parent and `1`–`240` timeout (default `20`) |
 
 Prepare the guest online with no jobs or host mounts. Install Node.js `20+`, FFmpeg, `chrome-headless-shell`, `/bin/ps` (`procps`), system Korean fonts (Linux Noto Sans CJK KR differs from Apple SD Gothic Neo), and HyperFrames `0.10.58`. Copy `package.json`, `package-lock.json`, `*.mjs`, `*.tsx` to `/opt/film-me-renderer/` without `node_modules` and run `npm ci --ignore-scripts --no-audit --no-fund` (never `npm install`). Create guest-only `/etc/film-me-renderer` and an unprivileged worker, remove network, clipboard, and sockets, cap disk and memory, and rebuild on `workshop/renderer` changes.
+
+### Updating the VM after the security patch
+
+The override replaces only Remotion `4.0.550`'s pin of `semver@7.5.3` with `7.8.6`, which fixes the [range parsing vulnerability](https://github.com/advisories/GHSA-rfgr-cjwv-66j6). When upgrading Remotion, remove the override once the dependency tree resolves to patched versions on its own.
+
+Both npm files contribute to the renderer digest. Rebuild the VM image from the same commit as the host before processing new bundles with **either Remotion or HyperFrames**. Keep accepted graphics. Do not send pending older bundles to the new VM. For contracts 1.4 and 1.5, confirm no render is active, then export pending work under a fresh request ID. The original ID still refers to the previous job.
 
 <a id="bundle-and-receipt"></a>
 <a id="if-rendering-stops"></a>
