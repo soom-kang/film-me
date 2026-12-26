@@ -265,6 +265,7 @@ def collect(args):
     with guard, scratch(run) as room, redirect_stdout(sys.stderr):
         bundle = room / "samples"
         bundle.mkdir(mode=0o700)
+        face_preview = None
         if args.edit:
             tools = protected.tools()
             plan = protected.open_direct(run, target.directory, target.data)
@@ -272,11 +273,13 @@ def collect(args):
             if args.to_ms > round(plan.frames * 1000 / plan.fps):
                 raise WorkshopError("편집의 길이를 벗어납니다.")
             low, high = protected.range_frames(plan, args.from_ms, args.to_ms)
+            size = None
             if plan.balanced:
-                from . import face_tracks
-                face_tracks.analyze(run, run_record(run)[1], target.task, plan,
-                                    target.task["profile"], observe=True)
-            path = protected.make_range(plan, room, low, high, tools)
+                from . import profiles
+                face_preview = profiles.observe_masks(run, run_record(run)[1], target.task, plan)
+                height = target.task["height"]
+                size = (height * 16 // 9, height)
+            path = protected.make_range(plan, room, low, high, tools, size=size)
             offset = low * 1000 / plan.fps
         else:
             path, offset = target.path, 0
@@ -295,6 +298,8 @@ def collect(args):
             result["source"] = library.label(target.entry)
         elif args.edit:
             result["rev"] = plan.rev
+            if face_preview and not args.no_picture:
+                result["face_preview"] = face_preview
         write_json(bundle / "observation.json", result, new=True, mode=0o400)
         with lock(run_dir(run), wait=True):
             if snapshot(args) != target:

@@ -54,47 +54,69 @@ def event(record, kind, started, **details):
         "child_peak_bytes": resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss})
 
 
+def elapsed(start, end):
+    if start in (None, "unknown") or end in (None, "unknown"):
+        return "unknown"
+    return (datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds()
+
+
+def usage_summary(record, tasks):
+    models = {}
+    for task in tasks:
+        actual = task.get("reported_model", "unknown")
+        bucket = models.setdefault(actual, {k: 0 for k in USAGE})
+        usage = record["metrics"]["usage"].get(task["id"], {})
+        for k in bucket:
+            value = usage.get(k, "unknown")
+            bucket[k] = "unknown" if "unknown" in (bucket[k], value) else bucket[k] + value
+    return {"models": models, "retries": sum(bool(t.get("retry_of")) for t in tasks)}
+
+
+def pilot_times(record, pair):
+    """Match the first actual delivery of this pair, even after a repeated shown receipt."""
+    start = (record["brief"] or {}).get("requested_at", "unknown")
+    first = next(iter(pair.get("deliveries", [])), None)
+    delivery = record["confirmations"].get(first, {}).get("value", {}).get("delivery_id")
+    shown = next((e["end"] for e in record["metrics"]["events"] if e["kind"] == "shown"
+                  and e["profile"] == "pilot" and delivery and e["delivery_id"] == delivery), None)
+    return {"requested_at": start, "pilot_elapsed_s": elapsed(start, pair.get("at")),
+            "pilot_shown_elapsed_s": elapsed(start, shown)}
+
+
+def pilot_metrics(record, pair_id):
+    """Owner receipt. Only data already in the ledger, including retries for this pair."""
+    tasks = [t for t in record["tasks"] if t.get("profile") == "pilot" and t["pair_id"] == pair_id]
+    return pilot_times(record, record["pairs"][pair_id]) | usage_summary(record, tasks)
+
+
 def metrics(run):
     from . import coverage
-    with ledger(run) as record:
-        brief, measured = record["brief"] or {}, record["metrics"]
-        start = brief.get("requested_at", "unknown")
-
-        def elapsed(at):
-            if start == "unknown" or at is None:
-                return "unknown"
-            return (datetime.fromisoformat(at) - datetime.fromisoformat(start)).total_seconds()
-
-        def group(tasks):
-            models = {}
-            generated = reused = extraction = 0
-            for task in tasks:
-                actual = task.get("reported_model", "unknown")
-                bucket = models.setdefault(actual, {k: 0 for k in USAGE})
-                usage = measured["usage"].get(task["id"], {})
-                for k in bucket:
-                    value = usage.get(k, "unknown")
-                    bucket[k] = "unknown" if "unknown" in (bucket[k], value) else bucket[k] + value
-                if not task["session"]:
-                    continue
-                for path in coverage.receipts(run, task).glob("*.json"):
-                    item = parse_json(read_bytes(path, "observation"), "observation")
-                    generated += item["generated_frames"]
-                    reused += int(item["hit"])
-                    extraction += item["elapsed_ms"]
-            return {"models": models, "source_frames_generated": generated,
-                    "source_cache_hits": reused, "source_extraction_ms": extraction,
-                    "retries": sum(bool(t.get("retry_of")) for t in tasks)}
-
+    # A historical report must not refresh or rewrite the film.
+    with lock(run_dir(run)):
+        record = read_ledger(run, owned=True)
+        measured = record["metrics"]
+        pilots = [t for t in record["tasks"] if t.get("profile") == "pilot"]
+        pilot = usage_summary(record, pilots)
+        overall = usage_summary(record, record["tasks"])
+        for group in (pilot, overall):
+            group.update(source_frames_generated=0, source_cache_hits=0, source_extraction_ms=0)
+        for task in record["tasks"]:
+            if not task["session"]:
+                continue
+            groups = (overall, pilot) if task.get("profile") == "pilot" else (overall,)
+            for path in coverage.receipts(run, task).glob("*.json"):
+                item = parse_json(read_bytes(path, "observation"), "observation")
+                for group in groups:
+                    group["source_frames_generated"] += item["generated_frames"]
+                    group["source_cache_hits"] += int(item["hit"])
+                    group["source_extraction_ms"] += item["elapsed_ms"]
+        times = pilot_times(record, next(iter(record["pairs"].values()), {}))
         first = record.get("first_full", {})
-        pair = next(iter(record["pairs"].values()), {})
         choice = next((a for a in record["approvals"] if a["approval"] == 1), {})
-        return {"requested_at": start, "pilot_elapsed_s": elapsed(pair.get("at")),
-                "balanced_elapsed_s": elapsed(first.get("at")), "direction_at": choice.get("at"),
-                "hash_ms": sum(h["elapsed_ms"] for h in measured["hash"]),
+        return {**times, "balanced_elapsed_s": elapsed(times["requested_at"], first.get("at")),
+                "direction_at": choice.get("at"), "hash_ms": sum(h["elapsed_ms"] for h in measured["hash"]),
                 "hash_bytes": sum(h["bytes_read"] for h in measured["hash"]),
-                "pilot": group([t for t in record["tasks"] if t.get("profile") == "pilot"]),
-                "all": group(record["tasks"]), "events": measured["events"],
+                "pilot": pilot, "all": overall, "events": measured["events"],
                 "attempts": [{k: r.get(k) for k in ("rev", "attempt", "at", "ended_at", "status")}
                              for r in record["attempts"]]}
 
@@ -137,20 +159,26 @@ def recheck(run, record, labels):
 
 # 기록 읽고 쓰기
 
+def read_ledger(run, *, owned):
+    """Read inside the Run lock, without advancing any production state."""
+    if not single(run):
+        raise WorkshopError("start와 task는 1.4 이상에서만 씁니다. 이전 계약은 원래 명령을 쓰세요.")
+    verified_fields(run)
+    record = run_record(run)[1]
+    if any(not isinstance(record.get(key), kind) for key, kind in KEPT.items()):
+        raise WorkshopError("run.json의 작업 기록이 없거나 형식이 다릅니다. 손으로 고치지 말고 owner가 "
+                            "확인하세요.")
+    if owned:
+        session.resume(record["owner"])
+    return record
+
+
 @contextlib.contextmanager
 def ledger(run, *, owned=True, wait=False, publish=()):
     """Run을 잠근 채 기록을 준다. 바뀐 원본부터 반영해 저장하고, 나머지는 끝까지 마쳤을 때만 저장한다."""
     directory = run_dir(run)
     with lock(directory, wait=wait):
-        if not single(run):
-            raise WorkshopError("start와 task는 1.4 이상에서만 씁니다. 이전 계약은 원래 명령을 쓰세요.")
-        verified_fields(run)
-        record = run_record(run)[1]
-        if any(not isinstance(record.get(key), kind) for key, kind in KEPT.items()):
-            raise WorkshopError("run.json의 작업 기록이 없거나 형식이 다릅니다. 손으로 고치지 말고 owner가 "
-                                "확인하세요.")
-        if owned:
-            session.resume(record["owner"])
+        record = read_ledger(run, owned=owned)
         if refresh(run, record):
             write_json(directory / "run.json", record)
         yield record

@@ -12,7 +12,7 @@ Use matching Film Flow and Film Me `1.5.1`, workflow `v8`, contract `1.5`, engin
 | --- | --- |
 | `workshop start --workflow v8 --run example input/event input/trip` | Start only on an explicit production request with authorized files. The Run folder may already contain `brief.md`. Give the returned transfer notice once. |
 | `workshop task --run example` | Inspect tasks, current adoptions, snapshots, renders, pairs, the first full preview, confirmations and attempts before resuming. |
-| `workshop task --run example --metrics` | Read elapsed seconds from the initial request, source hashing, Pilot and overall usage by reported model, events and attempts. Include waiting time. Missing timing or usage stays `unknown`. |
+| `workshop task --run example --metrics` | The owner reads saved timing for the first pair, source hashing, Pilot and overall usage by reported model, events and attempts. This query skips source refresh and leaves the production record unchanged. |
 | `workshop start --run example input/event` | Reopen a repaired source or register more authorized footage. Recheck affected work. |
 | `workshop start --workflow v8 --run remake --restart example input/event` | Only after the earlier work has ended and the user asks for a remake. Carry over permitted paths and direction notes alone. Rebuild the Brief and all permissions. |
 | `workshop task --run example --file work/film-flow/example/tasks/brief.json` | Submit one owner-authored JSON object with an `action`. Use a separate file under this Run's `tasks/` for each action. |
@@ -44,6 +44,8 @@ Use matching Film Flow and Film Me `1.5.1`, workflow `v8`, contract `1.5`, engin
 
 ## Output profiles
 
+Once both sessions are bound, edit the two Pilots concurrently. Process each successful `worker_done` as it arrives. Render and inspect each Pilot once it has `adopted:true`. Create the anonymous pair only after both output checks.
+
 All edit frame pairs use the global 25 fps clock, start included and end excluded. The proxy displays globally even frames. Picture sampling does not alter the audio, captions, masks or cut times.
 
 | Owner command after adoption | Result |
@@ -61,6 +63,10 @@ The profile flag is mandatory on `pilot` and `preview`. Never pass `detail` or `
 Workshop copies the video and sound streams without re-encoding and removes identifying metadata. Before delivery, inspect picture, sound and key moment times in both anonymous copies.
 
 ## Owner confirmations
+
+After actual delivery of both Pilots, recording `kind=shown` with `value.pair_id` returns `pilot_metrics` to the owner for that pair. Both durations start at `requested_at` and include waiting time. `pilot_elapsed_s` ends when both anonymous copies are ready. `pilot_shown_elapsed_s` ends at the first delivery record, even after a repeat delivery. Do not add these durations.
+
+`models` totals reported usage by model for the pair including retries. `retries` counts retries. Missing values remain `unknown`. Never wait for a usage screen. For more detail, read `--metrics` after delivery. Its `pilot` usage includes attempts across all pairs. The historical report cannot authorize production.
 
 Submit one `action=confirm` per check with unique `id`, `kind`, Director `task`, its output folder as `place`, actual `profile`, current `basis`, `evidence` and `value`. Use `evidence:[basis]` with the actual ID, except for `role`, which uses assigned source observation IDs. A matching repeat ID reuses a record. A conflicting ID is blocked. A confirmation never records a user's decision.
 

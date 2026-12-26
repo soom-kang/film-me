@@ -12,7 +12,7 @@ Film Flow와 Film Me `1.5.1`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 
 | --- | --- |
 | `workshop start --workflow v8 --run example input/event input/trip` | 명시적 제작 요청과 허용된 촬영분이 있을 때만 시작합니다. Run 폴더에는 미리 `brief.md`만 둘 수 있습니다. 응답의 전송 안내를 한 번 전합니다. |
 | `workshop task --run example` | 재개 전에 배정, 채택본, 스냅샷, 출력, 익명 쌍, 첫 전편, 확인과 최종 출력 시도를 조회합니다. |
-| `workshop task --run example --metrics` | 최초 요청부터 대기 포함 경과 초, 원본 해시 처리, 보고된 모델별 시안·전체 사용량, 사건과 출력 시도를 봅니다. 시각과 사용량 근거가 빠지면 `unknown`으로 남깁니다. |
+| `workshop task --run example --metrics` | owner가 저장된 기록에서 첫 비교 쌍의 완성·전달 시간, 원본 해시 처리, 전체 시안과 작품의 모델별 사용량, 사건과 출력 시도를 읽습니다. 원본 상태를 갱신하거나 제작 기록을 다시 쓰지 않습니다. |
 | `workshop start --run example input/event` | 복구한 원본을 다시 열거나 허용된 촬영분을 더하고 영향받은 작업을 대조합니다. |
 | `workshop start --workflow v8 --run remake --restart example input/event` | 이전 작업이 끝나고 사용자가 다시 만들라고 요청할 때만 씁니다. 허용된 경로와 연출 메모만 가져오고 Brief와 권한을 새로 정합니다. |
 | `workshop task --run example --file work/film-flow/example/tasks/brief.json` | 이 Run의 `tasks/` 아래 owner가 쓴 파일 한 개에 `action`이 있는 JSON 객체 한 개를 넣습니다. 작업마다 파일을 나눕니다. |
@@ -44,6 +44,8 @@ Film Flow와 Film Me `1.5.1`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 
 
 ## 출력 규격
 
+두 시안의 세션을 모두 연결하면 동시에 편집합니다. 각 감독의 `worker_done`이 도착하는 대로 결과를 기록하고 `adopted:true`인 시안부터 출력해 확인합니다. 양쪽 모두 출력 확인을 마쳐야 익명 비교본을 만듭니다.
+
 편집 프레임 구간은 모두 전체 25 fps 시간축에서 시작을 포함하고 끝을 제외합니다. 프록시는 전역 짝수 프레임을 보여 줍니다. 소리, 자막, 가림과 컷 시각은 유지합니다.
 
 | 채택 뒤 owner 명령 | 결과 |
@@ -61,6 +63,10 @@ Film Flow와 Film Me `1.5.1`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 
 익명 사본은 영상과 소리를 다시 인코딩하지 않고 식별 메타데이터를 제외해 만듭니다. 전달 전에 두 사본에서 화면과 소리, 핵심 순간의 시각을 함께 확인합니다.
 
 ## owner의 확인
+
+두 시안을 실제로 전달하고 `kind=shown`에 `value.pair_id`를 기록하면 owner 응답의 `pilot_metrics`에 해당 쌍의 시간과 사용량이 함께 나옵니다. `requested_at`부터 두 익명 사본이 완성될 때까지가 `pilot_elapsed_s`, 최초 전달을 기록할 때까지가 `pilot_shown_elapsed_s`입니다. 두 값 모두 대기를 포함한 초 단위 경과 시간이므로 합치지 않습니다. 같은 쌍을 다시 전달해도 첫 전달 시각을 유지합니다.
+
+`models`는 해당 쌍의 재시도를 포함한 모델별 합계이고 `retries`는 재시도 횟수입니다. 보고가 빠진 항목은 `unknown`입니다. 사용량 화면을 기다리지 않습니다. 상세 내역이 필요하면 전달 뒤 `--metrics`를 조회합니다. 이때 `pilot` 사용량은 모든 비교 쌍의 시도 전체를 포함합니다. 이 조회로 현재 제작 가능 여부를 판단할 수 없습니다.
 
 확인 하나마다 `action=confirm`, 고유 `id`, `kind`, 감독 배정 `task`, 배정 폴더 `place`, 실제 `profile`, 현재 `basis`, `evidence`, `value`를 씁니다. `evidence:[basis]`에는 실제 근거 ID를 넣습니다. `role`만 배정의 원본 관찰 ID 목록을 씁니다. 같은 ID와 내용은 재사용하고, 충돌하면 보류합니다. 확인으로 사용자 결정을 기록할 수 없습니다.
 

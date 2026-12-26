@@ -51,6 +51,8 @@ workshop observe --run jeju --task viewer --preview --from-ms 0 --to-ms 20000 --
 
 ## 1.5의 원본 근거
 
+편집 화면 표본은 `observe --edit` 응답의 [`face_preview`](../workshop/FACES.ko.md)를 확인합니다. `snapshot`이면 현재 가림을 적용한 판의 ID를 대조합니다. `draft`에서는 자동 가림이 빠져 있으므로 구도만 확인합니다. 이 필드는 원본 관찰과 소리만 요청한 결과에는 없습니다.
+
 표시된 표본을 실제로 엽니다. `--source`가 발급한 `evidence_id`를 기록하고 `picture.frames[].at_pts`를 원본 시계에서 확인합니다. owner의 초기 메모는 사건 선정에 씁니다. 전편 조사에는 Scout, Close look, 선택된 본편 감독이 인계한 관찰을 집계합니다. 채택·제외는 감독이 결정합니다. 작업 결과에 [구간별 기록](../workshop/COVERAGE.ko.md#ranges)을 넣습니다.
 
 두 시안은 추가 관찰까지 같은 사건과 실제 [원본 표본](../workshop/COVERAGE.ko.md#evidence)을 받습니다. Workshop이 사본을 발급하기 전에 권한을 다시 확인합니다. 작업자에게는 자기 묶음만 보냅니다. 반응은 인접한 구간을 연속으로 대조하고, 의미 판단에 필요한 소리를 듣지 못했으면 미결로 남깁니다. 믹스 취향만 남으면 사용자가 들을 시각을 적습니다.

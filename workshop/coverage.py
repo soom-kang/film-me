@@ -16,14 +16,17 @@ TRACKS = {"picture": "video", "sound": "audio"}
 UNHEARD = {"listen_required", "unavailable"}
 
 
-def receipts(run, task):
+def receipts(run, task, *, create=False):
     key = stable_digest([task["id"], task["session"], task["request"]]) if task else "owner"
-    return private_dir(run, f"observations/{key}")
+    if create:
+        return private_dir(run, f"observations/{key}")
+    base = f"{production.BASE}/{safe_name(run, 'RUN_ID')}/private/observations"
+    return inside(f"{base}/{key}", base)
 
 
 def register(run, task, result, metadata):
     """다른 후보가 재사용했는지, 얼마나 걸렸는지는 로컬에만 기록한다."""
-    path = receipts(run, task) / f"{result['evidence_id']}.json"
+    path = receipts(run, task, create=True) / f"{result['evidence_id']}.json"
     write_json(path, {**metadata, "binding": stable_digest(result), "at": now()},
                new=True, mode=0o400)
     return path

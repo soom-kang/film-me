@@ -417,7 +417,13 @@ def action(run, body):
                 result = {"request_id": key}
             else:
                 result = deliveries.confirm(run, record, body)
-            return {"status": "ready", **result}
+        # Commit delivery before reporting usage. Missing accounting must never hold a pair.
+        if body["action"] == "confirm" and body["kind"] == "shown" and "pair_id" in body["value"]:
+            try:
+                result["pilot_metrics"] = p.pilot_metrics(record, body["value"]["pair_id"])
+            except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+                result["pilot_metrics"] = "unknown"
+        return {"status": "ready", **result}
     except WorkflowIssue:
         raise
     except Busy:

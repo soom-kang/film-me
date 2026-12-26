@@ -51,6 +51,8 @@ For `S001`, record the transcribed words and the delayed expression separately. 
 
 ## Source evidence in 1.5
 
+For `observe --edit` pictures, check [`face_preview`](../workshop/FACES.md). For `snapshot`, match the ID to the current mask preview. A `draft` omits automatic masks and is for composition only. Source observations and sound-only results omit this field.
+
 Open the listed samples. For `--source`, keep the issued `evidence_id` and read `picture.frames[].at_pts` on the source clock. The initial owner's notes help select the event. The survey counts observations handed off by Scout, Close look or the selected full Director. Only the Director decides what to retain. Include the [range records](../workshop/COVERAGE.md#ranges) in the task's result.
 
 Both Pilot sessions need the same event and actual [source samples](../workshop/COVERAGE.md#evidence), including extra observations. Workshop rechecks permissions before publishing each copy. Send each worker only their own group. Compare reactions in consecutive intervals and preserve unanswered questions about required audio. At a mix-only decision, leave the time for user listening.

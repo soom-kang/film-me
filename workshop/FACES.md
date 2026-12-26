@@ -2,7 +2,7 @@
 
 [한국어](FACES.ko.md) · [Workshop CLI](README.md)
 
-Use this contract when the owner has set required roles in the Brief's `face_roles`. With no such roles, omit both `presence` and `face_blur`. A mask affects the rendered film only. Apply production and transfer restrictions before assigning or observing material. Keep contract 1.4 edits on their original [face blur path](README.md#face-blur).
+Use this contract when the owner has set required roles in the Brief's `face_roles`. With no such roles, omit both `presence` and `face_blur`. Masks in edit previews and renders do not anonymize source observations. Apply production and transfer restrictions before assigning or observing material. Keep contract 1.4 edits on their original [face blur path](README.md#face-blur).
 
 ## Director
 
@@ -43,7 +43,25 @@ For a missed profile or a crossing, replace the affected interval with a manual 
 
 Manual defaults are `auto` and `standard`. Use `temporary: {"method":"…","reason":"…"}` only when other repairs fail and the Brief still permits the result. A draft exception cannot pass into conform. Re-run `face-track` after each change.
 
+### Inspect masks before handoff
+
+In the analysis report, `analyses[].roles` lists confirmed matches and `masks` lists manual proposals. Empty lists say nothing about automatic mask coverage. Group open items for the same `basis` and `snapshot`. Send the owner the cuts and edit frames, analysis or mask IDs, source PTS and time base, observation IDs and distinguishing cues. Keep the draft stable during review.
+
+Repeat `face-track` and manual inspection requests can reuse source tracks from the last analysis in this assignment. Each cut must match the source and range, picture access, presence evidence, detection and tracking settings, and applicable mask conditions. Workshop recomputes role matches and frame coverage for the current composition.
+
+Read `face_preview.state` on `observe --edit` picture samples rendered at the assigned height.
+
+| Value | Meaning and next action |
+| --- | --- |
+| `snapshot` | The preview restores the latest resolved mask positions for this assignment and edit using the render path. Match `face_preview.snapshot` to the returned ID. Check crossings, turns and frame edges for gaps or overlap with other people. Repair before handoff. |
+| `draft` | Composition only. Automatic masks are omitted. For `reason` of `face_track_required` or `edit_changed`, track the current edit. For `mask_review`, resolve the pending items and repeat tracking. |
+| `not_requested` | The Brief has no required face roles. |
+
+Samples are for observation only. Inspect every frame of manual proposals and check the actual rendered file separately.
+
 ## Owner
+
+One `mask_check` can cover multiple proposals from the same snapshot. Include each complete proposal in a requested range and record each decision separately. Confirmations for the other Pilot can arrive without interrupting this assignment's analysis.
 
 Use [task records](README.md) with the exact assignment, place, profile, evidence and current basis.
 

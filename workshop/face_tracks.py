@@ -235,7 +235,7 @@ def follow(samples, base):
     return tracks
 
 
-def sampled(run, cut, clock, scope, engine, preset, privacy, task):
+def sampled(run, cut, clock, scope, engine, preset, privacy, task, prior):
     """검출 키에 편집 시각·구도·속도를 넣지 않는다. 같은 원본 구간의 부족한 점만 채운다."""
     from . import production
 
@@ -249,6 +249,12 @@ def sampled(run, cut, clock, scope, engine, preset, privacy, task):
     require(picture, "picture_required")
     key = stable_digest([scope["source_revision"], scope["sha256"], scope["time_base"],
                          turn, size, engine.model, engine.version, DETECT, picture])
+    # The same cut often returns with new role confirmations or mask geometry.
+    # Keep only source detections and tracks. Rebuild all edit-frame decisions below.
+    sample_key = stable_digest([key, scope, preset, privacy, cut.presence, LINK])
+    if prior and prior.get("sample_key") == sample_key:
+        return {k: prior[k] for k in ("sample_key", "hash", "tracks", "samples", "model",
+                                     "opencv", "size")}
     home = private_dir(run, f"cache/faces/{key}")
     first, end = scope["start_pts"], scope["end_pts"]
     indices = ([0] if clock.still else
@@ -310,7 +316,8 @@ def sampled(run, cut, clock, scope, engine, preset, privacy, task):
     with lock(access_lock, wait=True):
         if not ready(target):
             save_local(target, follow(samples, clock.base))
-    return {"hash": analysis, "tracks": read_local(target), "samples": [p for p, _ in samples],
+    return {"sample_key": sample_key, "hash": analysis, "tracks": read_local(target),
+            "samples": [p for p, _ in samples],
             "model": engine.model, "opencv": engine.version, "size": list(size)}
 
 
@@ -718,6 +725,13 @@ def inherit(source, old, scene, proofs):
                                "value": value | {"track": match, "analysis": scene["analysis"]}})
 
 
+def confirmations(record, task, profile):
+    """Only these owner decisions can affect this Director's active face pass."""
+    return [p | {"id": key} for key, p in record["confirmations"].items()
+            if p["kind"] in ("role", "manual", "temporary") and p["task"] == task["id"]
+            and p["profile"] == profile and p["place"] == task["output"]]
+
+
 def analyze(run, record, task, plan, profile, *, height=None, frozen=None, observe=False,
             recover=None):
     """배정·원본·권한 확인 뒤에 호출한다. 공개 가능 여부는 호출자가 pending과 출력 확인으로 정한다."""
@@ -741,9 +755,7 @@ def analyze(run, record, task, plan, profile, *, height=None, frozen=None, obser
                 and previous["policy"] == policy and not previous["pending"], "invalid_face_binding")
         proofs = previous["proofs"]
     else:
-        proofs = [p | {"id": key} for key, p in record.get("confirmations", {}).items()
-                  if p["kind"] in ("role", "manual", "temporary") and p["task"] == task["id"]
-                  and p["profile"] == profile and p["place"] == task["output"]]
+        proofs = confirmations(record, task, profile)
 
     result = {"reason": None, "pending_ranges": 0, "completed_ranges": 0, "basis": None,
               "analyses": [], "masks": [], "pending": []}
@@ -759,6 +771,11 @@ def analyze(run, record, task, plan, profile, *, height=None, frozen=None, obser
         raise WorkflowIssue("review", "temporary_mask")
     engine = None if observe else runtime()
     observed = None if previous or observe else {}
+    cached = {}
+    if engine and not previous and task.get("snapshot"):
+        basis = record["snapshots"][task["snapshot"]]["basis"]
+        if basis and ready(basis_path(run, basis)):
+            cached = {s["cut"]: s for s in load_basis(run, task, basis)}
     visible = shown(plan)
     for cut in layers(plan):
         scope, clock = scope_of(plan, cut)
@@ -784,7 +801,7 @@ def analyze(run, record, task, plan, profile, *, height=None, frozen=None, obser
         elif old and profile == previous["profile"]:
             data = old
         elif engine and visible[cut.id]:
-            data = sampled(run, cut, clock, scope, engine, preset, privacy, task)
+            data = sampled(run, cut, clock, scope, engine, preset, privacy, task, cached.get(cut.id))
         else:
             data = {"hash": None, "tracks": {}, "samples": []}
         alias = "ft" + stable_digest([run, task["id"], scope, data["hash"]])[:22]

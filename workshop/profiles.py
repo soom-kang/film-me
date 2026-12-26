@@ -34,12 +34,17 @@ def snapshot_data(run, record, task, key):
     require(key and task.get("snapshot") == key and key in record["snapshots"],
             "snapshot_required", review=True)
     row = record["snapshots"][key]
-    require(row["task"] == task["id"] and row["profile"] == task["profile"]
+    require(row["snapshot"] == key and row["task"] == task["id"]
+            and row["profile"] == task["profile"] and row["height"] == task["height"]
             and not task["expired"], "snapshot_expired")
     path = private_dir(run, "snapshots") / (ident(key) + ".json")
     data = read_bytes(path, "snapshot")
     require(digest(data) == row["sha256"], "snapshot_changed")
-    return row, parse_json(data, "snapshot")
+    kept = parse_json(data, "snapshot")
+    faces = kept["faces"]
+    require(all(faces[field] == row[field] for field in ("task", "profile", "height", "edit"))
+            and len(faces["pending"]) == row["pending_ranges"], "snapshot_changed")
+    return row, kept
 
 
 def no_faces(run, record, task, plan):
@@ -92,8 +97,9 @@ def snapshot(args):
                    "basis": result["basis"], "pending_ranges": result["pending_ranges"]}
         with p.ledger(run, owned=False, wait=True) as current:
             current_task = observe.assignment(args, current)
-            require(current_task == task and record["confirmations"] == current["confirmations"]
-                    and current["limits"] == record["limits"], "assignment_changed")
+            require(current_task == task and current["limits"] == record["limits"]
+                    and face_tracks.confirmations(record, task, profile)
+                    == face_tracks.confirmations(current, current_task, profile), "assignment_changed")
             protected.unchanged(directory, plan)
             current["snapshots"][key] = summary
             current_task["snapshot"] = key
@@ -125,6 +131,30 @@ def apply_masks(run, record, task, plan, profile, height):
         if report["pending_ranges"]:
             reason = report["reason"] if task["profile"] == profile else "track_rebind_required"
             raise WorkflowIssue("review", reason, pending=report["pending"])
+
+
+def observe_masks(run, record, task, plan):
+    """Reuse only the current edit's masks. A draft can still be inspected for composition."""
+    profile, height = task["profile"], task["height"]
+    require(p.pick(record, task["id"]) == task and task["policy"] == policy(record["brief"], profile),
+            "assignment_changed")
+    reason = "face_track_required"
+    if not record["brief"]["face_roles"]:
+        reason = None
+    elif key := task.get("snapshot"):
+        row = record["snapshots"].get(key)
+        require(row and row["snapshot"] == key and row["task"] == task["id"]
+                and row["profile"] == profile and row["height"] == height, "snapshot_changed")
+        if row["edit"] != plan.digest:
+            reason = "edit_changed"
+        elif row["pending_ranges"]:
+            reason = "mask_review"
+        else:
+            apply_masks(run, record, task, plan, profile, height)
+            plan.face_binding["observation"] = True
+            return {"state": "snapshot", "snapshot": key}
+    face_tracks.analyze(run, record, task, plan, profile, height=height, observe=True)
+    return {"state": "draft", "reason": reason} if reason else {"state": "not_requested"}
 
 
 def confirmed_details(record, task):
