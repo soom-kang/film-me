@@ -1,10 +1,20 @@
 # Film Me guides
 
-**English** · [한국어](README.ko.md) · [Film Me](../README.md) · v1.4.1
+**English** · [한국어](README.ko.md) · [Film Me](../README.md) · 1.5.0
 
 <a id="find-an-answer"></a>
 <a id="read-by-topic"></a>
 <a id="reading-paths"></a>
+
+See the [production stages](workflow.md) for the two Pilots, first full cut and approval bundle. This checkout pairs Film Flow 1.5.0 with workflow v8, Workshop contract 1.5 and engine 7.
+
+| Question | Workshop 1.5 reference |
+|---|---|
+| Output profiles, approvals and timing | [Balanced Preview](../workshop/BALANCED.md) |
+| Source observations, sound and keep or drop decisions | [Coverage](../workshop/COVERAGE.md) |
+| Captions, location pins, zooms, transitions and sound effects | [Effects](../workshop/EFFECTS.md) |
+| YuNet, selective masking and manual corrections | [Face tracking](../workshop/FACES.md) |
+| Development and documentation | [Project rules](../AGENTS.md) |
 
 Choose from 22 guides on preparing a Mac, working with footage and recovering a film. Film Flow describes who makes each decision. Workshop documents the commands and file formats behind it.
 
@@ -18,14 +28,14 @@ The diagram shows where each reading path starts. For a single task, use the dir
 
 | Goal | Destination |
 | --- | --- |
-| Approve pilots, full previews, or final masters in chat | [Approvals and revisions](https://github.com/soom-kang/film-flow/blob/main/docs/production.md) → [Delivery and acceptance](delivery.md) |
+| Choose the direction, approve the bundle or accept the Master | [Approvals and revisions](https://github.com/soom-kang/film-flow/blob/main/docs/production.md) → [Delivery and acceptance](delivery.md) |
 | Check `observe --source`, `--sound`, or `edit.json` | [Workshop CLI and edit.json](../workshop/README.md) |
 | Check the nine stages, roles, or models | [From brief to Master](https://github.com/soom-kang/film-flow/blob/main/docs/workflow.md) → [Roles, models and effort](https://github.com/soom-kang/film-flow/blob/main/docs/models.md) |
-| Continue earlier runs | [Resume or restart](https://github.com/soom-kang/film-flow/blob/main/docs/recovery.md) → [Workspace and records](workspace.md) → Contract `1.4` (Skills `1.4.0` and `1.4.1`) → [Recovering a local job](recovery.md) · Contracts `1.0–1.3` → [Earlier contracts](legacy.md) |
+| Continue existing work | [Workspace and records](workspace.md) → [Resume by contract](legacy.md) |
 
 ## Before continuing
 
-For a first request, start with [Prepare your first film](getting-started.md). The Coordinator runs Workshop. To continue an existing film, keep the recorded owner, version and workspace. Leave `run.json` unchanged. For contract 1.4, use [Recovering a local job](recovery.md). For earlier contracts, use [Earlier contracts](legacy.md).
+For a first request, start with [Prepare your first film](getting-started.md). The Coordinator runs Workshop. To continue an existing film, keep the recorded owner, version and workspace. Leave `run.json` unchanged. For contract 1.5, see [Recovering a local job](recovery.md). For 1.4, keep the [v7 Workshop reference](../workshop/README.md#version-14). For earlier contracts, use [Earlier contracts](legacy.md).
 
 ## Find your topic
 
@@ -72,7 +82,7 @@ For a first request, start with [Prepare your first film](getting-started.md). T
 
 **Recover a project**
 
-[Resume or restart](https://github.com/soom-kang/film-flow/blob/main/docs/recovery.md) → [Workspace and records](workspace.md) → Contract `1.4` (Skills `1.4.0` and `1.4.1`) → [Recovering a local job](recovery.md) · Contracts `1.0–1.3` → [Earlier contracts](legacy.md)
+[Resume by contract](legacy.md) → [Workspace and records](workspace.md) → [Recover a local job](recovery.md)
 
 - **[Workspace and records](workspace.md)** — Find originals, working files, caches and the records needed to resume.
 - **[Privacy and transfer limits](privacy.md)** — Set limits on what a model provider may receive before work begins.

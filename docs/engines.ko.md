@@ -1,14 +1,12 @@
 # 제작 엔진과 실행 환경
 
-[English](engines.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · v1.4.1
+[English](engines.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.0
 
-Film Me는 핵심 미디어 처리를 로컬 Apple Silicon macOS에서 실행하고 새 그래픽 코드는 선택적인 오프라인 렌더 VM에 격리합니다. 1.4.1은 실행 중 아무것도 내려받지 않으므로 필수 도구나 준비된 모델이 없으면 해당 의존 작업만 멈춥니다.
+Film Me는 핵심 미디어 처리를 로컬 Apple Silicon macOS에서 실행하고 새 그래픽 코드는 선택적인 오프라인 렌더 VM에 격리합니다. 1.5.0은 실행 중 아무것도 내려받지 않으므로 필수 도구나 준비된 모델이 없으면 해당 의존 작업만 멈춥니다.
 
 [Mac에서 쓰는 도구](#mac에서-쓰는-도구) · [오프라인 VM에서 쓰는 두 렌더러](#오프라인-vm에서-쓰는-두-렌더러) · [예시와 멈춤 기준](#예시와-멈춤-기준)
 
-![필수 macOS Workshop과 FFmpeg 계층 위에 선택적인 FilmVision, mlx-whisper, 오프라인 VM 렌더러가 얹히는 구조를 보여 줍니다.](figures/engines.ko.svg)
-
-[크게 보기](figures/engines.ko.svg) · [HTML 원본](figures/engines.ko.html)
+자동 가림은 OpenCV와 YuNet이 얼굴 위치를 찾고, FilmVision이 해당 레이어에 가림을 합성하는 순서로 진행합니다. 두 단계 모두 Mac에서 실행합니다.
 
 ## Mac에서 쓰는 도구
 
@@ -21,7 +19,8 @@ Film Me는 핵심 미디어 처리를 로컬 Apple Silicon macOS에서 실행하
 | `ffprobe` | 로컬 트랙과 PTS 시각 조회 | Ingest, Discover, Edit, Polish, Master | 원본에서 메타데이터와 PTS 읽기 | 필수입니다. 스트림 조회와 시각 확인이 멈춥니다 | `ffmpeg-full` (`workshop/library.py`, `workshop/samples.py`) |
 | FFmpeg | 로컬 추출, 변환, 합성, 출력 | Ingest, Discover, Pilot~Master | 원본과 `edit.json`에서 프레임, WAV, 시사본, `master.mp4` 생성 | 필수입니다. 추출, 합성, 렌더가 멈춥니다 | `ffmpeg-full`(`libass`, `zimg`, `libx264`) (`workshop/samples.py`, `workshop/compose.py`, `workshop/render.py`) |
 | `ffplay` | 로컬 호스트 재생 확인 | Review | 로컬 영상을 화면으로 재생 | 설치 안내에 포함됩니다. 로컬 재생만으로 모델이 들었다고 판단할 수 없습니다 | `ffmpeg-full` (`workshop/library.py`) |
-| FilmVision | 로컬 검출, 윤곽, 추적, 마스크, 요청 컷 가림, 계약 1.1~1.3 재개 시 추적 보호 | Edit, Polish, Master | 촬영분과 컷 규칙에서 마스크, 추적, 가림 결과 생성 | 요청 시에만 필요합니다. 저장된 바이너리 해시가 바뀌면 사용이 멈춥니다 | Swift 도구, Apple Vision, `cache/filmvision/` 오프라인 빌드 (`workshop/vision/`, `workshop/bridge.py`, `workshop/blur.py`, `workshop/protected.py`) |
+| OpenCV와 YuNet | 얼굴과 특징점을 찾고 IoU와 EMA로 추적 | Pilot, Edit, Polish | 선택 구간에서 장면별 트랙과 위치 생성 | 자동 추적에 필요합니다. 모델을 쓸 수 없으면 수동 위치를 확인합니다 | `opencv-python-headless==4.13.0.92`, `face_detection_yunet_2023mar.onnx`, `workshop/face_tracks.py` |
+| FilmVision | 원본 레이어에 가장자리가 부드러운 타원형 가림을 합성 | Pilot, Edit, Polish, Master | 마스크와 원본에서 가림 처리한 프레임 생성 | 가림이 필요할 때 씁니다. Master는 동결한 마스크를 재사용합니다 | Swift, Core Image, `cache/filmvision/`, `workshop/bridge.py`, `workshop/blur.py` |
 | `mlx-whisper` | 로컬 한국어 발화 시점 전사 | Discover, Pilot, Edit | 추출 음성에서 전사 구간 생성 | 선택입니다. 캐시가 없으면 전사만 멈추며 무음으로 보지 않습니다 | `mlx-whisper==0.4.3`, Hub 캐시(`~/.cache/huggingface/hub` 또는 `HF_HUB_CACHE`)의 `mlx-community/whisper-large-v3-mlx`, `HF_HUB_OFFLINE=1` (`workshop/observe.py`, `workshop/samples.py`) |
 | 지명 표 | 로컬 지명 조회 | Edit, Polish | 지명 질의에서 허용 지명 반환 | 선택입니다. 파일이 없으면 지명 조회만 건너뜁니다 | 사용자 제공 `private/gazetteer.tsv` |
 | Remotion | 오프라인 VM TSX 그래픽 렌더 | Pilot, Edit, Polish | 허용 TSX 묶음에서 `output.mov`, `receipt.json` 생성 | 필요한 경우에 사용합니다. 글자 스타일과 로컬 합성은 VM 없이 동작합니다 | Node.js `>=20`, 브라우저, FFmpeg `prores_ks`, `@remotion/bundler`, `@remotion/cli`, `@remotion/renderer`, `remotion` `4.0.550`, `react`, `react-dom` `19.3.1` (`workshop/gfx.py`, `workshop/kit/`, `workshop/renderer/package.json`, `workshop/renderer/worker.mjs`) |
@@ -33,7 +32,7 @@ Film Me는 핵심 미디어 처리를 로컬 Apple Silicon macOS에서 실행하
 
 ## 예시와 멈춤 기준
 
-`S001` `[10000, 14000)`을 12 fps로 관찰할 때 `ffprobe`가 PTS를 읽고 FFmpeg가 프레임과 음량을 추출하며, 준비된 경우 `mlx-whisper`가 "이제 갈까?"를 전사합니다. 늦게 나온 웃음이 잘 읽히므로 FilmVision과 VM은 실행하지 않습니다. 필수 바이너리, FilmVision 해시, 모델, 필수 VM 그래픽이 실패하면 즉시 멈추며 요청된 효과를 임의로 빼지 않습니다. 다음으로 개인 정보 없이 영향 구간과 오류를 알리고 빠진 의존성을 복구한 뒤 영향받은 작업만 다시 확인합니다.
+자동 추적에는 [승인한 모델과 라이선스](../workshop/FACES.ko.md)가 필요합니다. 제작 중에는 모델을 내려받지 않습니다. 가림을 확정할 수 없는 구간은 표시하고 해당 출력의 전달을 보류합니다. 필수 그래픽에는 25 fps를 지원하는 격리 VM이 필요합니다. 기본 자막, 위치 핀, 줌과 [허용된 효과음](../workshop/EFFECTS.ko.md)은 Mac에서 처리합니다.
 
 ## 함께 읽기
 

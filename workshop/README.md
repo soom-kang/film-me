@@ -1,10 +1,25 @@
 # Workshop CLI and edit contract
 
-**English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · v1.4.1
+**English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.0
 
 Use this reference for Workshop commands, task fields, `edit.json`, returned values and recovery. The Coordinator and assigned workers run the commands. The user requests and approves the film in chat.
 
-New films use Skill `1.4.1`, workflow `v7`, contract `1.4` and engine `6`. Omit `mode`.
+## Contract 1.5 · Balanced Preview
+
+Use the paired Film Flow and Film Me `1.5.0` in an authorized workspace with workflow `v8`, Workshop contract `1.5`, engine `7` and a verified Orca `gpt-6.3-astra xhigh` Coordinator. No `mode`. For an existing film, retain its original versions, owner, sessions and workspace.
+
+These chapters of the Workshop contract define the v8 commands and fields. They take precedence over older examples.
+
+- [Start, tasks, profiles, confirmations, extracts and approvals](BALANCED.md) · Only the owner starts a new film with `.venv/bin/python -m workshop start --workflow v8 --run RUN_ID input/PATH`.
+- [Source evidence, observation and coverage](COVERAGE.md) · Every allowed item counts, including unreadable files.
+- [Edit timing, titles, captions, local effects and sound](EFFECTS.md) · Set `contract` to `"1.5"`, `output` to `{"width":1920,"height":1080,"fps":"25/1"}` and `music` to `[]`. Retain the common cut and PTS fields below.
+- [Face presence, tracking and mask review](FACES.md) · Use the assignment's profile. Use [the offline renderer](renderer/README.md) for new artwork in a full edit.
+
+**Development policy** · Do not create validation or test code, including one-off commands. Preserve source and permission protections during real production. Report errors and unseen or unheard intervals. See the [project rules](../AGENTS.md).
+
+### Reading the v7 reference
+
+The diagram and production examples below describe the original releases. Contract 1.4 keeps its 30 fps timeline, single render per edit and original face fields. Do not use its start, assignment, approval or retry examples for v8.
 
 ![Choose the Workshop command for assigning, observing, editing or rendering a film under 1.4.](../docs/figures/engine.svg)
 
@@ -12,7 +27,7 @@ New films use Skill `1.4.1`, workflow `v7`, contract `1.4` and engine `6`. Omit 
 
 ## How to read this contract
 
-Start with [Prerequisites](#prerequisites) and [Version 1.4](#version-14). The Coordinator starts the film with `workshop start --run RUN_ID input/PATH`. Keep the original Skill and seal when resuming 1.4.0. Follow [earlier contracts](#earlier-contracts) only for 1.0–1.3.
+For 1.4 see [Prerequisites](#prerequisites) and [Version 1.4](#version-14). Resume 1.4.0 and 1.4.1 on their recorded Skill and seal. Follow [earlier contracts](#earlier-contracts) only for 1.0–1.3.
 
 - **Assign and inspect** · [Tasks](#tasks) · [Observe](#observe) · [1.4 edit example](#edit-file-for-14) · [Face blur](#face-blur)
 - **Build a cut** · [Time](#time) · [Fields](#editjson) · [Captions](#captions) · [Masks and mutes](#protection-and-overlays) · [Graphics](#graphics) · [Scene composition](#scene-composition) · [Catalog](#catalog)
@@ -72,7 +87,7 @@ Only one command may modify a given Run's records at any time, and a separate lo
 
 Earlier procedures for `mode`, grants, releases, packets, compulsory facial clearance and actual playback checks apply only when resuming the applicable older contract. Never execute new graphics code on the host, under any contract. If a Run originated on `v1.4.0`, continue using its original Film Flow Skill and preserve its recorded version. Workshop supports both `1.4.0` and `1.4.1` under contract `1.4` and verifies the original contract seal whenever a Run resumes.
 
-Never give the user CLI commands, internal IDs, or JSON files. Every newly created film runs with skill `1.4.1`, workflow `v7`, contract `1.4`, and engine `6`. Contract `1.4` removes `mode`, packets, grants, releases, boundary records, typed confirmations, mandatory facial clearance, actual playback requirements, and execution of new graphic code on the host.
+Never give the user CLI commands, internal IDs, or JSON files. Films created by Skill `1.4.1` use workflow `v7`, contract `1.4` and engine `6`. Contract `1.4` removes `mode`, packets, grants, releases, boundary records, typed confirmations, mandatory facial clearance, actual playback requirements, and execution of new graphic code on the host.
 
 Throughout this reference, `workshop` abbreviates `.venv/bin/python -m workshop` invoked from the project root. Only the chat that started the film may invoke `start`, `task`, `note`, and `master`. Assigned workers may run the viewing and rendering commands.
 
@@ -681,8 +696,7 @@ The Director writes definitions, source files and request manifests in the assig
 
 ```bash
 workshop gfx export --run jeju --rev r01 --packet director2 --request q07
-# Workshop CLI and edit contract
-# Workshop CLI and edit contract
+# Render in the offline VM and bring back the output and receipt.
 workshop gfx accept --run jeju --packet director2 --id j07
 workshop gfx status --run jeju --id j07
 ```
@@ -799,7 +813,7 @@ Follow the original contract. Use the common tool prerequisites for 1.4. Never a
 
 ## Protection contract
 
-> **Resume only, contracts 1.1–1.3.** New Runs cannot be created under contracts 1.1–1.3, so preserve the existing versions, `mode`, and `owner` when resuming. Start new films under [Version 1.4](#version-14), which omits `mode`, grants, releases, compulsory facial clearance, actual playback requirements, and host execution of new graphic code. Existing 1.4.0 Runs resume with their own recorded Skill, and earlier procedures apply exclusively to contracts 1.0–1.3.
+> **Resume only for contracts 1.1–1.3.** Keep the original versions, `mode` and `owner`. Use [Version 1.4](#version-14) for existing 1.4 films and [contract 1.5](BALANCED.md) for new films.
 
 Contract 1.3 Runs store the following Workshop metadata in `run.json`. The `mode` field is set at creation to either `protected` or `personal`, where selecting `personal` entails accepting its [shared access risks](#personal). Contract 1.3 halts on missing modes, unrecognized modes, or records mixed across modes.
 
@@ -1222,7 +1236,7 @@ Applies to contract 1.4 and earlier contracts: Master output is 1920×1080 at 30
 
 Operational errors start with `중단:` and return exit code `1`. Invalid commands or options return exit code `2` and name only the offending option without echoing supplied values. Never expose original paths, filenames, coordinates, or protected speech.
 
-For a new v1.4.1 film, consult [When 1.4 stops](#when-14-stops) first. Contract `1.4` removes `mode`, grants, releases, compulsory facial clearance, required `play` checks, skin treatment, and execution of new graphic code on the host, and it ignores packets, deliveries, boundary records, and user-terminal handoffs. Every entry below referencing `guard`, `personal`, `play`, packets, slots, grants, releases, boundary records, skin treatment, or a user terminal is **Resume only** (contracts `1.0`–`1.3`).
+For an existing 1.4 film, consult [When 1.4 stops](#when-14-stops) first. Contract `1.4` removes `mode`, grants, releases, compulsory facial clearance, required `play` checks, skin treatment, and execution of new graphic code on the host, and it ignores packets, deliveries, boundary records, and user-terminal handoffs. Every entry below referencing `guard`, `personal`, `play`, packets, slots, grants, releases, boundary records, skin treatment, or a user terminal is **Resume only** (contracts `1.0`–`1.3`).
 
 Manual packet and release commands below apply to Protected mode (**Resume only**). In Personal mode (**Resume only**), use [slot approval, binding and sharing](#personal). Column 1 keeps the exact Korean diagnostic strings emitted by the CLI so you can match terminal output. Any instruction to alter or drop an effect applies strictly to optional effects. Stop and ask the user before changing or dropping a required effect.
 
@@ -1274,7 +1288,7 @@ A clean exit code never replaces human review of picture and sound.
 
 ## Earlier contracts
 
-A `v1.4.0` Run resumes under its own recorded Skill using contract `1.4` and does not use the legacy procedures below. Only contracts `1.0`–`1.3` follow these earlier procedures. Always continue a legacy Run with its original Film Flow version and owner, and never edit version fields to unlock newer capabilities. To use new features, [start a new v1.4.1 Run](#start-a-film), adding `--restart` to remake the same film. New Runs cannot be created under contracts `1.0`–`1.3`. Contracts `1.0`–`1.2` omit `mode` and all Personal records.
+The following procedures resume contracts `1.0`–`1.3` only. Keep the recorded version and owner. Omit `mode` and Personal records for `1.0`–`1.2`. For a remake, see [resuming an earlier contract](../docs/legacy.md).
 
 ### v1.3.0
 

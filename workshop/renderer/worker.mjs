@@ -109,7 +109,7 @@ function readJob(data) {
     size: Array.isArray(job.size) && job.size.length === 2
       && job.size.every((side, n) => whole(side, 16, LIMITS.size[n])),
     frames: whole(job.frames, 1, LIMITS.frames),
-    fps: job.fps === 30,
+    fps: job.fps === 30 || job.fps === 25,
     seed: Number.isSafeInteger(job.seed),
     props: plainObject(job.props),
     renderer: hash(job.renderer),

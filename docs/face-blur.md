@@ -1,8 +1,21 @@
 # Blur a face for part of a shot
 
-**English** · [한국어](face-blur.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
+**English** · [한국어](face-blur.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
 
-Workshop leaves people as filmed and applies `face_blur` only to the cut range and person the user asked to hide in chat. Under contract `1.4`, FilmVision inspects only that cut segment without whole-source pre-clearance or stored person records.
+For **contract 1.5**, name only the roles to hide in the Brief. With no requested role, omit `presence` and `face_blur`. A mask changes the rendered picture only. Models may see the original. Apply transfer restrictions first.
+
+## From an appearance to a checked mask
+
+1. On every picture cut and source overlay, record when the required person is visible, absent or uncertain. Tie each interval to the assigned source revision, PTS and actual observations. A missed detection does not establish absence.
+2. The Director requests [face tracking](../workshop/FACES.md). The owner checks the source, role and proposed interval. Keep unrelated people clear. Use standard strength for the requested person, light for a distracting bystander only with a reason, and strong only for explicitly requested privacy intervals.
+3. For example, when the Brief asks to hide a husband and keep his wife visible, check both at each crossing, reflection and Zoom. Keep their conversation. Repair the track, use manual positions or reframe if necessary. Hold delivery if the husband’s face is recognizable or the wife is masked by mistake.
+4. Review manual masks at the target resolution and 25 fps with an internal `mask_check`. A 540p check does not cover 360p. Temporary masks stop at the draft. Resolve a failed match in a new revision with the same Director. Confirm at 720p and compare the frozen masks against the actual 1080p details and Master.
+
+For exact fields, runtime requirements, manual alternatives and recovery, see [face masks](../workshop/FACES.md) and [owner confirmations](../workshop/BALANCED.md). The command cannot judge whether the result is sufficient.
+
+## Resuming a contract 1.4 film
+
+The diagram and remaining examples apply to 1.4 only. Use the original Skill and workspace. FilmVision inspects the requested cut range without a whole-source scan.
 
 ![Choose automatic tracking or manual keys, then check the final framing in the preview.](figures/face-blur.svg)
 

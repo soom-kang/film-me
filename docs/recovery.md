@@ -1,6 +1,6 @@
 # Recovering after a failure
 
-**English** · [한국어](recovery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
+**English** · [한국어](recovery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
 
 When rendering or a tool call stops, Film Me preserves read-only originals in `input/`, every finished edit, Pilot, preview, and master file, and all unrelated scenes. You fix the cause and resume from the narrowest affected checkpoint without overwriting completed work.
 
@@ -10,6 +10,15 @@ When rendering or a tool call stops, Film Me preserves read-only originals in `i
 
 In commands below, `workshop` stands for `.venv/bin/python -m workshop` at the Film Me root.
 
+## Version recovery
+
+Read [the v8 command reference](../workshop/BALANCED.md) and run `workshop task --run RUN_ID` first. Match the delivered file and timestamp to its render ID, edit frame, source PTS, overlapping layers and sound. Keep a new edit in a fresh folder. Recheck both sides of transitions and any sound tail crossing a mix boundary. A direction change reopens all three decisions. An edit change reopens Approvals 2 and 3.
+
+- Repair or explicitly exclude an unreadable permitted file. A Director's drop decision cannot clear a missing observation. Recheck replaced content even when size and timestamps match.
+- On a failed mask match or temporary mask, keep the balanced file and assign a new conform revision to the same Director for mask repair. Reconfirm the detail list. Check all outputs at delivery size.
+- A missing or changed comparison, combination or detail file blocks the linked decision. Check the actual binding before resuming. For a confirmed transient encoding fault, fix the cause and retry once on a new attempt.
+- On a version mismatch, pause new v8 starts. Restore the matched 1.5 environment for existing v8 work. Resume v7 on its original installation, owner and workspace. Never rewrite a version or copy approvals.
+
 ## Failure causes and safe resume points
 
 | Cause of stop | Preserved work | Safe resume point |
@@ -17,10 +26,10 @@ In commands below, `workshop` stands for `.venv/bin/python -m workshop` at the F
 | Master render failed | Approved revision, `edit.json`, preview, and earlier attempts | Fix the cause and render the next attempt such as `a02` on the same revision |
 | Source used in Pilot changed | Unrelated scenes and untouched originals | Run `start` on that path, rebuild Pilot, and confirm approval 1 again |
 | Source used only in full edit changed | Pilot direction, approval 1, and unrelated scenes | Run `start` on that path, rebuild in a new revision, and confirm approval 2 again |
-| Unused source changed | All edits, renders, and approvals | No rework required |
-| Task expired, failed, or cancelled | Last adopted state and finished renders | Ignore late output and assign a new task ID, or the next folder if already rendered |
+| Unused source changed | Unrelated edits and sound | Renew affected survey evidence and decisions before full review |
+| Task expired, failed, or cancelled | Last adopted state and finished renders | Ignore late output and assign a fresh task ID and a new Director folder for an edit |
 | Scout, Close look, or Audience unavailable | Active run and local files | Skip the optional role and continue |
-| Designated Director or both candidates unavailable | Local preparation and `brief.md` | Explain the constraint and stop without swapping models |
+| Either required Director unavailable | Local preparation and `brief.md` | Explain the constraint and stop without swapping models |
 
 ## Example of isolated recovery
 
@@ -30,13 +39,13 @@ Suppose revision `r01`, featuring the delayed laugh on `S001`, holds approval 2 
 
 Dispatch work in Orca once only when `workshop task` returns `send` as `true` (`false` means the request already exists). If Orca cannot confirm a task state, record `unknown` with `update` and hold without resending. When a linked comparison candidate is `unknown`, pause the other candidate's pilot observation. Cancel only after Orca confirms the stop.
 
-Render full Pilots or previews only after a successful `worker_done`, reading its output, and confirming `adopted` as `true`. An `expired` request closes with `adopted` as `false` and its late output stays excluded. If `edit.json` changes after recording `result`, assign a new task ID and adopt again, or move to the next folder if already rendered.
+Render full Pilots or previews only after a successful `worker_done`, reading its output, and confirming `adopted` as `true`. An `expired` request closes with `adopted` as `false` and its late output stays excluded. If `edit.json` changes after recording `result`, use a fresh task ID and folder, then adopt the corrected result.
 
-Report tool, codec, extraction, or transcription errors with the exact step after removing secrets and personal paths, using aliases such as `clip-03`. Technical recovery (`gpt-6.2-sol`, `medium`) gives technical advice only. If face tracking loses a subject, shorten the blur range, add `keys`, add a `box` for an ambiguous target, or switch shots.
+Report tool, codec, extraction, or transcription errors with the exact step after removing secrets and personal paths, using aliases such as `clip-03`. Technical recovery (`gpt-6.2-sol`, `medium`) gives technical advice only. If tracking fails, [repair the mask](face-blur.md) across the required interval or choose a more reliable framing.
 
 ## When to stop and next step
 
-Stop when a task remains `unknown`, when a required Director or offline render VM is unavailable, when one Pilot candidate remains and needs the user's choice to continue alone, or when a required scene lacks observation evidence (holding only the dependent edit while independent cuts continue). Never overwrite rendered folders, reuse an attempt number, drop required brief effects, or run VM graphics on the host. Next, run `workshop task --run RUN_ID` without `--file` to refresh changed sources and inspect live state before taking the narrowest valid resume step.
+Stop when a task remains `unknown`, when a required Director or offline render VM is unavailable, when only one Pilot candidate remains, or when a required scene lacks observation evidence (holding only the dependent edit while independent cuts continue). Never overwrite rendered folders, reuse an attempt number, drop required brief effects, or run VM graphics on the host. Next, run `workshop task --run RUN_ID` without `--file` to refresh changed sources and inspect live state before taking the narrowest valid resume step.
 
 ## Keep reading
 

@@ -1,4 +1,4 @@
-"""계약 1.4의 편집과 렌더가 읽는 원본 자료.
+"""계약 1.4와 1.5의 편집과 렌더가 읽는 원본 자료.
 
 Guard 대신 원본 항목, 실제 프레임 시각, 화면 방향만 준다. 사람 추적, 보류, 허락, 전달은 다루지 않으며
 그런 기록이 있는 것처럼 꾸미지도 않는다. 요청받은 얼굴 가림은 컷의 편집 효과로 따로 처리한다.
@@ -12,10 +12,10 @@ from fractions import Fraction
 from . import orientation
 from .bridge import stamps
 from .core import (
-    WorkshopError, cache_dir, cache_key, ffmpeg, parse_json, read_bytes, ready, scratch, single,
-    study, write_json,
+    WorkshopError, balanced, cache_dir, cache_key, ffmpeg, lock, parse_json, private_dir,
+    read_bytes, ready, scratch, single, study, write_json,
 )
-from .library import identity, label, load_book, origin, source_input, source_path
+from .library import current, identity, label, load_book, origin, source_input, source_path
 
 
 def ascending(pts):
@@ -28,12 +28,20 @@ def frame_times(run, entry):
 
     화면을 만들 때와 같은 디코드 경로를 쓰므로 고른 프레임과 어긋나지 않는다. 평균 fps로 셈하지 않는다.
     """
+    key = cache_key(run, "frames", identity(entry))
+    if balanced(run):
+        with lock(private_dir(run, f"frame-times/{key}"), wait=True):
+            return read_times(run, entry, key, announce=False)
+    return read_times(run, entry, key, announce=True)
+
+
+def read_times(run, entry, key, *, announce):
     video, path = entry["video"], source_path(run, entry)
     base = Fraction(video["time_base"])
-    target = (cache_dir(run, "frames")
-              / f"{entry['id']}-{cache_key(run, 'frames', identity(entry))}.json")
+    target = cache_dir(run, "frames") / f"{entry['id']}-{key}.json"
     if not ready(target):
-        print(f"{entry['id']}: 프레임 시각을 읽습니다.", flush=True)
+        if announce:
+            print(f"{entry['id']}: 프레임 시각을 읽습니다.", flush=True)
         with scratch(run) as room:
             ffmpeg("-noautorotate", "-copyts", *source_input(path, entry, Fraction(0)),
                    "-filter_complex",
@@ -81,7 +89,7 @@ class Frames:
 
 
 class Direct:
-    """1.4에서 Guard 자리에 넣는 자료. 읽기만 하고 아무 결정도 기록하지 않는다.
+    """1.4와 1.5에서 Guard 자리에 넣는 자료. 읽기만 하고 아무 결정도 기록하지 않는다.
 
     turns는 orientation의 함수에 그대로 넘긴다. 비어 있으면 파일에 적힌 회전을 자동으로 따르고, 편집이
     명시한 회전만 rotate로 더한다.
@@ -91,7 +99,9 @@ class Direct:
         if not single(run):
             raise WorkshopError("이 작품은 처음 계약의 보호 기록으로만 읽습니다.")
         self.run, self.turns, self.cached = run, {}, {}
-        self.entries = {label(entry): entry for entry in load_book(run)["sources"]}
+        book, hashed = load_book(run), balanced(run)
+        self.entries = {label(entry): entry for entry in book["sources"]
+                        if not hashed or current(book, label(entry))}
 
     @functools.cached_property
     def study(self):

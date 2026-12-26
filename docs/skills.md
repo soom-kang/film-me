@@ -1,8 +1,10 @@
 # Choosing among 27 project skills
 
-**English** · [한국어](skills.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
+**English** · [한국어](skills.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
 
-Select a Skill in Film Me release 1.4.1 by matching the active production stage, the assigned role, and the target execution engine across the 27 unique entries in skill index `1.2.0`. Each Skill supplies concrete editing, observation, or graphic rules while executing nothing automatically and registering no duplicate entries.
+[Skill index](../workshop/skill-index.json) 1.2.0 lists 27 entries. Use only guidance available in this workspace for the current stage and role. An index entry alone does not establish installation.
+
+Skip procedures that generate validation or test code. The [project rules](../AGENTS.md) also cover temporary commands and delegated work.
 
 [Reading the table](#reading-the-table) · [none](#engine-none-12-skills) · [workshop](#engine-workshop-5-skills) · [remotion](#engine-remotion-7-skills) · [hyperframes](#engine-hyperframes-3-skills) · [An example from a conversation](#an-example-from-a-conversation) · [When to leave a skill out](#when-to-leave-a-skill-out)
 
@@ -20,7 +22,7 @@ Select a Skill in Film Me release 1.4.1 by matching the active production stage,
 
 ## Reading the table
 
-In workflow `v7` under Workshop contract `1.4` and engine `6`, invoking a single project Skill inside a Run never delegates work to another agent, grants new permissions, or creates extra approval gates. The calling role applies the guidance directly inside its assigned scope. User chat requests differ from operator and Coordinator Run instructions. Skills marked on request run only when the user asks in chat, and any Skill used outside a Run answers in user chat and writes a new file outside `work/film-flow/` only when the user chooses a save location.
+In workflow `v8` under Workshop contract `1.5` and engine `7`, invoking a single project Skill inside a Run never delegates work to another agent, grants new permissions, or creates extra approval gates. The calling role applies the guidance directly inside its assigned scope. User chat requests differ from operator and Coordinator Run instructions. Skills marked on request run only when the user asks in chat, and any Skill used outside a Run answers in user chat and writes a new file outside `work/film-flow/` only when the user chooses a save location.
 
 All 27 Skills appear once in index `1.2.0` with no duplicate registrations. If a nested guide shares a name, the top-level registered Skill governs. No Skill runs bundled scripts, auto-cuts footage, auto-transcribes, uploads, or publishes.
 
@@ -35,13 +37,13 @@ All 27 Skills appear once in index `1.2.0` with no duplicate registrations. If a
 
 ## Engine none (12 Skills)
 
-These 12 Skills guide research, observation logs, dialogue planning, revision notes, and requested copy without calling a render engine. Taste notes and reference cards go only to an assigned or chosen Director, never to open-choice Pilot candidates.
+These 12 Skills guide research, observation logs, dialogue planning, revision notes, and requested copy without calling a render engine. Taste notes and reference cards go only to the selected Director after approval 1, never to open-choice Pilot candidates.
 
 | Skill | Origin, Mod, Use, Engine | Stage and role | Purpose and selection reason | Input to output | Skip condition and prohibition |
 |---|---|---|---|---|---|
-| [`taste-distillation`](../.agents/skills/taste-distillation/SKILL.md) | `local`, `false`, Guide (`가이드`), `none` | Pre-run, Story, Edit / Assigned or chosen Director | Separates observed visual and sound facts from interpretation in reference clips so reusable principles carry explicit limits | Reference observations to paired use and avoid rules on separate fact and interpretation lines | Skip when no reference guides the film. Never collect new reference works |
-| [`taste-application`](../.agents/skills/taste-application/SKILL.md) | `lock`, `false`, Guide (`가이드`), `none` | Edit, Polish / Assigned or chosen Director | Tests whether one color or rhythm principle from a card solves a concrete cut problem | Target cut issue and card principle to side-by-side comparison favoring clearer expressions | Skip when the unapplied cut shows the face better or during open-choice Pilots. Never generate frames via external services |
-| [`taste`](../.agents/skills/taste/SKILL.md) | `lock`, `false`, Optional (`선택`), `none` | Brief, Edit, Polish / Assigned or chosen Director | Converts abstract mood words into inspectable light direction, contrast, and texture language | Desired visual feel to concrete light and texture notes | Skip when natural color matching suffices. Never force music-video genre or speed onto travel scenes |
+| [`taste-distillation`](../.agents/skills/taste-distillation/SKILL.md) | `local`, `false`, Guide (`가이드`), `none` | Pre-run, Story, Edit / Selected Director after approval 1 | Separates observed visual and sound facts from interpretation in reference clips so reusable principles carry explicit limits | Reference observations to paired use and avoid rules on separate fact and interpretation lines | Skip when no reference guides the film. Never collect new reference works |
+| [`taste-application`](../.agents/skills/taste-application/SKILL.md) | `lock`, `false`, Guide (`가이드`), `none` | Edit, Polish / Selected Director after approval 1 | Tests whether one color or rhythm principle from a card solves a concrete cut problem | Target cut issue and card principle to side-by-side comparison favoring clearer expressions | Skip when the unapplied cut shows the face better or during open-choice Pilots. Never generate frames via external services |
+| [`taste`](../.agents/skills/taste/SKILL.md) | `lock`, `false`, Optional (`선택`), `none` | Brief, Edit, Polish / Selected Director after approval 1 | Converts abstract mood words into inspectable light direction, contrast, and texture language | Desired visual feel to concrete light and texture notes | Skip when natural color matching suffices. Never force music-video genre or speed onto travel scenes |
 | [`content-engine`](../.agents/skills/content-engine/SKILL.md) | `lock`, `false`, On request (`별도 요청`), `none` | Post-Review, Master, or outside a Run / Coordinator or Director | Drafts titles, descriptions, or short-clip plans strictly from moments present in the finished cut | Finished cut moments to draft title, description, or short-form plan text | Skip unless the user explicitly asks in chat. Never publish |
 | [`reverse-any-video`](../.agents/skills/reverse-any-video/SKILL.md) | `lock`, `false`, Research (`연구`), `none` | Outside a Run / Researcher or Director with permission | Distills cut lengths, sound joins, and text hold durations from a permitted reference segment into cards | Permitted reference clip to principle cards paired with observed ranges | Skip during standard Runs because research is never a Run prerequisite. Never clone or download finished works |
 | [`style-sampling`](../.agents/skills/style-sampling/SKILL.md) | `lock`, `false`, Optional (`선택`), `none` | Edit, Polish / Director | Chooses a brief visual style for short informational explanations inside a larger film | Explanatory segment to temporary style choice returning to surrounding conversation color and type | Skip when no explanatory styling is needed. Never apply one uniform style across an entire travel film |
@@ -98,7 +100,7 @@ Consider `S001` `[10000, 14000)` sampled at 12 fps and placed at edit time `[200
 
 ## When to leave a skill out
 
-Stop before applying a Skill when its scope is unmet, including `별도 요청` Skills without an explicit user chat request, taste Skills during open-choice Pilot comparison, graphic engine Skills without an isolated VM renderer, or assets lacking confirmed rights. Never treat a Skill lookup as delegation or automatic execution.
+Stop before applying a Skill when its scope is unmet, including `별도 요청` Skills without an explicit user chat request, taste Skills during Pilot comparison, graphic engine Skills without an isolated VM renderer, or assets lacking confirmed rights. Never treat a Skill lookup as delegation or automatic execution.
 
 Next, pick only the Skills required for the current stage and engine, apply their output directly to `edit.json`, `gfx/`, or user chat as scoped, and hand off to Coordinator adoption or user review.
 

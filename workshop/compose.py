@@ -133,6 +133,8 @@ def words_of(plan, effect):
                  if isinstance(name, str) and row.id == name), None)
     if not item:
         raise WorkshopError(f"{effect['id']}: {'titles' if title else 'captions'}에 적은 id여야 합니다.")
+    if getattr(item, "pin", False):
+        raise WorkshopError(f"{effect['id']}: 장소 핀은 좌상단에 유지하고 장면 합성에 쓰지 마세요.")
     return item
 
 
@@ -385,7 +387,7 @@ def shape_of(plan, item):
     plain = {"font_size": 48 if title else 54, "outline": 3, "spacing": 0}
     look, keys = (item.style.look, item.style.keys) if item.style else (plain, ())
     align = lettering.ALIGNS[look.get("align", "left" if title else "center")]
-    return look, keys, align, not title and not item.top
+    return look, getattr(item, "motion", keys), align, not title and not item.top
 
 
 def roomy(plan, effect):
@@ -413,7 +415,7 @@ def script(plan, effect, rects):
     fields = events.partition("\n")[0].split(",", 9)
     if len(fields) != 10:
         raise WorkshopError(f"{effect['id']}: 합성에 쓸 글자를 만들지 못했습니다.")
-    text = fields[9].partition("}")[2] if item.style else fields[9]
+    text = lettering.words(item)
     look, keys, align, bottom = shape_of(plan, item)
 
     def stamp(frame):

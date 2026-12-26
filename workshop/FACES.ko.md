@@ -1,0 +1,62 @@
+# Workshop 1.5 얼굴 가림
+
+[English](FACES.md) · [Workshop CLI](README.ko.md)
+
+Coordinator가 Brief의 `face_roles`에 필수 가림 대상을 기록한 작품에 적용한다. 요청이 없으면 `presence`와 `face_blur`를 모두 생략한다. 가림은 출력 영상에만 적용한다. 원본 관찰과 전달의 제한은 배정 전에 따로 적용한다. 계약 1.4로 시작한 작품은 [기존 얼굴 가림 방식](README.ko.md#얼굴-가림)을 유지한다.
+
+## 감독
+
+영상 컷과 허용된 원본 오버레이마다 필수 역할별로 등장 상태가 일정한 구간을 나눠 `presence`에 적는다. 한 컷에는 장면 하나를 쓰고 장면이나 회전이 바뀌면 컷을 나눈다. 예시의 ID는 실제 배정에서 받은 것으로 바꾼다.
+
+```json
+{
+  "presence": [{
+    "source_revision":"S001/v1", "scene":"sc2", "time_base":"1/1000",
+    "start_pts":12000, "end_pts":14800, "role":"husband",
+    "presence":"visible", "evidence":["34f32e8688b74fc7993578a2eb30cfb7"]
+  }]
+}
+```
+
+- 등록한 원본 판과 그 원본의 시간 단위를 쓴다. 원본 PTS 구간은 시작을 포함하고 끝을 뺀다. 사진은 `1/1000`에서 `[0,1)`을 쓴다. `scene`을 생략하면 컷 ID가 된다. `evidence`는 이 배정의 `observe --source` 화면 관찰 ID 목록이다. 여러 건을 합쳐 해당 구간 전체를 포함해도 된다.
+- 검출하지 못한 옆얼굴도 보이면 `visible`이다. 화면에서 부재를 확인한 경우에만 `absent`를 쓴다. 이때 확인하지 않은 얼굴이 검출되면 다시 본다. `uncertain`, 누락 또는 근거가 없는 구간은 검토가 필요하다. 목소리만으로 화면에 보인다고 판단하지 않는다.
+- 담당 감독 세션이 `.venv/bin/python -m workshop face-track --run example --task dir-a --edit`을 실행한다. 선택 옵션 `--profile`은 배정값과 같아야 한다. 처음에는 효과 없이 시작한다. Coordinator가 로컬 근거로 역할을 확인하면 이 배정에서 받은 분석과 트랙 별칭으로 효과를 적는다.
+- 원본의 얼굴이 최종 구도에서 완전히 잘린 것을 확인했다면 `visible`을 유지하고 해당 판의 `framing` ID를 `outside`에 넣을 수 있다. 기울기와 합성이 없는 단순 컷에서 확인된 역할의 얼굴과 여백이 매 프레임 화면 밖으로 나갈 때만 예외를 인정한다. 편집판과 구도가 달라지면 다시 확인한다.
+
+```json
+{
+  "effects": [{
+    "type":"face_blur", "start_ms":0, "end_ms":2800,
+    "selection":"include", "analysis":"ft07", "tracks":["t03"],
+    "preset":"auto", "strength":"standard"
+  }]
+}
+```
+
+시각은 **속도 적용 후** 컷 첫 화면부터 센 밀리초이며 끝은 뺀다. `include`와 `exclude`는 중복 없는 트랙을 하나 이상 적는다. `all`에는 `tracks`를 생략한다. 선택된 얼굴은 역할과 강도를 확인해야 한다. 제외할 사람을 놓치면 해당 선택은 보류한다. 강도가 다르면 효과를 나눈다. 필수 대상은 `standard`, 시선을 끄는 `bystander` 또는 `bystander-<id>`만 `light`로 가린다. 그 밖의 인물에게 효과를 만들지 않는다. 사용자가 요청해 Brief의 `privacy`에 기록한 대상과 구간만 따로 나눠 `preset: privacy`와 `strength: strong`을 함께 쓴다. 실제 출력 단계에서 결정된 프리셋을 편집표에 복사하지 않는다.
+
+옆얼굴 미검출이나 교차 구간은 수동 효과로 교체한다. `target`은 역할이다. `box` 하나는 그 자리에 고정된다. 이동하면 `box` 대신 `keys`를 쓴다. 각 키는 `at_ms`와 `box`를 갖고, 시각은 증가하며 처음과 마지막 표시 프레임까지 덮는다. 좌표는 회전한 뒤 기울기·크롭·확대 전 원본의 `[x,y,폭,높이]` 비율이다.
+
+```json
+{"type":"face_blur","target":"husband","start_ms":0,"end_ms":2800,"box":[0.31,0.15,0.18,0.24]}
+```
+
+수동 효과의 기본값은 `auto`와 `standard`다. 다른 보완이 어렵고 요청을 충족할 때만 `temporary: {"method":"…","reason":"…"}`를 제안한다. 임시 허용은 승인용 판에 이어지지 않는다. 수정할 때마다 `face-track`을 다시 실행한다.
+
+## Coordinator
+
+[배정 기록](README.ko.md)에 정확한 배정, 위치, 프로필, 직접 확인한 근거와 현재 기준 ID를 쓴다.
+
+1. `role_required`이면 로컬 표본 PTS와 상자를 허용된 화면, 미리 받은 단서와 대조한다. `kind=role` 확인은 분석 근거를 사용하고 `value`에 `source_revision, scene, time_base, start_pts, end_pts, analysis, track, role`을 적는다. 사람을 구분할 수 있는 구간만 확인한다. 옆에 있는 트랙에 역할을 넘기지 않는다.
+2. `mask_check_required`이면 최신 스냅샷으로 `purpose=mask_check`인 `extract`를 요청한다. 제안한 구간 전체를 실제 구도에서 25 fps로 확인한다. 강도와 다른 인물 침범 여부를 보고 적합할 때만 구간 출력 근거로 `manual` 또는 `temporary`를 확인한다. `value`에는 정확히 `role, cut, from_frame, to_frame, mask_id`를 넣는다. 프레임 번호는 전체 편집의 25 fps 시간축이며 끝을 뺀다.
+3. 미결 결과는 내부에서만 쓴다. 확인 저장만으로 전달할 수 없다. 감독이 다시 대조하여 필수 미결이 0개여야 한다. 확인은 해당 해상도에만 유효하다. 540p에서 360p로 내리면 다시 확인한다. 25 fps의 부분집합인 12.5 fps에는 그 근거를 재사용할 수 있다.
+4. 승인용 판은 25 fps 전체를 대조한다. 분석이 달라지면 서로 다른 공통 PTS가 두 개 이상이고 모든 공통 표본에서 IoU가 0.5 이상이며 양방향으로 유일하게 대응해야 한다. `track_rebind_required`나 `temporary_mask`이면 같은 감독에게 이전 판을 기준으로 새 `conform` 판을 맡긴다. 가림만 고친다. `analysis_refresh_required`이면 이전 배정 별칭을 새 판에서 대응한 별칭으로 바꾼다. 새 수동 위치는 720p에서 확인한다. 세부 구간을 다시 정하고 동결한 마스크가 1080p 세부 출력과 Master에 제대로 적용됐는지 확인한다. 문제가 남으면 전달을 멈추고 해당 판을 다시 만든다.
+
+## 로컬 실행 환경
+
+`auto`는 pilot, micro, balanced에서 `fast`, conform에서 `natural`이다. 원본 PTS에 따라 25 fps 기준 약 5프레임 또는 2~3프레임 간격으로 검출한다. 강한 보호를 요청했거나 이동이 불확실한 구간은 더 자주 확인한다. FilmVision은 레이어마다 회전·구도 적용 전 동결한 타원을 부드러운 경계로 흐린다. 장면 경계, 이동, 평활화, 강도와 여백은 초기 설정이다. 교차, 옆얼굴, 반사, 화면 가장자리를 특히 살핀다. 명령 성공만으로 식별할 수 없는 상태라고 단정할 수 없다.
+
+- Apple silicon CPU, [OpenCV](https://github.com/opencv/opencv) 본체(Apache-2.0), `opencv-python-headless==4.13.0.92`, OpenCV 런타임 `4.13.0`을 쓴다. 재배포 전 wheel에 포함된 다른 구성 요소의 조건도 검토한다.
+- [YuNet 원 프로젝트](https://github.com/ShiqiYu/YuNet)와 [OpenCV Zoo 배포 파일](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet)의 출처를 구분한다. 채택한 파일은 `cache/models/face_detection_yunet_2023mar.onnx`이고 SHA-256은 `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4`이다. 허용된 복사본에는 `cache/models/yunet-LICENSE`의 MIT 고지를 유지한다.
+- `cache/models/yunet-approved.json`의 `sha256`, `opencv`, `approved: true`가 승인한 값과 맞아야 한다. 런타임이 없거나 모델이 일치하지 않아도 수동 위치를 쓸 수 있다. Workshop은 내려받지 않는다. 버전 변경 전 호환성·출처·재배포 조건을 다시 검토한다.
+- `private/cache/faces/`와 `private/face_tracks/`는 로컬에서만 보관한다. 얼굴 임베딩이나 썸네일 모음은 만들지 않는다. Coordinator에게는 원본에서 대조할 위치를 제공한다. 재현에 필요한 동결 좌표와 설정은 유지하며 생성 가능한 캐시만 추후 정리 대상으로 둔다.

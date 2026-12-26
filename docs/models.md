@@ -1,6 +1,6 @@
 # What each session can open
 
-**English** · [한국어](models.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
+**English** · [한국어](models.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
 
 Report only what an authorized tool actually returned to this session. A saved file, a path in an Orca request or a player on the Mac tells you nothing about what the model saw or heard. Do not probe access with a trial call.
 
@@ -12,7 +12,7 @@ Report only what an authorized tool actually returned to this session. A saved f
 
 ## Generation, Return, and Verification
 
-Workshop enforces contract 1.4 in three steps. First, `observe` (`--source`, `--edit`, or `--preview`) checks the Orca session ID, separate picture and sound limits, and input hashes, extracting `[start, end)` in integer milliseconds up to 30 seconds at 1 to 24 fps (default 1 fps, up to 48 frames where `ceil(duration_ms * fps / 1000) <= 48`). It writes files under `observations/` and returns JSON with `path` and `observation.json`. Second, the session opens only those named files with its permitted tools. Third, it logs confirmed inspection separately from generated files. Discrete frames never count as continuous playback.
+Workshop enforces contract 1.5 in three steps. First, `observe` (`--source`, `--edit`, or `--preview`) checks the Orca session ID, separate picture and sound limits, and input hashes, extracting `[start, end)` in integer milliseconds up to 30 seconds at 1 to 24 fps (default 1 fps, up to 48 frames where `ceil(duration_ms * fps / 1000) <= 48`). It writes files under `observations/` and returns JSON with `path` and `observation.json`. Second, the session opens only those named files with its permitted tools. Third, it logs confirmed inspection separately from generated files. Discrete frames never count as continuous playback.
 
 <a id="model-assignments"></a>
 <a id="what-each-role-works-with"></a>
@@ -30,9 +30,11 @@ Role assignments pair each agent with concrete session tools, separating request
 
 <a id="the-audiences-response"></a>
 
+Audience sees samples of the first `full_ready:true` `balanced` cut once. Exclude Pilots, interim cuts, supplements and approval details.
+
 ## Statuses and Audio Limits
 
-Frames report actual `at_ms` from the sample time (`null` for photos), leaving gaps unobserved, and one frame never proves motion. `--sound` adds 100 ms `rms_dbfs` levels (`null` for all-zero blocks) and is required for `--transcribe` (local MLX Whisper for Korean) and `--audio`. Keep `ok`, `not_requested`, `no_stream`, `no_frames`, `no_samples`, `unavailable`, and `failed` distinct because an empty `ok` transcript never proves silence. Initial owner observation, all Pilots, and Opus receive no WAV. Elsewhere, listening counts only when the Coordinator records a permitted `audio_tool` returning audio. Otherwise tone, noise, overlapping speech, and mix stay open for playback.
+Frames report actual `at_ms` from the sample time (`null` for photos), leaving gaps unobserved, and one frame never proves motion. `--sound` adds 100 ms `rms_dbfs` levels (`null` for all-zero blocks) and is required for `--transcribe` (local MLX Whisper for Korean) and `--audio`. Keep `ok`, `not_requested`, `no_stream`, `no_frames`, `no_samples`, `unavailable`, and `failed` distinct because an empty `ok` transcript never proves silence. Initial owner observation, Pilots, micro cuts, and Opus receive no WAV. Elsewhere, listening counts only when the Coordinator records a permitted `audio_tool` returning audio. Otherwise tone, noise, overlapping speech, and mix stay open for playback.
 
 <a id="how-calls-are-limited"></a>
 

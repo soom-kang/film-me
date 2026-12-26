@@ -1,0 +1,62 @@
+# Face masks in Workshop 1.5
+
+[한국어](FACES.ko.md) · [Workshop CLI](README.md)
+
+Use this contract when the owner has set required roles in the Brief's `face_roles`. With no such request, omit both `presence` and `face_blur`. A mask affects the rendered film only. Apply production and transfer restrictions before assigning or observing material. Keep contract 1.4 edits on their original [face blur path](README.md#face-blur).
+
+## Director
+
+On each picture cut and permitted source overlay, add one `presence` row per continuous appearance state for every required role. Use the same scene within a cut, splitting on a cut or rotation change. These are fields of a cut, shown with example IDs.
+
+```json
+{
+  "presence": [{
+    "source_revision":"S001/v1", "scene":"sc2", "time_base":"1/1000",
+    "start_pts":12000, "end_pts":14800, "role":"husband",
+    "presence":"visible", "evidence":["34f32e8688b74fc7993578a2eb30cfb7"]
+  }]
+}
+```
+
+- Use the registered source and its time base. Source PTS ranges include the start and exclude the end. A still uses `[0,1)` at `1/1000`. Omitted `scene` defaults to the cut ID. Evidence must reference this assignment's actual `observe --source` picture observations spanning the interval. Provide more than one ID if necessary.
+- Mark `visible` even for a face missed by detection. Mark `absent` only after checking the image. An unexplained face conflicts with absence. Missing, uncertain (`uncertain`) or unsupported appearances need review. Audio alone cannot establish presence.
+- Run `.venv/bin/python -m workshop face-track --run example --task dir-a --edit` in the assigned Director session. The optional `--profile` must match the assignment. Start without effects. The owner checks local evidence and confirms roles. Use only the resulting analysis and track aliases for this assignment.
+- After verifying that the final framing fully removes a face, keep `visible` and put the current `framing` ID in `outside`. The exception requires a confirmed track entirely outside the canvas, including margins, on every affected frame of a simple cut without tilt or composites. Recheck after any framing or revision change.
+
+```json
+{
+  "effects": [{
+    "type":"face_blur", "start_ms":0, "end_ms":2800,
+    "selection":"include", "analysis":"ft07", "tracks":["t03"],
+    "preset":"auto", "strength":"standard"
+  }]
+}
+```
+
+Effect times are milliseconds from the first displayed frame of this cut **after** speed changes, with the end excluded. Choose `include` or `exclude` with a nonempty, unique list of tracks. With `all`, omit `tracks`. All selected faces need confirmed roles and compatible strengths. Losing an excluded face stops that selection. Separate effects for different strengths. Use `standard` for a required role and `light` only for a distracting `bystander` or `bystander-<id>`. Leave other people clear. Split off any explicitly authorized Brief `privacy` interval and use `preset: privacy` with `strength: strong` there alone. Never put resolved presets in an edit.
+
+For a missed profile or a crossing, replace the affected interval with a manual effect. Use the role as `target`. A single `box` stays fixed. For movement, replace it with `keys` containing increasing `at_ms` and `box` pairs that span the first and last displayed frames. Boxes use `[x,y,width,height]` fractions of the upright source before tilt, crop or zoom.
+
+```json
+{"type":"face_blur","target":"husband","start_ms":0,"end_ms":2800,"box":[0.31,0.15,0.18,0.24]}
+```
+
+Manual defaults are `auto` and `standard`. Use `temporary: {"method":"…","reason":"…"}` only when other repairs fail and the Brief still permits the result. A draft exception cannot pass into conform. Re-run `face-track` after each change.
+
+## Owner
+
+Use [task records](README.md) with the exact assignment, place, profile, evidence and current basis.
+
+1. For `role_required`, match the local sample PTS and box to authorized pictures and known cues. A `confirm` of kind `role` uses the analysis basis and a value containing `source_revision, scene, time_base, start_pts, end_pts, analysis, track, role`. Confirm only the unambiguous interval. An identity is never inferred from a nearby track.
+2. For `mask_check_required`, request `extract` with purpose `mask_check` on the current snapshot. Check the entire proposed interval at 25 fps in its actual framing. Confirm `manual` or `temporary` against the extract basis, giving exactly `role, cut, from_frame, to_frame, mask_id`. Frame ranges use the global 25 fps clock, end excluded. Check the strength and any overlap with bystanders. Return unusable proposals for repair.
+3. Keep pending results internal. A saved confirmation alone cannot authorize sharing. The Director repeats analysis until no required range is pending. Confirmations apply at the checked resolution only. Recheck 540p masks when switching to 360p. Display at 12.5 fps may reuse the checked 25 fps subset.
+4. At conform, verify all 25 fps frames. Changed analyses require an unambiguous match in both directions, at least two common PTS and IoU ≥ 0.5 at every common sample. Resolve `track_rebind_required` or `temporary_mask` in a new conform assignment for the same Director with the prior edit as base. Preserve the edit apart from mask repairs. For `analysis_refresh_required`, replace the previous assignment's alias with the current one after checking the match. Check manual replacements at 720p. Reconfirm detail ranges and inspect the actual 1080p detail and Master outputs using the frozen masks. If those fail, stop delivery and reopen the affected decision.
+
+## Local runtime
+
+`auto` resolves to `fast` in pilot, micro and balanced, and `natural` in conform. Sampling uses source PTS at roughly five or two to three 25 fps frame intervals. Privacy and uncertain movement use denser sampling. FilmVision applies the frozen, feathered ellipse on each layer before rotation and layout. Scene cutoffs, movement, smoothing, strength and blur margins are initial settings. Inspect results especially at crossings, in profile, in reflections and near edges. A successful command cannot establish that a face is unrecognizable.
+
+- Apple silicon CPU, [OpenCV](https://github.com/opencv/opencv) core (Apache-2.0), `opencv-python-headless==4.13.0.92`, OpenCV runtime `4.13.0`. Review the wheel's bundled components separately before redistribution.
+- [YuNet upstream](https://github.com/ShiqiYu/YuNet) and [OpenCV Zoo export](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) are separate sources. The selected local export is `cache/models/face_detection_yunet_2023mar.onnx`, SHA-256 `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4`. Retain the MIT notice in `cache/models/yunet-LICENSE` with any authorized copies.
+- Local `cache/models/yunet-approved.json` must match the approved `sha256`, `opencv` runtime and `approved: true`. An unavailable runtime or mismatched model leaves manual placement available. Workshop performs no download. Reassess compatibility, provenance and redistribution terms before updating these pins.
+- Keep `private/cache/faces/` and `private/face_tracks/` local. No facial embeddings or thumbnail archive are produced. Owner-only notes refer to source positions. Keep frozen coordinates and settings for reproduction. Only rebuildable caches are candidates for later cleanup.

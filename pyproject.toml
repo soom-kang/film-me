@@ -1,10 +1,11 @@
 [project]
 name = "film-me"
-version = "1.4.1"
+version = "1.5.0"
 description = "여행·일상 영상을 로컬에서 한국어 브이로그로 편집하는 macOS 프로젝트"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "mlx-whisper==0.4.3",
+    "opencv-python-headless==4.13.0.92",
 ]
 
 [tool.uv]

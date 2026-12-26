@@ -8,6 +8,7 @@ import functools
 import itertools
 import os
 import shutil
+import unicodedata
 from pathlib import Path
 
 from .core import WorkshopError, cache_dir, file_digest, ready, regular, scratch
@@ -33,6 +34,70 @@ MOTIONS = {
     "rise-small": ((0, 0, 14, 0.7, 1, "smooth"), (220, 0, 0, 1, 1, "smooth")),
     "soft": ((0, 0, 0, READABLE, 1, "smooth"), (200, 0, 0, 1, 1, "smooth")),
 }
+KINETIC = {**MOTIONS, "pop": ((0, 0, 4, 1, 0.92, "smooth"), (120, 0, 0, 1, 1.1, "smooth"),
+                              (280, 0, 0, 1, 1, "smooth"))}
+ACCENT = r"{\1c&H59D7FF&}"
+# ASS vector coordinates on the 1920 × 1080 canvas. The inner contour winds backwards.
+PIN = (r"{\an7\pos(72,62)\p1\bord2\shad0\1c&H4545EF&\3c&HFFFFFF&}"
+       "m 17 46 b 15 43 0 28 0 17 b 0 7 7 0 17 0 b 27 0 34 7 34 17 "
+       "b 34 28 19 43 17 46 m 17 10 b 13 10 10 13 10 17 b 10 21 13 24 17 24 "
+       r"b 21 24 24 21 24 17 b 24 13 21 10 17 10{\p0}")
+
+
+def bind(item, raw, where, fps, *, title=False):
+    """Validate the built-in presets before observation, adoption or rendering."""
+    item.pin, item.emphasis = raw.get("pin", False), None
+    if type(item.pin) is not bool:
+        raise WorkshopError(f"{where}: pin은 true 또는 false입니다.")
+    if "emphasis" in raw:
+        word = raw["emphasis"]
+        if not isinstance(word, str) or not word.strip() or not word.isprintable():
+            raise WorkshopError(f"{where}: emphasis는 강조할 단어입니다.")
+        word = unicodedata.normalize("NFC", word)
+        if item.text.find(word) == -1 or item.text.find(word) != item.text.rfind(word):
+            raise WorkshopError(f"{where}: emphasis는 자막 안에 한 번만 나오는 구절이어야 합니다.")
+        item.emphasis = word
+    item.motion = item.style.keys if item.style else ()
+    if "motion" in raw:
+        name = raw["motion"]
+        if not isinstance(name, str) or name not in KINETIC or item.motion:
+            raise WorkshopError(f"{where}: 움직임은 스타일 또는 자막에 내장 motion 한 개만 적으세요.")
+        item.motion = KINETIC[name]
+    look = item.style.look if item.style else {}
+    if item.pin and (item.motion or look.get("align", "left") != "left"
+                     or look.get("margin_y", 60) != 60):
+        raise WorkshopError(f"{where}: 핀은 움직이지 않는 좌상단 지명에만 쓸 수 있습니다.")
+    if not (item.motion or item.emphasis or item.pin):
+        return
+    hold = (item.f1 - item.f0) * 1000 / fps - (item.motion[-1][0] if item.motion else 0)
+    if hold < (800 if item.pin else 400):
+        raise WorkshopError(f"{where}: 움직임 뒤 글자를 읽을 시간이 부족합니다.")
+    scale = max([1, *(key[4] for key in item.motion)])
+    size = look.get("font_size", 48 if title else 54)
+    for line in item.text.splitlines():
+        units = sum(1 if unicodedata.east_asian_width(c) in "WF" else 0.65 for c in line)
+        width = (size * units + look.get("spacing", 0) * len(line)) * scale
+        if not line.strip() or width > (1690 if item.pin else 1720):
+            raise WorkshopError(f"{where}: 글자가 안전 영역을 넘습니다. 두 줄 안에서 나누세요.")
+
+
+def words(item):
+    """Escape each author-provided span before adding only Workshop-owned ASS tags."""
+    def escape(text):
+        clean = text.replace("\\", "\\\u2060").replace("{", "\\{").replace("}", "\\}")
+        return "\\N".join(clean.splitlines())
+
+    word = getattr(item, "emphasis", None)
+    if not word:
+        return escape(item.text)
+
+    def highlight(line):
+        before, match, after = line.partition(word)
+        if not match:
+            return escape(line)
+        return escape(before) + ACCENT + escape(word) + r"{\1c}" + escape(after)
+
+    return "\\N".join(highlight(line) for line in item.text.splitlines())
 
 
 @functools.lru_cache(maxsize=8)
@@ -106,19 +171,20 @@ def style_line(name, style):
             "2,80,80,64,1")
 
 
-def phases(style, place, first, last, fps, width, height):
+def phases(style, place, first, last, fps, width, height, *, motion=None, pin=False):
     """[first, last)를 모양이 같은 프레임끼리 묶어 (시작, 끝, 앞에 붙일 태그)로 준다.
 
     place는 bottom, top, title이다. 정렬과 여백을 따로 정하지 않으면 기본 자막과 지명의 자리를 쓴다.
     """
-    look, title = style.look, place == "title"
+    look, title = style.look if style else {}, place == "title"
+    keys = motion if motion is not None else style.keys
     align = look.get("align", "left" if title else "center")
     side, margin = 72 if title else 80, look.get("margin_y", 60 if title else 64)
-    x = {"left": side, "center": width / 2, "right": width - side}[align]
+    x = {"left": 122 if pin else side, "center": width / 2, "right": width - side}[align]
     y = height - margin if place == "bottom" else margin
     corner, found = ALIGNS[align] + (0 if place == "bottom" else 6), []
     for frame in range(first, last):
-        dx, dy, opacity, scale = value_at(style.keys, (frame - first) * 1000 / fps)
+        dx, dy, opacity, scale = value_at(keys, (frame - first) * 1000 / fps)
         size = round(scale * 100, 2)
         tags = (f"{{\\an{corner}\\pos({round(x + dx, 2)},{round(y + dy, 2)})\\fscx{size}"
                 f"\\fscy{size}\\alpha&H{round((1 - opacity) * 255):02X}&}}")

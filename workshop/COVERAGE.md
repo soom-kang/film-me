@@ -1,0 +1,107 @@
+# Source evidence and coverage for contract 1.5
+
+**English** · [한국어](COVERAGE.ko.md) · [Workshop CLI](README.md) · [Observation guide](../docs/observation.md)
+
+Use this reference inside an authorized v8 production workspace. The Coordinator owns registration, exclusions, handoff and the report. Workers submit only the files in their assignment. The chat user makes editorial decisions in chat.
+
+<a id="sources"></a>
+
+## Register the allowed inputs
+
+Start a new project from the Film Me root after checking the Coordinator, matching versions and permission to read each **whole file** locally. Put the comparison event first when known. If a file is only partly authorized for local reading, request a separate permitted file. Keep the missing input unresolved until it is supplied or the user explicitly excludes it.
+
+```bash
+.venv/bin/python -m workshop start --workflow v8 --run example input/event input/trip
+.venv/bin/python -m workshop list --run example
+```
+
+Workshop records pending items before opening individual files. It hashes the entire file locally, checks the file handle and path before and after reading, and verifies the same file still backs the stream description. Only confirmed versions may be assigned. The Run lock is released between files. Reopen the original path with `start --run example PATH` after repair. Reconnecting without paths leaves unresolved items in place.
+
+- `inputs.sources` contains aliases, versions and `tracks`. Each available `picture` or `sound` track gives `time_base`, `first_pts` and exclusive `end_pts`. A still gives `picture.photo_id`. File paths and source hashes stay local.
+- `inputs.ask` and `inputs.failures` contain `id` and `reason`. A failure without an existing source gets a stable `F…` alias. The item stays in the denominator even when its duration is unknown. Reopening it successfully replaces the placeholder with the actual tracks.
+- Apply user restrictions before observation or assignment. The `limits` action replaces the whole list. Each source item needs a nonempty `reason`. Use an ID such as `S001` for a confirmed source, or the exact unresolved ID for a whole-item exclusion. For a registered source, `"track":"picture"` or `"track":"sound"` restricts one track. Omitting `track` covers both. Omit `ranges` for the full duration, otherwise use nonempty half-open source millisecond pairs. Restrict each task's picture and sound permissions separately.
+- A Director's `drop` decision still requires evidence and a current source. Only a user's explicit exclusion removes material from the survey.
+
+<a id="evidence"></a>
+
+## Issue observation evidence
+
+The worker uses the actual bound session. For a permitted six-second source interval, the command can be written as follows.
+
+```bash
+.venv/bin/python -m workshop observe --run example --task scout01 --source S001 --from-ms 0 --to-ms 6000 --fps 2 --sound --transcribe
+```
+
+Only request authorized tracks. Each call covers at most 30 seconds and 48 pictures at 1–24 fps. Use `--no-picture --sound` for sound alone. Stills start at zero with `"picture":"all"`. Do not request levels, transcripts or audio for forbidden sound. WAV requires `--sound --audio` and an authorized `audio_tool` on that session. The initial owner, Pilot workers and Opus cannot receive WAV.
+
+Open only the listed files under the returned relative `path`. Record the actual `evidence_id` from a source observation. `picture.frames[].at_pts` identifies the sampled source frame and is null for stills. Images, levels and transcripts do not prove playback or listening. Document which samples were opened and what remains uncertain. For dialogue and reactions, inspect adjacent intervals from the lead-in through the aftermath. For stable scenery, compare beginning, middle and end, surrounding events and sound changes. Inspect each still in context and check the actual stream inventory before treating video as silent.
+
+Both Pilot sessions must be connected to the same pair and common inputs. Issue matching source observations to both, including additions. Each common moment's PTS and track clock must fall within a successful observation. Use PTS 0 at `1/1000` for a still. Repeat a failed transcription on both sides after repair. Workshop compares the resulting material before anonymous comparison. One local writer prepares a sample bundle for matching source content, version, interval, settings and restrictions. Workshop rechecks the assignment and permissions and issues separate copies and IDs. No worker receives the peer's request, location or reuse statistics. An edit or preview observation cannot serve as a source receipt.
+
+<a id="ranges"></a>
+
+## Hand off the survey
+
+Scout and Close look each write `coverage.json` under their own `packets/NAME/`. The selected full Director can also observe gaps after approval 1. Include `coverage.json` in the completed task's `outputs`. Only the Director adds judgments in the assigned revision's `coverage.json` and includes `moments.md` in `outputs` alongside the edit. Record the same IDs and reasons there. Hand off observations after their writer has stopped. The Coordinator can give the assigned Director the relevant range IDs without opening another worker's folder.
+
+This example illustrates the shape for a Director who observed a six-second picture range. Replace the placeholder with an actual local receipt. Use the source's own PTS scale.
+
+```json
+{
+  "ranges": [
+    {
+      "range_id": "scene01-picture",
+      "source": "S001/v1",
+      "track": "picture",
+      "time_base": "1/1000",
+      "start_pts": 0,
+      "end_pts": 6000,
+      "method": "samples",
+      "evidence": ["<evidence_id>"],
+      "unverified": []
+    }
+  ],
+  "decisions": [
+    {"range_id": "scene01-picture", "decision": "keep", "reason": "The reaction completes the exchange."}
+  ]
+}
+```
+
+- `ranges` is required. Each new observation has a unique `range_id` across the Run. For judgments alone use `"ranges":[]` and refer to previously adopted range IDs inside the Director's assignment. `decisions` is optional. Each item selects `keep` or `drop` with a nonempty `reason`.
+- Submit separate rows for `picture` and `sound`. Times use integer `[start_pts,end_pts)` in the matching track. For a still, replace all three timing fields with `"photo_id":"S001/v1"` using the actual ID. List any unresolved subintervals in `unverified` as pairs on the same PTS clock. Leave unobserved photos pending by omitting their rows.
+- `evidence` holds source receipt IDs from that assignment. The covered interval must fit the assigned track and the union of the issued groups after removing unresolved subintervals. A second observation can fill a gap. Keep the original records intact.
+
+| Track | `method` | Meaning |
+| --- | --- | --- |
+| Picture | `samples` | Actual picture samples inspected |
+| Sound | `indirect` | Levels and optional transcript support the judgment |
+| Sound | `heard` | The worker actually heard the audio through an authorized tool. A WAV receipt is required |
+| Sound | `listen_required` | Meaning depends on listening and a permitted route exists. Supply `reason`. Empty evidence is allowed |
+| Sound | `unavailable` | Required audio or a permitted route is missing. Supply `reason`. Empty evidence is allowed |
+| Sound | `mix` | Only mix preference remains for the user. The interval appears in `mix_checks` |
+
+A required listening gap needs a valid listening record and Director judgment before it clears. Never enter `heard` based on a file, waveform or transcript alone. `sound.source_pts` gives the actual captured interval, which can be shorter than requested. If required sound is missing entirely, use `unavailable` with the `no_stream` observation, an empty `unverified` list and no time fields. Otherwise silent footage needs only its picture record.
+
+<a id="report"></a>
+
+## Read the owner report
+
+```bash
+.venv/bin/python -m workshop coverage --run example
+```
+
+`pending` gives the missing source spans, photo IDs or unresolved aliases. The report partitions overlaps at observation boundaries and counts each allowed interval once per source version and track. `total_ranges = completed_ranges + pending_ranges`. `blocked_ranges` is a subset of pending. `hashing` gives bytes read and elapsed milliseconds when a content check was needed.
+
+| Exit | Action |
+| --- | --- |
+| `0 ready` | Every allowed item has evidence and a judgment. Check story, effects, masks, rights and the actual output separately |
+| `2 review` | Complete only the remaining observations, listening or Director judgments |
+| `3 blocked` | Resolve missing input, access, changed content or required audio first. A film with no usable inputs cannot pass |
+
+A Pilot can proceed on its own surveyed event. An active Director's draft survey can qualify a scoped internal segment or an explicitly requested interim copy using only the relevant visible layers, overlays, audio and caption speech. Keep the global omissions visible. A draft does not complete the full report or authorize delivery.
+
+Before a complete report Workshop compares all allowed content again, including footage dropped by the Director. At other handoffs it rechecks the sources used by that output. On `source_changed`, reopen the current version, renew the affected permissions, assignments and evidence, and repeat dependent decisions. A read failure alone does not prove replacement. The check covers the instant of the read. Changes restored between checks may escape detection.
+
+## Earlier contracts and release evidence
+
+Keep 1.4's metadata-only revision reader and the earlier protected source records on their recorded contracts. Never change a Run's version fields or copy approvals. For compatibility, compare the reader's fields and refusal conditions with authorized original records, then verify actual resume in the original installation and workspace with its original owner. Record the versions, environment, time and outcome separately. A static comparison alone leaves real resume unverified and cannot clear the compatibility requirement.

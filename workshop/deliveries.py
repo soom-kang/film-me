@@ -1,0 +1,441 @@
+"""Tie user decisions to the files actually shown, not to the last render."""
+
+import os
+import secrets
+
+from . import coverage, effects, face_tracks, production as p, protected
+from .core import (
+    CLEAN, WorkflowIssue, digest, ffmpeg, file_digest, folder, inside, lock,
+    now, parse_json, private_dir, read_bytes, regular, run_dir, scratch, stable_digest, write_json,
+)
+from .workflow import LABELS, combination, ident, ids, live, policy, ranges, require, requirements
+
+
+def check_file(path, expected):
+    require(file_digest(regular(path, "output")) == expected, "file_changed")
+
+
+def sources(record, places):
+    return {i["source"] for place in places for i in record["edits"][place]["sources"]}
+
+
+def rendered(run, record, place, profile, key, *, active=True):
+    row = record["renders"].get(place, {}).get(profile, {}).get(ident(key))
+    edit = record["edits"].get(place)
+    require(row and edit and not edit.get("expired") and edit["task"] == row["task"], "render_expired")
+    task = p.pick(record, row["task"])
+    require(not task["expired"] and task["adopted"], "task_expired")
+    if active:
+        p.require_active(record, task)
+    home = private_dir(run, f"renders/{place}/{profile}/{key}")
+    data = read_bytes(home / "binding.json", "binding")
+    require(digest(data) == row["binding_sha256"], "binding_changed")
+    body = parse_json(data, "binding")
+    config = body["rendition"]
+    require(row["path"] == protected.placed_at(home / "preview.mp4")
+            and body["task"] == task["id"] and config["render_id"] == key
+            and body["edit_sha256"] == edit["digest"] and body["preview_sha256"] == row["preview_sha256"]
+            and config["detail_files"] == row["details"] and config["format"] == row["format"]
+            and config["policy"] == policy(record["brief"], profile)
+            and config["adoption"] == task["adoption"] and body["tools"] == protected.tools()
+            and effects.palette(run)["sha256"] == record["brief"]["palette"], "binding_changed")
+    check_file(home / "preview.mp4", row["preview_sha256"])
+    check_file(home / "edit.snapshot.json", edit["digest"])
+    check_file(home / "timeline.json", body["timeline_sha256"])
+    check_file(home / "frozen/manifest.json", body["frozen_sha256"])
+    for part in row["details"]:
+        check_file(inside(part["path"], protected.placed_at(home / "detail")), part["sha256"])
+    if profile == "conform":
+        from .profiles import confirmed_details
+        require(confirmed_details(record, task) == config["details"] == [p["frames"] for p in row["details"]],
+                "details_required", review=True)
+    if row["purpose"] == "full":
+        direction_row = next((a for a in record["approvals"] if a["approval"] == 1), None)
+        require(direction_row and stable_digest(direction_row) == config["direction"], "direction_expired")
+        from . import library
+        survey, _, _ = coverage.totals(record, library.load_book(run))
+        require(survey["status"] == "ready", survey["reason"] or "coverage_required",
+                review=survey["status"] == "review")
+    return row
+
+
+def approved(run, record, rev):
+    consent = next((a for a in record["approvals"] if a["approval"] == 2 and a["rev"] == rev), None)
+    direction_row = next((a for a in record["approvals"] if a["approval"] == 1), None)
+    require(consent and direction_row and stable_digest(direction_row) == consent["direction"],
+            "approval_required")
+    row = rendered(run, record, f"revisions/{rev}", "conform", consent["render_id"])
+    require(row["full_ready"] and consent["shown"] in row.get("deliveries", []) and all(
+        row[k] == consent[k] for k in ("preview_sha256", "binding_sha256", "checked")), "approval_changed")
+    return row
+
+
+def master_record(run, record, rev, attempt):
+    row = next((m for m in record["attempts"] if m["rev"] == rev and m["attempt"] == attempt), None)
+    require(row and row["status"] == "succeeded", "master_required")
+    parent = approved(run, record, rev)
+    require(parent["binding_sha256"] == row["binding_sha256"], "approval_changed")
+    path = f"output/film-flow/{run}/{rev}/{attempt}/master.mp4"
+    require(row["result"]["file"] == path, "master_changed")
+    check_file(inside(path, "output/film-flow"), row["result"]["master_sha256"])
+    return row
+
+
+def check_extract(run, record, row):
+    from .profiles import extract_source
+    task = p.pick(record, row["task"])
+    extract_source(run, record, task, row["request"])
+    path = private_dir(run, f"extracts/{row['place']}/{row['purpose']}/{row['extract_id']}")
+    check_file(path / "binding.json", row["binding_sha256"])
+    for part in row["pieces"]:
+        for item in part.get("segments", [part]):
+            check_file(inside(item["path"], f"{p.BASE}/{run}/private"), item["sha256"])
+
+
+def copy_streams(movie, target, duration_ms):
+    # Strip identifying metadata without re-encoding either stream.
+    ffmpeg("-protocol_whitelist", "file", "-f", "mov", "-i", movie, "-map", "0:v:0",
+           "-map", "0:a:0", "-c", "copy", *CLEAN, target, lasting=duration_ms / 1000)
+    target.chmod(0o400)
+    os.utime(target, (0, 0))
+
+
+def compare(run, record, pair, names):
+    people = [t for t in record["tasks"] if t.get("pair_id") == pair
+              and t.get("profile") == "pilot" and not t["expired"] and t["adopted"]]
+    require(len(people) == 2 and {t["output"] for t in people} == {f"pilot/{n}" for n in names}
+            and len(set(names)) == 2 and len({t["session"] for t in people}) == 2
+            and {t["model"] for t in people} == set(p.ROLES["director"]), "invalid_pair")
+    require(coverage.common(run, *people), "common_evidence_required", review=True)
+    result = []
+    for task in people:
+        place = task["output"]
+        choices = [r for r in record["renders"].get(place, {}).get("pilot", {}).values() if r.get("checked")]
+        require(len(choices) == 1, "output_required", review=True)
+        row = rendered(run, record, place, "pilot", choices[0]["render_id"])
+        result.append({"place": place, **{k: row[k] for k in (
+            "task", "render_id", "binding_sha256", "preview_sha256", "checked", "duration_ms")}})
+    return result
+
+
+def pair_record(run, record, pair, *, shown=True):
+    pair = ident(pair)
+    entry = record["pairs"].get(pair)
+    require(entry and (not shown or entry.get("shown")), "pair_not_shown")
+    chart = run_dir(run) / "receipts" / f"neutral-map-{pair}.json"
+    check_file(chart, entry["map_sha256"])
+    mapping = parse_json(read_bytes(chart, "neutral-map"), "neutral-map")
+    require(mapping["members"] == entry["members"] and mapping["pair_id"] == pair, "map_changed")
+    home = private_dir(run, "neutral") / pair
+    for label, member in entry["members"].items():
+        row = rendered(run, record, member["place"], "pilot", member["render_id"])
+        require(all(member[k] == row[k] for k in ("binding_sha256", "preview_sha256", "checked", "task")),
+                "pair_changed")
+        check_file(home / label, member["copy_sha256"])
+    check_file(home / "moments.json", mapping["timetable_sha256"])
+    return entry
+
+
+def pair_result(run, pair, entry):
+    home = private_dir(run, "neutral") / pair
+    return {"pair_id": pair, "basis": entry["basis"], "files": [
+        protected.placed_at(home / label) for label in LABELS],
+        "timetable": protected.placed_at(home / "moments.json")}
+
+
+def neutral(run, pair, names):
+    pair = ident(pair)
+    with lock(private_dir(run, "locks/neutral")), scratch(run) as room:
+        with p.ledger(run, wait=True) as record:
+            if pair in record["pairs"]:
+                entry = pair_record(run, record, pair, shown=False)
+                places = [x["place"] for x in entry["members"].values()]
+                require(set(places) == {f"pilot/{n}" for n in names}, "pair_changed")
+                p.recheck(run, record, sources(record, places))
+                return pair_result(run, pair, entry)
+            candidates = compare(run, record, pair, names)
+        members = {}
+        copies = list(candidates)
+        secrets.SystemRandom().shuffle(copies)
+        made = room / "public"
+        made.mkdir(mode=0o700)
+        moments = p.pick(record, copies[0]["task"])["common"]["moments"]
+        table = {m["id"]: {} for m in moments}
+        for label, member in zip(LABELS, copies, strict=True):
+            movie = private_dir(run, f"renders/{member['place']}/pilot/{member['render_id']}") / "preview.mp4"
+            copy_streams(movie, made / label, member["duration_ms"])
+            members[label] = member | {"copy_sha256": file_digest(made / label)}
+            checks = record["confirmations"][member["checked"]]["value"]["checks"]
+            for moment, times in table.items():
+                times[label] = 40 * min(c["from_frame"] for c in checks if c["requirement_id"] == moment)
+        write_json(made / "moments.json", {"ms": table}, mode=0o400)
+        mapping = {"pair_id": pair, "members": members, "timetable_sha256": file_digest(made / "moments.json")}
+        home = private_dir(run, "neutral") / pair
+        chart = folder(f"{p.BASE}/{run}/receipts") / f"neutral-map-{pair}.json"
+        staged = room / "mapping.json"
+        write_json(staged, mapping, new=True, mode=0o600)
+        with p.ledger(run, wait=True, publish=[(staged, chart), (made, home)]) as record:
+            require(not os.path.lexists(home) and not os.path.lexists(chart)
+                    and candidates == compare(run, record, pair, names), "pair_changed")
+            p.recheck(run, record, sources(record, [x["place"] for x in candidates]))
+            entry = mapping | {"basis": "pair" + stable_digest(mapping)[:32],
+                               "map_sha256": file_digest(staged), "at": now()}
+            record["pairs"][pair] = entry
+            record["metrics"]["events"].append({"kind": "comparison", "end": now(), "pair_id": pair})
+        return pair_result(run, pair, entry)
+
+
+def direction(run, record, body, said):
+    p.shape(body, {"decision", "text", "pair_id", "base_label"},
+            {"elements", "adjustments", "micro_render_id", "difference_text"})
+    pair = pair_record(run, record, body["pair_id"])
+    mix = combination(body)
+    place = pair["members"][mix["base_label"]]["place"]
+    depends = [m["place"] for m in pair["members"].values()]
+    task = p.pick(record, pair["members"][mix["base_label"]]["task"])
+    proof = {"pair_id": pair["pair_id"], "shown": pair["shown"], "pair_sha256": pair["map_sha256"],
+             "common": task["common"], "policy": task["policy"], "brief_revision": task["brief_revision"]}
+    micros = pair.get("micros", [])
+    if micros:
+        last = micros[-1]
+        require(body.get("micro_render_id") == last["render_id"], "latest_micro_required")
+        row = rendered(run, record, last["place"], "micro", last["render_id"])
+        require(row.get("shown") == last["shown"] and row["preview_sha256"] == last["sha256"],
+                "micro_changed")
+        depends.append(row["place"])
+        if p.pick(record, row["task"])["mix"] == mix:
+            proof["micro"] = last
+        else:
+            proof["difference_text"] = p.words(body.get("difference_text"), "difference_text")
+            proof["superseded_micro"] = last
+    else:
+        require("micro_render_id" not in body, "micro_not_shown")
+    p.recheck(run, record, sources(record, depends))
+    for previous in record["tasks"]:
+        if previous["output"].startswith("revisions/") and not previous["expired"]:
+            invalidate_edit = record["edits"].get(previous["output"])
+            if invalidate_edit:
+                invalidate_edit["expired"] = "direction_changed"
+    return p.direction(run, record, place, said) | proof | mix | {"depends": depends}
+
+
+def screening(run, record, body, said):
+    place = p.spot(body["output"], "revisions")
+    row = rendered(run, record, place, "conform", body["render_id"])
+    direction_row = next((a for a in record["approvals"] if a["approval"] == 1), None)
+    require(direction_row and row["full_ready"] and row.get("shown") and row["purpose"] == "full"
+            and row["format"] == {"width": 1280, "height": 720, "fps": "25"}, "shown_conform_required")
+    p.recheck(run, record, sources(record, [place]))
+    p.retire(record, [a for a in record["approvals"] if a["approval"] != 1], "preview_changed")
+    record["stage"] = "master"
+    return {"approval": 2, "rev": place.split("/")[1], **said, "direction": stable_digest(direction_row),
+            **{k: row[k] for k in ("render_id", "binding_sha256", "preview_sha256", "checked", "shown")}}
+
+
+def check_output(record, task, row, checks):
+    profile = row["profile"]
+    extracts = "extract_id" in row
+    spans = row["spans"] if extracts else task["spans"]
+    full = row["purpose"] == "full"
+    wanted = requirements(record["brief"], profile)
+    required = set(wanted) if not extracts else set()
+    if profile == "pilot":
+        required.update(m["id"] for m in task["common"]["moments"])
+    details = row.get("details", [])
+    seen, fine = set(), set()
+    require(isinstance(checks, list) and checks, "checks_required", review=True)
+    for check in checks:
+        p.shape(check, {"requirement_id", "cut_id", "from_frame", "to_frame", "method", "result"},
+                {"detail_index"})
+        cut, key = check["cut_id"], ident(check["requirement_id"])
+        a, b = check["from_frame"], check["to_frame"]
+        require(cut in spans and type(a) is type(b) is int and spans[cut][0] <= a < b <= spans[cut][1]
+                and check["method"] in ("visual", "technical", "listening")
+                and check["result"] in ("verified", "listen_pending", "missing"), "invalid_check")
+        require(check["result"] != "missing", "missing_effect", review=True)
+        if not extracts and key in task["placements"]:
+            require(cut in task["placements"][key], "incorrect_placement")
+        if not extracts and key in task["effects"]:
+            require(any(cut == anchor and low < b and a < high for anchor, low, high in task["effects"][key]),
+                    "effect_outside_check", review=True)
+        if key in wanted and wanted[key].get("effect"):
+            sound = wanted[key]["effect"] == "sfx"
+            require((check["method"] in ("technical", "listening")) if sound
+                    else check["method"] == "visual", "wrong_check_method")
+        if "detail_index" in check:
+            index = check["detail_index"]
+            require(type(index) is int and 0 <= index < len(details)
+                    and details[index]["frames"][0] <= a < b <= details[index]["frames"][1],
+                    "invalid_detail")
+            fine.add(index)
+        elif extracts:
+            part = next((s for s in row["pieces"] if s["frames"][0] <= a < b <= s["frames"][1]), None)
+            require(part, "outside_extract")
+            seen.add(tuple(part["frames"]))
+        else:
+            seen.add(key)
+            if row["format"]["fps"] == "25/2":
+                require(a + a % 2 < b, "proxy_frame_missing", review=True)
+        if check["result"] == "listen_pending":
+            require(check["method"] == "technical" and wanted.get(key, {}).get("effect") == "sfx",
+                    "listening_required", review=True)
+    require(not (required - seen) and len(fine) == len(details), "checks_required", review=True)
+    if extracts:
+        require(all(tuple(s) in seen for s in row["ranges"]), "extract_checks_required", review=True)
+    return full
+
+
+def output(run, record, task, proof):
+    key, value = proof["basis"], proof["value"]
+    if "extract_id" in value:
+        p.shape(value, {"extract_id", "checks"})
+        row = record["extracts"].get(value["extract_id"])
+        require(row and row["reader"] == "user" and row["basis"] == key and row["task"] == task["id"]
+                and row["profile"] == proof["profile"], "invalid_extract")
+        check_extract(run, record, row)
+        p.recheck(run, record, row["sources"])
+    else:
+        p.shape(value, {"render_id", "checks"})
+        row = rendered(run, record, proof["place"], proof["profile"], value["render_id"])
+        require(row["basis"] == key and row["task"] == task["id"], "invalid_render")
+        if row["purpose"] == "full":
+            complete = coverage.report(run, record)
+            require(complete["status"] == "ready", complete["reason"] or "coverage_required",
+                    review=complete["status"] == "review")
+        else:
+            p.recheck(run, record, sources(record, [proof["place"]]))
+    require(not row.get("shown") and not row.get("checked"), "already_checked")
+    row["full_ready"] = check_output(record, task, row, value["checks"])
+    row["checked"] = proof["id"]
+    row["ready_at"] = now()
+    proof["binding_sha256"] = row["binding_sha256"]
+    if row["full_ready"]:
+        record["metrics"]["events"].append({"kind": row["profile"] + "_ready", "end": row["ready_at"],
+            "render_id": key, "coverage": row["ready_at"], "story_effects": row["ready_at"],
+            "masks": row["ready_at"] if record["brief"]["face_roles"] else None, "playable": row["at"]})
+        if row["profile"] == "balanced":
+            record.setdefault("first_full", {"place": row["place"], "render_id": key,
+                                             "sha256": row["preview_sha256"], "at": row["ready_at"]})
+    return {"full_ready": row["full_ready"]}
+
+
+def shown(run, record, task, proof):
+    value, profile = proof["value"], proof["profile"]
+    ident(value.get("delivery_id"))
+    require(not any(c["kind"] == "shown" and c["value"]["delivery_id"] == value["delivery_id"]
+                    for c in record["confirmations"].values()), "delivery_conflict")
+    places = [proof["place"]]
+    if "pair_id" in value:
+        p.shape(value, {"pair_id", "delivery_id"})
+        row = pair_record(run, record, value["pair_id"], shown=False)
+        require(profile == "pilot" and row["members"][LABELS[0]]["task"] == task["id"], "wrong_pair_task")
+        places = [m["place"] for m in row["members"].values()]
+        proof["map_sha256"] = row["map_sha256"]
+    elif profile == "master":
+        p.shape(value, {"rev", "attempt", "delivery_id"})
+        row = master_record(run, record, value["rev"], value["attempt"])
+        require(proof["place"] == "revisions/" + value["rev"] and
+                record["edits"][proof["place"]]["task"] == task["id"], "wrong_master")
+        proof["master_sha256"] = row["result"]["master_sha256"]
+    elif "extract_id" in value:
+        p.shape(value, {"extract_id", "delivery_id"})
+        row = record["extracts"].get(value["extract_id"])
+        require(row and row["reader"] == "user" and row["profile"] == profile
+                and row["task"] == task["id"] and row.get("checked"), "unchecked_extract")
+        check_extract(run, record, row)
+        proof["binding_sha256"] = row["binding_sha256"]
+        places = []
+    else:
+        p.shape(value, {"render_id", "delivery_id"})
+        row = rendered(run, record, proof["place"], profile, value["render_id"])
+        require(profile != "pilot" and row["task"] == task["id"] and row.get("checked")
+                and (row["full_ready"] or profile == "micro"), "unchecked_render")
+        proof["binding_sha256"] = row["binding_sha256"]
+        if profile == "micro":
+            pair = pair_record(run, record, task["pair_id"])
+            pair.setdefault("micros", []).append({"place": row["place"], "render_id": row["render_id"],
+                "shown": proof["id"], "sha256": row["preview_sha256"]})
+    require(proof["basis"] == row["basis"], "wrong_delivery_basis")
+    p.recheck(run, record, sources(record, places) if places else row["sources"])
+    row.setdefault("deliveries", []).append(proof["id"])
+    row["shown"] = proof["id"]
+    record["metrics"]["events"].append({"kind": "shown", "profile": profile, "end": now(),
+                                        "delivery_id": value["delivery_id"]})
+
+
+def mask_confirmation(run, record, task, proof):
+    live(record, task)
+    require(task["profile"] == proof["profile"], "wrong_profile")
+    value, basis = proof["value"], proof["basis"]
+    snap = record["snapshots"].get(task.get("snapshot"))
+    require(snap and file_digest(run_dir(run) / task["output"] / "edit.json") == snap["edit"],
+            "snapshot_changed")
+    if proof["kind"] == "role":
+        # Exclude requires positive identification of the role to leave sharp too.
+        require(basis == snap["basis"] and face_tracks.name(value["role"]), "wrong_role")
+        face_tracks.confirm(run, task, basis, value)
+        observations = [coverage.evidence(run, task, key) for key in proof["evidence"]]
+        require(any(r["source"] == value["source_revision"] and r["picture"]["status"] == "ok"
+                    and any(value["start_pts"] <= (f["at_pts"] or 0) < value["end_pts"]
+                            for f in r["picture"]["frames"]) for r in observations),
+                "role_evidence_required", review=True)
+    else:
+        row = next((x for x in record["extracts"].values() if x["basis"] == basis), None)
+        require(row and row["task"] == task["id"] and row["purpose"] == "mask_check"
+                and row["request"]["basis"] == task["snapshot"], "mask_check_required", review=True)
+        check_extract(run, record, row)
+        p.shape(value, {"role", "cut", "from_frame", "to_frame", "mask_id"})
+        temporary = proof["kind"] == "temporary"
+        require(not (temporary and task["profile"] == "conform") and any(
+                m["temporary"] == temporary and all(m[k] == v for k, v in value.items())
+                for m in row["masks"]), "incorrect_mask")
+        proof["height"] = row["height"]
+        proof["binding_sha256"] = row["binding_sha256"]
+
+
+def confirm(run, record, body):
+    p.shape(body, {"id", "kind", "task", "place", "profile", "basis", "evidence", "value"})
+    key, kind, basis = ident(body["id"]), body["kind"], ident(body["basis"])
+    task = p.pick(record, body["task"])
+    require(not task["expired"] and task["role"] == "director" and task["output"] == body["place"]
+            and isinstance(body["value"], dict) and not record["edits"].get(task["output"], {}).get("expired"),
+            "wrong_task")
+    require(ids(body["evidence"]) and (kind == "role" or basis in body["evidence"]),
+            "evidence_required", review=True)
+    prior = record["confirmations"].get(key)
+    if prior:
+        require(all(prior[k] == v for k, v in body.items()), "confirmation_conflict")
+        if kind in ("manual", "temporary", "role"):
+            live(record, task)
+        else:
+            p.require_active(record, task)
+        if kind == "details":
+            require(task.get("detail_confirmation") == key, "details_required", review=True)
+        return {"id": key, "reused": True}
+    proof = {**body, "at": now(), "owner": record["owner"]}
+    result = {}
+    if kind in ("role", "manual", "temporary"):
+        mask_confirmation(run, record, task, proof)
+    elif kind == "details":
+        value = body["value"]
+        p.shape(value, {"ranges", "reason"})
+        p.words(value["reason"], "reason")
+        require(body["profile"] == "conform" and task["output"].startswith("revisions/")
+                and task.get("adoption") == basis and task["adopted"], "wrong_adoption")
+        p.require_active(record, task)
+        merged = ranges(value["ranges"], task["frames"], empty=True)
+        require(all(any(a <= x and y <= b for a, b in merged) for x, y in task["details"]),
+                "details_required", review=True)
+        proof["ranges"] = merged
+        old = record["confirmations"].get(task.get("detail_confirmation"))
+        if old and old["ranges"] != merged:
+            p.retract(record, task["output"], "details_changed")
+        task["detail_confirmation"] = key
+    elif kind == "output":
+        result = output(run, record, task, proof)
+    elif kind == "shown":
+        shown(run, record, task, proof)
+    else:
+        raise WorkflowIssue("blocked", "unsupported_confirmation")
+    record["confirmations"][key] = proof
+    return {"id": key, **result}

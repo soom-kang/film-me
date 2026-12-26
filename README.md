@@ -1,17 +1,17 @@
 # Film Me
 
-**English** · [한국어](README.ko.md) · [Explore the guides](docs/README.md) · [v1.4.1](https://github.com/soom-kang/film-me/releases/tag/v1.4.1)
+**English** · [한국어](README.ko.md) · [Explore the guides](docs/README.md) · 1.5.0
 
 **Film Me makes Korean travel and everyday vlogs on your Mac.** It reads the originals without modifying them and renders the Pilot, full preview and final `master.mp4` locally.
 
-Start with [first-time setup](docs/getting-started.md) for an Apple silicon Mac, Python 3.12 and the offline media tools. Once the Mac is ready, send a request in Orca.
+Film Me 1.5.0 pairs with Film Flow `1.5.0`, workflow `v8`, Workshop contract `1.5` and engine `7`. Keep existing films on their original versions, owner, sessions and workspace.
 
 <a id="how-a-film-is-made"></a>
 <a id="set-up-a-mac"></a>
 
 ## Alone and with Film Flow
 
-Film Me provides Workshop (contract `1.4`, engine `6`), the local Python tools that open footage, composite scenes from `edit.json` and render video. Combined with `$film-flow` (workflow `v7`), you start production in chat and approve pilot direction, full preview, and final master. Once Orca verifies the `gpt-6.3-astra` `xhigh` session, the Coordinator runs Workshop internally, notes once that needed scenes and audio may reach model providers, and applies your limits first.
+Workshop reads footage and composites `edit.json` locally. With `$film-flow` in Orca, the verified `gpt-6.3-astra xhigh` Coordinator explains that needed scenes and audio may reach production model providers and applies your restrictions before observation. You make three decisions in chat. Choose direction from two anonymous edits of the same event, approve the full 720p screening together with its 1080p details, then accept the actual Master.
 
 <a id="ask-for-a-film"></a>
 
@@ -20,29 +20,31 @@ Film Me provides Workshop (contract `1.4`, engine `6`), the local Python tools t
 Send a chat prompt for `input/example/` and leave terminal commands to the Coordinator.
 
 ```text
-$film-flow Edit input/example/ into a 2-minute Korean vlog and exclude shaky clips.
+$film-flow Keep both sides of the conversation and the reactions in input/example/. Soften my husband’s face and show a pin and place name at the top left on arrival.
 ```
 
-![Workshop opens read-only originals, prepares samples and renders the edit supplied by the Director.](docs/figures/overview.svg)
+For example, keep A's timing and ask for B's captions at a smaller size. The same Director carries that choice through the film. The first full `balanced` preview is for feedback. The `conform` bundle is for approval. The edit clock stays at 25 fps throughout.
 
-[Full size](docs/figures/overview.svg) · [HTML source](docs/figures/overview.html)
+- Compare `pilot-a.mp4` and `pilot-b.mp4` at matching moments.
+- Review each full copy under `work/film-flow/example/private/renders/revisions/r01/PROFILE/RENDER_ID/preview.mp4`.
+- Accept `output/film-flow/example/r01/a01/master.mp4` in chat.
 
-Here are three example paths for a Run named `example` with one named Director. If you compare two Pilots, you see anonymous copies until you choose.
-
-- Pilot preview at `work/film-flow/example/private/renders/pilot/A/preview.mp4`
-- Full preview at `work/film-flow/example/private/renders/revisions/r01/preview.mp4`
-- Final master at `output/film-flow/example/r01/a01/master.mp4`
+The [first full cut](workshop/BALANCED.md) defaults to 540p25. A 360p or 12.5 fps proxy keeps the same edit timeline and dialogue duration. [Face tracking](workshop/FACES.md) runs locally on selected intervals. [Sound effects](workshop/EFFECTS.md) require rights-cleared WAV files.
 
 <a id="read-by-topic"></a>
 <a id="what-remains-unconfirmed"></a>
 
 ## When production stops
 
-The Coordinator stops before observation and keeps `brief.md` if Orca cannot verify its session, no usable clips exist, or your limits block work. Accept `master.mp4` in chat to finish. Publishing requires a separate request.
+An unreadable allowed file blocks full review until repaired or explicitly excluded. Missing rights, uncertain required masks or an unavailable Director hold the affected work. Publishing requires a separate request.
 
 <a id="faces"></a>
 <a id="what-the-director-can-change"></a>
 <a id="resume-an-older-film"></a>
+
+## Working policy
+
+Never create or restore validation or test code. The [same rules](AGENTS.md) apply to one-off commands, automated scoring, CI and delegated work. Judge pacing and sound only from what was actually seen and heard. Preserve source and permission safeguards and report production errors with their time ranges.
 
 ## Find your guide
 

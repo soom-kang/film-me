@@ -1,0 +1,428 @@
+"""Owner, worker and decision boundaries for Balanced Preview (Workshop 1.5)."""
+
+from datetime import datetime
+from fractions import Fraction
+from types import SimpleNamespace
+
+from . import effects, library, production as p
+from .core import (
+    Busy, ExecutionError, WorkflowIssue, WorkshopError, file_digest, now, run_dir, safe_name, stable_digest, worded,
+)
+
+PROFILES = ("pilot", "micro", "balanced", "conform")
+ELEMENTS = {"caption", "kinetic", "sfx", "zoom", "transition", "location"}
+ADJUSTMENTS = {"caption_size", "kinetic_intensity", "sfx_density", "sfx_level",
+               "zoom_intensity", "transition_density"}
+LABELS = ("pilot-a.mp4", "pilot-b.mp4")
+
+
+def require(ok, reason, *, review=False, **fields):
+    if not ok:
+        raise WorkflowIssue("review" if review else "blocked", reason, **fields)
+
+
+def ident(value):
+    require(isinstance(value, str) and value == safe_name(value, "id"), "invalid_id")
+    return value
+
+
+def ids(values):
+    require(isinstance(values, list) and len({ident(v) for v in values}) == len(values), "invalid_ids")
+    return values
+
+
+def ranges(rows, frames, *, empty=False):
+    require(isinstance(rows, list) and (rows or empty) and all(
+        isinstance(r, list) and len(r) == 2 and type(r[0]) is type(r[1]) is int
+        and 0 <= r[0] < r[1] <= frames for r in rows), "invalid_ranges")
+    merged = []
+    for a, b in sorted(rows):
+        if merged and a < merged[-1][1]:
+            merged[-1][1] = max(b, merged[-1][1])
+        else:
+            merged.append([a, b])
+    return merged
+
+
+def summary(record):
+    brief = record["brief"] or {}
+    snapshots = {t["id"]: {k: v for k, v in record["snapshots"][t["snapshot"]].items()
+                            if k not in ("sha256", "edit")} for t in p.waiting(record)
+                 if not t["expired"] and t.get("snapshot")}
+    pairs = {key: {"basis": row["basis"], "shown": bool(row.get("shown")),
+                   **{k: row["members"][LABELS[0]][k] for k in ("task", "place")}}
+             for key, row in record["pairs"].items()}
+    return {"brief_revision": brief.get("brief_revision"), "snapshots": snapshots,
+            "first_full": record.get("first_full"), "pairs": pairs,
+            "adoptions": {k: p.pick(record, v["task"])["adoption"] for k, v in record["edits"].items()
+                          if not v.get("expired")},
+            "renders": [{"place": place, "profile": profile, "render_id": key, "shown": bool(row.get("shown"))}
+                        for place, group in record["renders"].items() for profile, items in group.items()
+                        for key, row in items.items() if not record["edits"][place].get("expired")],
+            "extracts": list(record["extracts"]), "confirmations": list(record["confirmations"]),
+            "requested_at": brief.get("requested_at", "unknown")}
+
+
+def stamp(value):
+    require(isinstance(value, str), "invalid_time")
+    parsed = datetime.fromisoformat(value)
+    require(parsed.utcoffset() is not None, "timezone_required")
+    return parsed
+
+
+def brief(run, record, body):
+    p.shape(body, {"requested_at", "brief_revision", "requirements"},
+            {"sfx_ids", "face_roles", "privacy", "direction_notes", "source"})
+    rev = ident(body["brief_revision"])
+    if body["requested_at"] != "unknown":
+        require(stamp(body["requested_at"]) <= stamp(now()), "future_request")
+    roles = ids(body.get("face_roles", []))
+    assets = ids(body.get("sfx_ids", []))
+    privacy = body.get("privacy", [])
+    require(isinstance(privacy, list), "invalid_privacy")
+    for rule in privacy:
+        p.shape(rule, {"role", "source_revision", "time_base", "start_pts", "end_pts"})
+        require(rule["role"] in roles and type(rule["start_pts"]) is type(rule["end_pts"]) is int
+                and rule["start_pts"] < rule["end_pts"] and Fraction(rule["time_base"]) > 0,
+                "invalid_privacy")
+        require(library.current(library.load_book(run), rule["source_revision"]), "source_changed")
+    items = body["requirements"]
+    require(isinstance(items, list) and items, "requirements_required")
+    ids([i["id"] for i in items])
+    for item in items:
+        p.shape(item, {"id", "profiles", "target", "evidence"}, {"effect"})
+        if "effect" in item:
+            require(item["effect"] in ELEMENTS | {"title"}, "invalid_effect")
+        require(ids(item["profiles"]) and set(item["profiles"]) <= set(PROFILES)
+                and worded(item["target"], item["evidence"]), "invalid_requirement")
+    notes = p.words(body["direction_notes"], "direction_notes") if "direction_notes" in body else ""
+    saved = {**body, "face_roles": roles, "privacy": privacy, "sfx_ids": assets,
+             "direction_notes": notes, "palette": effects.palette(run, assets)["sha256"]}
+    if record["brief"] != saved:
+        old = record["brief"]
+        require(not old or (old["brief_revision"] != rev and old["requested_at"] == saved["requested_at"]
+                and all(r["brief_revision"] != rev for r in record.get("brief_history", []))),
+                "brief_revision_conflict")
+        if old:
+            # Only changes to the policy or to applicable obligations expire a task.
+            for task in record["tasks"]:
+                profile = task.get("profile")
+                if profile and policy(old, profile) != policy(saved, profile):
+                    invalidate(record, task, "brief_changed")
+            record.setdefault("brief_history", []).append(old)
+        record["brief"] = saved
+    palette = effects.palette(run, assets)
+    return {"brief_revision": rev, "presets": palette["presets"],
+            "sfx": [{k: v for k, v in s.items() if k != "sha256"} for s in palette["sfx"]]}
+
+
+def policy(brief, profile):
+    applicable = requirements(brief, profile)
+    if profile == "balanced":
+        applicable.update(requirements(brief, "conform"))
+    return stable_digest([brief["palette"], brief["face_roles"], brief["privacy"],
+                          brief["direction_notes"], applicable])
+
+
+def requirements(brief, profile):
+    return {item["id"]: item for item in brief["requirements"] if profile in item["profiles"]}
+
+
+def invalidate(record, task, why):
+    task["expired"] = why
+    edit = record["edits"].get(task["output"])
+    if edit and edit["task"] == task["id"]:
+        edit["expired"] = why
+        p.retract(record, task["output"], why)
+
+
+def update_limits(run, record):
+    limits = record["limits"]
+    for task in record["tasks"]:
+        if not task["expired"] and (not limits["external"] or
+                not {task["model"], task["model"].split()[0]}.isdisjoint(limits["models"])
+                or any(p.barred(limits, {"id": row["source"].split("/")[0]}, row)
+                       for row in [*task["inputs"], *p.leaned(task)])):
+            invalidate(record, task, "limits_changed")
+
+
+def combination(body):
+    base = body.get("base_label")
+    elements, adjustments = body.get("elements", {}), body.get("adjustments", {})
+    require(base in LABELS and isinstance(elements, dict) and elements.keys() <= ELEMENTS
+            and all(v in LABELS for v in elements.values()) and isinstance(adjustments, dict)
+            and adjustments.keys() <= ADJUSTMENTS and all(
+                v in ("lower", "same", "higher") for v in adjustments.values()), "invalid_direction")
+    return {"base_label": base, "elements": elements, "adjustments": adjustments}
+
+
+def check_session(record, task, value):
+    require(value != record["owner"], "owner_as_worker")
+    for other in record["tasks"]:
+        if other["session"] != value or other["id"] == task["id"]:
+            continue
+        require("audience" not in (other["role"], task["role"]), "audience_not_fresh")
+        if task.get("profile") == "pilot":
+            require(other.get("profile") == "pilot" and other["model"] == task["model"]
+                    and other["expired"], "pilot_session_reused")
+
+
+def live(record, task):
+    if task["state"] == "unknown":
+        raise WorkflowIssue("unknown", "check_existing_dispatch")
+    require(not task["expired"] and task["state"] in ("assigned", "running")
+            and task["role"] == "director" and task["session"], "inactive_director")
+    p.require_active(record, task)
+    if task["profile"] in ("pilot", "micro"):
+        from .observe import pilot
+        pilot(record, task)
+
+
+def assignment(run, record, body, place, inputs, worker):
+    from . import deliveries
+    brief = record["brief"]
+    require(brief and record["stage"] != "done", "brief_required")
+    role, profile = body["role"], body.get("profile")
+    attrs = {"brief_revision": brief["brief_revision"]}
+    if role == "audience":
+        first = record.get("first_full")
+        require(first and body.get("base") == first["place"] and not inputs and not body.get("cuts")
+                and not any(t["role"] == role for t in record["tasks"]), "first_full_only")
+        row = deliveries.rendered(run, record, first["place"], "balanced", first["render_id"])
+        require(row["full_ready"] and row["preview_sha256"] == first["sha256"], "first_full_only")
+        p.recheck(run, record, [i["source"] for i in record["edits"][first["place"]]["sources"]])
+        attrs["audience"] = first
+    if role == "director":
+        require(profile in PROFILES and (profile in ("pilot", "micro")) == place.startswith("pilot/")
+                and not any(t["output"].casefold() == place.casefold() for t in record["tasks"]),
+                "new_edit_required")
+        height = body.get("height", 540 if profile == "balanced" else 720)
+        require(height in ((540, 360) if profile == "balanced" else (720,)), "unsupported_height")
+        palette = effects.palette(run)
+        require(palette["sha256"] == brief["palette"], "palette_changed")
+        requested = requirements(brief, profile)
+        if profile == "balanced":
+            requested.update(requirements(brief, "conform"))
+        attrs |= {"profile": profile, "height": height, "policy": policy(brief, profile),
+                  "requirement_ids": list(requested)}
+        if profile in ("pilot", "micro"):
+            pair = ident(body.get("pair_id"))
+            require(inputs and not body.get("base") and not record["director"], "invalid_pilot")
+            attrs["pair_id"] = pair
+            if profile == "pilot":
+                for previous in record["tasks"]:
+                    if (previous.get("profile") != "pilot" or previous.get("pair_id") == pair
+                            or previous["expired"] or record["edits"].get(
+                                previous["output"], {}).get("expired")):
+                        continue
+                    require(previous["state"] not in p.OPEN, "finish_previous_pair")
+                    if previous["adopted"]:
+                        require(body.get("user_request") or any(
+                            other.get("pair_id") == previous["pair_id"] and
+                            record["edits"].get(other["output"], {}).get("expired")
+                            for other in record["tasks"]), "pair_change_requires_request")
+                        invalidate(record, previous, "pair_replaced")
+                common = body.get("common")
+                require(isinstance(common, dict) and worded(common.get("event")) and
+                        isinstance(common.get("moments"), list) and common["moments"]
+                        and common.get("samples") and pair not in record["pairs"]
+                        and body["model"] in p.ROLES["director"], "common_required")
+                ids([m["id"] for m in common["moments"]])
+                for moment in common["moments"]:
+                    require(moment["source_revision"] in p.source_scope(inputs)
+                            and type(moment["pts"]) is int and Fraction(moment["time_base"]) > 0,
+                            "invalid_moment")
+                attrs["common"] = common | {"palette": palette["sha256"]}
+                past = [t for t in record["tasks"] if t.get("pair_id") == pair
+                        and t.get("profile") == "pilot"]
+                for t in past:
+                    require(t["common"] == attrs["common"] and t["brief_revision"] == attrs["brief_revision"]
+                            and p.source_scope(t["inputs"]) == p.source_scope(inputs),
+                            "common_changed")
+                same = [t for t in past if t["model"] == body["model"]]
+                if same or "retry_of" in body:
+                    require(len(same) == 1 and same[0]["id"] == body.get("retry_of")
+                            and same[0]["state"] not in p.OPEN, "retry_limit")
+                    invalidate(record, same[0], "pilot_retry")
+                    attrs["retry_of"] = same[0]["id"]
+            else:
+                mix = combination(body)
+                pair_data = deliveries.pair_record(run, record, pair)
+                source = p.pick(record, pair_data["members"][mix["base_label"]]["task"])
+                require(worker in (None, source["session"]) and body["model"] == source["model"]
+                        and p.source_scope(inputs) == p.source_scope(source["inputs"]), "wrong_micro")
+                worker = source["session"]
+                attrs |= {"mix": mix, "common": source["common"]}
+        else:
+            require(worker == record["director"] and body["model"] == p.leading(record)
+                    and not any(k in body for k in ("pair_id", "common", "retry_of", "base_label",
+                                                     "elements", "adjustments")), "wrong_director")
+            if profile == "conform":
+                base = body.get("base")
+                require(base and base == "revisions/" + (record["latest_rev"] or "")
+                        and not record["edits"][base].get("expired") and record.get("first_full")
+                        and body.get("cuts") and brief["face_roles"], "mask_recovery_only")
+                attrs["mask_recovery"] = base
+            attrs["direction"] = stable_digest(next(a for a in record["approvals"] if a["approval"] == 1))
+    else:
+        require(not profile, "director_only")
+    if worker:
+        check_session(record, body | attrs, worker)
+    return worker, attrs
+
+
+def draft(run, record, task):
+    from . import observe, protected
+    live(record, task)
+    require(task["policy"] == policy(record["brief"], task["profile"]), "brief_changed")
+    book = library.load_book(run)
+    observe.inputs(run, record, task, book)
+    target = SimpleNamespace()
+    observe.edit(SimpleNamespace(run=run), task, book, target)
+    if task.get("mask_recovery"):
+        require(not record["edits"][task["base"]].get("expired") and
+                story(p.cuts_of(run, task["output"])[2]) == story(p.cuts_of(run, task["base"])[2]),
+                "balanced_required")
+    plan = protected.open_direct(run, target.directory, target.data)
+    protected.heed(plan, lambda entry, wanted: observe.within(target.scope, entry, wanted))
+    return plan
+
+
+def story(document):
+    clean = {k: v for k, v in document.items() if k != "rev"}
+    for sequence in clean["sequences"]:
+        for cut in sequence["cuts"]:
+            for layer in [cut, *cut.get("overlays", [])]:
+                for key in ("effects", "presence"):
+                    layer.pop(key, None)
+    return stable_digest(clean)
+
+
+def effect_windows(plan, spec, cuts):
+    """Only structural claims. Cutaway context and timing still require a viewer."""
+    rows = []
+    for cut in plan.cuts:
+        if cut.id not in cuts:
+            continue
+        if spec in ("caption", "kinetic"):
+            windows = [(item.f0, item.f1) for item in plan.captions
+                       if item.emphasis and spec == "caption" or item.motion and spec == "kinetic"]
+        elif spec in ("location", "title"):
+            windows = [(item.f0, item.f1) for item in plan.titles if item.pin == (spec == "location")]
+        elif spec == "sfx":
+            windows = [(s.s0 // 1920, (s.s1 + 1919) // 1920) for s in plan.sfx if s.cut == cut.id]
+        elif spec == "zoom":
+            windows = [(cut.f0, cut.f1)] if cut.zoom else []
+        else:
+            windows = [(cut.f0, cut.f1)] if len(plan.cuts) > 1 or cut.fade_in or cut.fade_out else []
+        for a, b in windows:
+            if a < cut.f1 and cut.f0 < b:
+                rows.append([cut.id, max(a, cut.f0), min(b, cut.f1)])
+    return rows
+
+
+def before_adoption(run, record, task, body):
+    from . import profiles
+    if task["state"] == "unknown":
+        raise WorkflowIssue("unknown", "check_existing_dispatch")
+    require(body.get("worker_done") is True, "worker_done_required")
+    if task["role"] != "director":
+        if task["role"] != "audience":
+            p.recheck(run, record, [i["source"] for i in task["inputs"]])
+        return
+    plan = draft(run, record, task)
+    place = task["output"]
+    require(f"{p.BASE}/{run}/{place}/edit.json" in task["outputs"], "edit_required")
+    profile = task["profile"]
+    if profile == "micro":
+        require(200 <= plan.frames <= 300, "micro_duration")
+    if profile == "pilot":
+        require(plan.frames <= 2250, "pilot_duration")
+    task["frames"] = plan.frames
+    task["spans"] = {c.id: [c.f0, c.f1] for c in [*plan.cuts, *plan.overlays]}
+    for clip in plan.clips:
+        task["spans"].setdefault(clip.id, [clip.s0 // 1920, (clip.s1 + 1919) // 1920])
+    task["details"] = ranges(body.get("details", []), plan.frames, empty=True)
+    placements = body.get("placements", {})
+    require(isinstance(placements, dict) and set(task["requirement_ids"]) <= placements.keys()
+            and all(isinstance(cuts, list) and ids(cuts) and set(cuts) <= task["spans"].keys()
+                    for cuts in placements.values()), "placements_required", review=True)
+    if profile == "pilot":
+        require(all(m["id"] in placements for m in task["common"]["moments"]),
+                "moment_required", review=True)
+    task["placements"] = placements
+    task["effects"] = {}
+    profiles_used = {profile, "conform"} if profile == "balanced" else {profile}
+    for item in record["brief"]["requirements"]:
+        if not profiles_used.isdisjoint(item["profiles"]) and "effect" in item:
+            windows = effect_windows(plan, item["effect"], placements.get(item["id"], []))
+            require(windows, "missing_effect", review=True, requirement_id=item["id"])
+            task["effects"][item["id"]] = windows
+    if record["brief"]["face_roles"]:
+        snap, kept = profiles.snapshot_data(run, record, task, task.get("snapshot"))
+        require(not snap["pending_ranges"] and plan.digest == snap["edit"], "face_review", review=True)
+        profiles.restore(plan, kept)
+    else:
+        profiles.no_faces(run, record, task, plan)
+    p.recheck(run, record, [i["source"] for i in task["inputs"]] if profile in ("pilot", "micro")
+              else [library.label(e) for e in plan.sources])
+    require(file_digest(run_dir(run) / place / "edit.json") == plan.digest, "edit_changed")
+    task["edit_digest"] = plan.digest
+    task["adoption"] = "ad" + stable_digest([run, task["id"], plan.digest, task.get("snapshot"),
+                                            placements, task["details"], task["policy"]])[:30]
+
+
+def decide(run, record, body):
+    from . import deliveries
+    require(record["stage"] != "done", "already_done")
+    which = body["decision"]
+    said = {"text": p.words(body["text"], "text"), "at": now()}
+    if which == "direction":
+        row = deliveries.direction(run, record, body, said)
+    elif which == "preview":
+        p.shape(body, {"decision", "output", "text", "render_id"})
+        row = deliveries.screening(run, record, body, said)
+    elif which == "final":
+        p.shape(body, {"decision", "output", "text"})
+        attempt = deliveries.master_record(run, record, *body["output"].split("/"))
+        require(attempt.get("shown"), "delivery_required")
+        row = p.acceptance(run, record, body["output"], said) | {"shown": attempt["shown"]}
+    else:
+        raise WorkflowIssue("blocked", "invalid_decision")
+    record["approvals"].append(row)
+    return {"decision": which, "stage": record["stage"], "director": record["director"]}
+
+
+def action(run, body):
+    from . import deliveries, profiles
+    try:
+        if body["action"] == "extract":
+            return profiles.extract(run, body)
+        with p.ledger(run, wait=True) as record:
+            require(record["stage"] != "done", "already_done")
+            if body["action"] == "brief":
+                result = brief(run, record, body)
+            elif body["action"] == "request":
+                p.shape(body, {"id", "purpose", "text"})
+                key = ident(body["id"])
+                require(body["purpose"] == "interim" and record.get("active_edit"), "invalid_request")
+                row = {"task": record["active_edit"], "text": p.words(body["text"], "text")}
+                prior = record["requests"].setdefault(key, row | {"at": now()})
+                require(prior | row == prior, "request_conflict")
+                result = {"request_id": key}
+            else:
+                result = deliveries.confirm(run, record, body)
+            return {"status": "ready", **result}
+    except WorkflowIssue:
+        raise
+    except Busy:
+        raise WorkflowIssue("unknown", "request_in_progress") from None
+    except ExecutionError as exc:
+        raise WorkflowIssue("failed", "local_execution", message=str(exc), retryable=False) from None
+    except OSError as exc:
+        raise WorkflowIssue("failed", "local_io", errno=exc.errno,
+                            retryable=exc.errno in (4, 11, 35, 60)) from None
+    except (TypeError, AttributeError, ValueError, KeyError, ZeroDivisionError) as exc:
+        raise WorkflowIssue("blocked", "invalid_request", error_type=type(exc).__name__) from None
+    except WorkshopError as exc:
+        raise WorkflowIssue("blocked", "invalid_request", message=str(exc)) from None

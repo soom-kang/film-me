@@ -1,6 +1,6 @@
 # 세션별로 열 수 있는 자료
 
-[English](models.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · v1.4.1
+[English](models.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.0
 
 이 세션에서 허용된 도구로 직접 확인한 화면, 글, 소리만 기록합니다. Mac에 파일이 있거나 Orca 요청에 경로가 들어 있어도 모델이 보고 들은 범위는 알 수 없습니다. 접근 가능 여부를 시험하려고 별도로 호출하지 마세요.
 
@@ -12,7 +12,7 @@
 
 ## 자료가 세션에 도착하는 과정
 
-Workshop은 계약 1.4를 세 단계로 나누어 적용합니다. 먼저 `observe`(`--source`, `--edit`, `--preview`)가 Orca 세션 ID, 화면과 소리의 별도 허용 범위, 입력 해시를 확인한 뒤 밀리초 정수 구간 `[start, end)`를 추출합니다. 요청당 최대 30초, 정수 1~24 fps(기본 1 fps), `ceil(duration_ms * fps / 1000) <= 48` 기준 최대 48장입니다. 파일은 `observations/` 아래에 저장되며 JSON 응답으로 `path`와 `observation.json`을 돌려줍니다. 둘째로 세션은 허용된 도구로 지정된 파일만 엽니다. 셋째로 생성된 파일과 별개로 실제 확인한 범위를 기록합니다. 낱장 프레임을 열어 본 일은 연속 재생으로 계산하지 않습니다.
+Workshop은 계약 1.5를 세 단계로 나누어 적용합니다. 먼저 `observe`(`--source`, `--edit`, `--preview`)가 Orca 세션 ID, 화면과 소리의 별도 허용 범위, 입력 해시를 확인한 뒤 밀리초 정수 구간 `[start, end)`를 추출합니다. 요청당 최대 30초, 정수 1~24 fps(기본 1 fps), `ceil(duration_ms * fps / 1000) <= 48` 기준 최대 48장입니다. 파일은 `observations/` 아래에 저장되며 JSON 응답으로 `path`와 `observation.json`을 돌려줍니다. 둘째로 세션은 허용된 도구로 지정된 파일만 엽니다. 셋째로 생성된 파일과 별개로 실제 확인한 범위를 기록합니다. 낱장 프레임을 열어 본 일은 연속 재생으로 계산하지 않습니다.
 
 <a id="모델-조회표"></a>
 <a id="역할별로-쓰는-자료"></a>
@@ -30,9 +30,11 @@ Workshop은 계약 1.4를 세 단계로 나누어 적용합니다. 먼저 `obser
 
 <a id="audience의-감상"></a>
 
+Audience는 처음 `full_ready:true`가 된 `balanced` 전편의 표본만 한 번 봅니다. 시안, 중간본, 보충본과 승인용 세부 화면은 제공하지 않습니다.
+
 ## 소리를 들었다고 기록할 수 있는 조건
 
-각 프레임은 실제로 표본을 뽑은 시각인 `at_ms`(사진은 `null`)를 담으며 프레임 사이의 공백은 미확인으로 남습니다. 프레임 한 장으로는 움직임을 단정할 수 없습니다. `--sound`는 100 ms 단위 `rms_dbfs` 음량(모두 0인 구간은 `null`)을 제공하며 한국어 로컬 MLX Whisper를 쓰는 `--transcribe`와 `--audio`에 필수입니다. 빈 `ok` 전사가 무음을 뜻하지 않으므로 `ok`, `not_requested`, `no_stream`, `no_frames`, `no_samples`, `unavailable`, `failed`를 구분합니다. 초기 owner 관찰, 모든 Pilot, Opus에는 WAV를 제공하지 않습니다. 그 외 대상도 Coordinator가 허용 도구를 `audio_tool`에 기록하고 그 도구가 실제 소리를 돌려줄 때만 청취로 인정합니다. 직접 듣지 못한 말투, 잡음, 겹치는 대화, 믹스는 재생 확인 대상으로 남깁니다.
+각 프레임은 실제로 표본을 뽑은 시각인 `at_ms`(사진은 `null`)를 담으며 프레임 사이의 공백은 미확인으로 남습니다. 프레임 한 장으로는 움직임을 단정할 수 없습니다. `--sound`는 100 ms 단위 `rms_dbfs` 음량(모두 0인 구간은 `null`)을 제공하며 한국어 로컬 MLX Whisper를 쓰는 `--transcribe`와 `--audio`에 필수입니다. 빈 `ok` 전사가 무음을 뜻하지 않으므로 `ok`, `not_requested`, `no_stream`, `no_frames`, `no_samples`, `unavailable`, `failed`를 구분합니다. 초기 owner 관찰, 두 Pilot과 조합본, Opus에는 WAV를 제공하지 않습니다. 그 외 대상도 Coordinator가 허용 도구를 `audio_tool`에 기록하고 그 도구가 실제 소리를 돌려줄 때만 청취로 인정합니다. 직접 듣지 못한 말투, 잡음, 겹치는 대화, 믹스는 재생 확인 대상으로 남깁니다.
 
 <a id="사용량을-줄이는-근거"></a>
 

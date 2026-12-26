@@ -1,6 +1,6 @@
 """명령행 진입점: .venv/bin/python -m workshop
 
-session은 Run 없이 읽는다. 새 작품은 start로만 만들고 언제나 v1.4다. v1.4 Run은 direct가 맡으며 허락, 해제,
+session은 Run 없이 읽는다. 새 작품은 start --workflow v8로 만든다. v1.4 이상은 direct가 맡으며 허락, 해제,
 전달 명령이 없다. 그 아래는 이미 시작한 이전 Run을 이어 갈 때만 쓴다. v1.0 Run은 기존 동작과 출력을 그대로
 쓰고, v1.1~v1.3 Run은 파일 경로 대신 결과물 번호를 돌려준다. gfx와 catalog은 v1.2부터 연다.
 
@@ -9,17 +9,19 @@ v1.2와 v1.3에서는 자료를 만들거나 열거나 넓히는 명령마다 �
 """
 
 import argparse
+import contextlib
 import json
 import re
 import sys
 from pathlib import Path
 
 from . import (
-    adopt, catalog, gfx, guard, library, personal, place, production, protected, render, session, sight,
+    adopt, catalog, coverage, deliveries, gfx, guard, library, personal, place, production, profiles,
+    protected, render, session, sight,
 )
 from .core import (
     ROOT, WorkshopError, begun, confirm, creative, inside, is_personal, making, modern, only_user,
-    single, worded,
+    Busy, ExecutionError, WorkflowIssue, balanced, declared, single, worded,
 )
 
 MEDIA = ("picture", "sound")
@@ -56,7 +58,16 @@ class Parser(argparse.ArgumentParser):
             what = f"{found[1]}의 값이나 쓰임이 잘못되었습니다."
         else:
             what = "모르는 옵션이나 남는 값이 있습니다."
-        self.exit(2, f"중단: {what} {self.prog} --help로 확인하세요.\n")
+        new = (sys.argv[1:2] and sys.argv[1] in ("coverage", "face-track", "snapshot")
+               or any(a.split("=")[0] in ("--profile", "--workflow", "--height", "--analysis")
+                      for a in sys.argv[1:]))
+        if not new and "--run" in sys.argv and sys.argv[1:2] and sys.argv[1] in (
+                "pilot", "preview", "neutral", "master", "task"):
+            with contextlib.suppress(IndexError, OSError, WorkshopError):
+                new = declared(sys.argv[sys.argv.index("--run") + 1])["workshop_contract"] == "1.5"
+        if new:
+            self.print_usage(sys.stderr)
+        self.exit(1 if new else 2, f"중단: {what} {self.prog} --help로 확인하세요.\n")
 
 
 def parser():
@@ -98,12 +109,23 @@ def parser():
         choice.add_argument("--candidate")
 
     commands.add_parser("session", help="Run 없이 현재 Orca Coordinator의 Codex 턴 확인")
-    item = command("start", "v1.4. 새 작품을 만들고 지정한 촬영분을 엶. 이미 만든 작품이면 다시 연결")
+    item = command("start", "v1.5. 새 작품 열기 또는 기존 1.4 이상 재개")
+    item.add_argument("--workflow", choices=["v8"], help="새 Run은 v8 필수. 재개는 생략")
     item.add_argument("--restart", metavar="OLD", help="같은 작품을 새로 만들 때 앞선 Run의 ID")
     item.add_argument("paths", nargs="*", metavar="PATH", help="사용자가 지정한 파일이나 폴더")
-    command("task", "v1.4. 작업 배정, 결과, 사용자 결정 기록. 빼면 현재 상태").add_argument(
-        "--file", help="Run 폴더의 tasks/ 안에 둔 JSON 파일")
-    item = command("observe", "v1.4. 배정된 구간의 화면 표본과 선택한 소리 자료 만들기", span="must")
+    item = command("task", "작업 배정, 결과, 사용자 결정 기록. 빼면 현재 상태")
+    query = item.add_mutually_exclusive_group()
+    query.add_argument("--file", help="Run 폴더의 tasks/ 안에 둔 JSON 파일")
+    query.add_argument("--metrics", action="store_true", help="v1.5 경과 시간과 사용량")
+    query.add_argument("--analysis", help="v1.5 owner의 활성 분석 근거 ID")
+    command("coverage", "v1.5 owner의 전체 조사 현황")
+    for name in ("face-track", "snapshot"):
+        item = command(name, "v1.5 활성 감독의 편집 스냅샷 및 선택 구간 가림 분석")
+        item.allow_abbrev = False
+        item.add_argument("--task", required=True)
+        item.add_argument("--edit", action="store_true", required=True)
+        item.add_argument("--profile", help="배정과 같아야 함. 생략 시 배정값")
+    item = command("observe", "v1.4 이상. 배정된 구간의 화면 표본과 선택한 소리 자료 만들기", span="must")
     item.allow_abbrev = False
     item.add_argument("--task", help="현재 요청 ID. owner의 최초 원본 관찰만 생략")
     target = item.add_mutually_exclusive_group(required=True)
@@ -150,9 +172,13 @@ def parser():
     item.add_argument("--release", action="append", help="v1.1~v1.3 필수")
     item.add_argument("--request", help="v1.4 필수. 글을 맡긴 요청 ID")
     item = command("pilot", "Pilot 미리보기")
+    item.add_argument("--profile", help="v1.5 pilot 또는 micro")
     item.add_argument("--candidate", required=True)
     bound(item)
     item = command("preview", "revision 전체 미리보기")
+    item.add_argument("--profile", help="v1.5 balanced 또는 conform")
+    item.add_argument("--height", type=int, help="balanced만 540 또는 360")
+    item.add_argument("--fps", help="balanced만 25 또는 25/2")
     item.add_argument("--rev", required=True)
     bound(item)
     edits = [command("range", "편집 구간만 렌더링", span="must", player=True),
@@ -435,6 +461,18 @@ def perform(args):
 def direct(args):
     """v1.4 Run의 명령. 허락, 해제, 전달, 사용자 터미널 확인을 거치지 않고 원본과 편집에 바로 닿는다."""
     run, command = args.run, args.command
+    if balanced(run):
+        if command in ("pilot", "preview"):
+            return profiles.preview(args)
+        if command in ("snapshot", "face-track"):
+            return profiles.snapshot(args)
+        if command == "coverage":
+            with production.ledger(run, wait=True) as record:
+                return coverage.report(run, record)
+        if command == "neutral":
+            return deliveries.neutral(run, args.packet, args.candidates)
+        if command == "range":
+            raise WorkflowIssue("blocked", "use_scoped_extract")
     if any(getattr(args, name, None) for name in ("faces", "silent", "slot")) or (
             command not in ("neutral", "catalog") and getattr(args, "packet", None)):
         raise WorkshopError("v1.4 Run에는 없는 옵션입니다. 가림과 소리는 편집의 효과로 정합니다.")
@@ -530,23 +568,60 @@ def legacy(args):
             raise WorkshopError(f"이 명령은 {only} 이후 Run에서만 씁니다.")
 
 
+STATUS = {"ready": 0, "review": 2, "blocked": 3, "failed": 4, "unknown": 5}
+
+
+def report(result):
+    print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
+    return STATUS[result["status"]]
+
+
+def analysis(run, basis):
+    from . import face_tracks, workflow
+    with production.ledger(run) as record:
+        for task in production.waiting(record):
+            if record["snapshots"].get(task.get("snapshot"), {}).get("basis") == basis:
+                workflow.live(record, task)
+                return {"basis": basis, "tracks": face_tracks.describe(run, task, basis)}
+    raise WorkflowIssue("blocked", "inactive_analysis")
+
+
 def main():
     args = parser().parse_args()
+    new = args.command in ("snapshot", "coverage", "face-track") or bool(
+        getattr(args, "analysis", None) or getattr(args, "metrics", False))
     try:
         alone = False
+        if args.command in ("preview", "pilot", "neutral", "master") or new:
+            selected = declared(args.run)["workshop_contract"] == "1.5"
+            if not selected and (new or getattr(args, "profile", None) is not None or
+                                 getattr(args, "height", None) is not None or
+                                 getattr(args, "fps", None) is not None):
+                raise WorkflowIssue("blocked", "contract_mismatch")
+            new = selected
+        if new:
+            with contextlib.redirect_stdout(sys.stderr):
+                if args.command == "task":
+                    result = production.metrics(args.run) if args.metrics else analysis(args.run, args.analysis)
+                else:
+                    result = direct(args)
+            return report({"status": "ready", **result})
         if args.command == "session":
             result = session.current()
         elif args.command == "start":
-            result = production.start(args.run, args.paths, args.restart)
+            result = production.start(args.run, args.paths, args.restart, args.workflow)
         elif args.command == "task":
-            result = production.task(args.run, args.file)
+            with contextlib.redirect_stdout(sys.stderr):
+                result = production.task(args.run, args.file)
+            if result.get("status") in STATUS:
+                return report(result)
         elif args.command == "personal" and args.action == "start":
             raise WorkshopError("Personal로는 새 작품을 시작하지 않습니다. 새 Run ID로 start를 실행하세요. 이미 "
                                 "시작한 Personal Run은 나머지 명령으로 이어 갑니다.")
         elif alone := single(args.run):
             result = direct(args)
         elif args.command == "observe":
-            raise WorkshopError("observe는 계약 1.4에서만 씁니다. 기존 Run은 원래 계약으로 이어 가세요.")
+            raise WorkshopError("observe는 계약 1.4 이상에서만 씁니다. 기존 Run은 원래 계약으로 이어 가세요.")
         else:
             # 계약 표시를 남기는 modern보다 먼저, 이미 시작한 이전 Run인지 본다.
             begun(args.run)
@@ -568,13 +643,29 @@ def main():
                 library.play(result)
         if alone and getattr(args, "play", False):
             play(result)
+    except WorkflowIssue as error:
+        if error.reason == "source_changed" and error.fields.get("changed"):
+            production.expire_changed(args.run, error.fields["changed"])
+        return report({"status": error.status, "reason": error.reason, **error.fields})
     except WorkshopError as error:
+        if new:
+            if isinstance(error, Busy):
+                return report({"status": "unknown", "reason": "request_in_progress"})
+            if isinstance(error, ExecutionError):
+                return report({"status": "failed", "reason": "local_execution", "retryable": False,
+                               "message": str(error)})
+            return report({"status": "blocked", "reason": "operation_blocked", "message": str(error)})
         print(f"중단: {error}", file=sys.stderr)
         return 1
     except OSError as error:
+        if new:
+            return report({"status": "failed", "reason": "local_io", "errno": error.errno,
+                           "retryable": error.errno in (4, 11, 35, 60)})
         print(f"중단: 파일 작업 실패 ({error.strerror})", file=sys.stderr)
         return 1
     except Exception as error:
+        if new:
+            return report({"status": "failed", "reason": type(error).__name__, "retryable": False})
         # 추적 기록에는 로컬 경로가 들어가므로 종류만 알린다.
         print(f"중단: 입력 구조나 내부 처리 오류 ({type(error).__name__})", file=sys.stderr)
         return 1

@@ -33,8 +33,9 @@ from pathlib import Path, PurePosixPath
 from . import catalog
 from .bridge import encoded
 from .core import (
-    CLEAN, SINGLE, WorkshopError, confirm, contract_fields, creative, digest, ffmpeg, ffmpeg_args,
-    file_digest, inside, lock, now, numbered, only_user, open_regular, parse_json, private_dir,
+    CLEAN, DIRECT_CONTRACTS, WorkshopError, balanced, confirm, contract_fields, creative, digest,
+    ffmpeg, ffmpeg_args, file_digest, inside, lock, now, numbered, only_user, open_regular,
+    parse_json, private_dir,
     read_bytes, regular, require_role, run_dir, safe_name, scratch, single, stable_digest, tool,
     write_json,
 )
@@ -423,7 +424,8 @@ def unpack(base):
     if (result["id"] != record["id"]
             or file_digest(regular(asset, "그래픽 결과")) != result["sha256"]):
         raise WorkshopError(f"{base.name}: 보관한 그래픽이 들여올 때와 다릅니다. 새로 요청하세요.")
-    spec, direct = record["definition"], record.get("contract", {}).get("workshop_contract") == SINGLE
+    spec = record["definition"]
+    direct = record.get("contract", {}).get("workshop_contract") in DIRECT_CONTRACTS
     facts = {key: record[key] for key in ("id", "run", "kind", "rev", "bond", "packet", "session",
                                           "releases", "prior", "deliveries", "kit_refs", "definition",
                                           "drawing", "renderer", "bundle_digest", "input_digest")
@@ -569,7 +571,8 @@ def build(run, ask):
     number = max((int(row["id"][1:]) for row in records(run)), default=0) + 1
     base = shelf(run) / f"j{number:02d}"
     order = {"id": base.name, "engine": spec["engine"], "size": spec["size"],
-             "frames": spec["frames"], "fps": FPS, "seed": spec["seed"], "props": spec["props"],
+             "frames": spec["frames"], "fps": 25 if balanced(run) else FPS,
+             "seed": spec["seed"], "props": spec["props"],
              "renderer": ask["renderer"], "bundle_digest": ask["bundle_digest"]}
     with scratch(run) as room:
         fresh = room / base.name
@@ -647,7 +650,7 @@ def decode(args, room, seconds):
         return said.read(1 << 20)
 
 
-def normalize(definition, room):
+def normalize(definition, room, fps=FPS):
     """무음 ProRes 4444 한 줄기만 받아 무손실 RGBA로 다시 인코딩한다. 받은 파일은 남기지 않는다."""
     (width, height), frames = definition["size"], definition["frames"]
     source = ["-protocol_whitelist", "file", "-f", "mov"]
@@ -657,7 +660,7 @@ def normalize(definition, room):
     rows = told.get("streams") or []
     row = rows[0] if len(rows) == 1 else {}
     wanted = {"codec_type": "video", "codec_name": "prores", "width": width, "height": height,
-              "r_frame_rate": f"{FPS}/1", "avg_frame_rate": f"{FPS}/1", "start_pts": 0,
+              "r_frame_rate": f"{fps}/1", "avg_frame_rate": f"{fps}/1", "start_pts": 0,
               "nb_frames": str(frames), "color_space": "bt709"}
     if (any(row.get(key) != value for key, value in wanted.items())
             or row.get("codec_tag_string") not in ("ap4h", "ap4x")
@@ -665,14 +668,14 @@ def normalize(definition, room):
             or row.get("sample_aspect_ratio", "1:1") not in ("1:1", "0:1")
             or row.get("color_range", "tv") != "tv"
             or any("rotation" in item for item in row.get("side_data_list", []))):
-        raise WorkshopError(f"output.mov는 소리와 다른 줄기가 없는 {width}x{height}, {FPS}fps, "
+        raise WorkshopError(f"output.mov는 소리와 다른 줄기가 없는 {width}x{height}, {fps}fps, "
                             f"{frames}프레임의 알파 ProRes 4444(bt709)여야 합니다.")
     look = ("scale=in_color_matrix=bt709:in_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,"
-            f"format=rgba64be,setsar=1,settb=1/{FPS},setpts=N")
+            f"format=rgba64be,setsar=1,settb=1/{fps},setpts=N")
     decode(ffmpeg_args(
         "-max_alloc", BLOCK_LIMIT, "-progress", "made.progress", *source, "-i", "received.mov",
-        "-map", "0:v:0", "-vf", look, "-fps_mode", "passthrough", "-enc_time_base", f"1:{FPS}",
-        "-c:v", "png", "-video_track_timescale", FPS * 1000, "-fs", ASSET_LIMIT, *CLEAN, "-an",
+        "-map", "0:v:0", "-vf", look, "-fps_mode", "passthrough", "-enc_time_base", f"1:{fps}",
+        "-c:v", "png", "-video_track_timescale", fps * 1000, "-fs", ASSET_LIMIT, *CLEAN, "-an",
         "result/asset.mov"), room, 60 + frames * 2)
     if encoded(room / "made.progress") != frames:
         raise WorkshopError("받은 영상의 화면 수가 다르거나 결과가 크기 한도를 넘어 버렸습니다.")
@@ -901,6 +904,8 @@ def drawn_before(run, ask):
 def export_direct(run, kind, name, request_id, packet):
     """요청 하나를 고정해 VM으로 옮길 묶음을 만든다. 대기 중이거나 끝난 같은 그림이 있으면 거기에 잇는다."""
     without_packet(packet)
+    if kind == "pilot" and balanced(run):
+        raise WorkshopError("Pilot은 VM 그래픽 요청을 받지 않습니다. 내장 효과를 쓰세요.")
     request_id = numbered(request_id, "q")
     with lock(run_dir(run), wait=True):
         directory = folder_of(run, kind, name)
@@ -946,7 +951,7 @@ def accept_direct(run, name, packet):
         made = room / "result"
         made.mkdir(mode=0o700)
         facts = receive(base / "return", record, room)
-        normalize(record["definition"], room)
+        normalize(record["definition"], room, 25 if balanced(run) else FPS)
         content = file_digest(regular(made / "asset.mov", "그래픽 결과"))
         (made / "asset.mov").chmod(0o400)
         write_json(made / "result.json", {"id": record["id"], **facts, "sha256": content,

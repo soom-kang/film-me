@@ -1,17 +1,17 @@
 # Film Me
 
-[English](README.md) · **한국어** · [문서 찾아보기](docs/README.ko.md) · [v1.4.1](https://github.com/soom-kang/film-me/releases/tag/v1.4.1)
+[English](README.md) · **한국어** · [문서 찾아보기](docs/README.ko.md) · 1.5.0
 
 **Film Me는 Mac에서 여행과 일상 촬영분을 한국어 브이로그로 만듭니다.** 원본은 그대로 두고 시안, 전체 시사본, 최종 파일 `master.mp4`를 로컬에 저장합니다.
 
-처음이라면 [첫 작품 준비](docs/getting-started.ko.md)에서 Apple silicon Mac, Python 3.12와 오프라인 도구를 확인하세요. 준비가 끝나면 Orca 채팅에서 작품을 요청할 수 있습니다.
+Film Me 1.5.0은 Film Flow `1.5.0`, workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`과 함께 씁니다. 기존 작품은 원래 버전, owner, 세션과 작업공간에서 이어 갑니다.
 
 <a id="한-편이-만들어지는-과정"></a>
 <a id="mac-준비하기"></a>
 
 ## 단독 사용과 Film Flow 연동
 
-Film Me의 Workshop(계약 `1.4`, 엔진 `6`)은 Mac에서 원본을 읽고 `edit.json`대로 장면을 합성해 영상으로 출력합니다. `$film-flow`(workflow `v7`)와 함께 쓰면 사용자가 채팅에서 제작을 시작하고 시안 방향, 전체 시사본, 최종 마스터를 승인합니다. Orca가 `gpt-6.3-astra` `xhigh` 세션을 확인하면 Coordinator가 내부 Workshop 명령을 실행하고, 필요한 장면과 소리가 모델 제공사로 전송될 수 있다고 한 번 알린 뒤 사용자 제한을 먼저 적용합니다.
+Workshop은 로컬에서 원본을 읽고 `edit.json`대로 합성합니다. Orca에서 `$film-flow`를 호출하면 확인된 `gpt-6.3-astra xhigh` Coordinator가 장면과 소리가 제작 모델 제공사에 전달될 수 있음을 알리고 관찰 전에 사용자 제한을 적용합니다. 사용자는 같은 사건으로 만든 익명 시안 두 편에서 방향을 고르고, 720p 전편과 1080p 세부 구간을 함께 승인한 뒤 실제 최종 파일을 수락합니다.
 
 <a id="작품-요청하기"></a>
 
@@ -20,29 +20,31 @@ Film Me의 Workshop(계약 `1.4`, 엔진 `6`)은 Mac에서 원본을 읽고 `edi
 터미널 명령은 Coordinator에 맡기고 `input/example/`에 대한 채팅 요청을 보냅니다.
 
 ```text
-$film-flow input/example/ 촬영분으로 2분 분량의 한국어 브이로그를 만들고 흔들린 클립은 제외해 주세요.
+$film-flow input/example/에서 두 사람의 대화와 반응을 충분히 살려 주세요. 남편은 얼굴만 자연스럽게 가리고, 장소가 바뀌면 왼쪽 위에 핀과 지명을 넣어 주세요.
 ```
 
-![Workshop이 원본에서 표본을 준비하고 감독의 편집안을 시사본과 최종 파일로 출력합니다.](docs/figures/overview.ko.svg)
+예를 들어 A의 호흡을 살리고 B의 자막을 조금 작게 해 달라고 할 수 있습니다. 선택한 감독이 같은 방향으로 본편을 완성합니다. 첫 `balanced` 전편에서 의견을 받고 `conform` 묶음에서 승인을 받습니다. 편집 시간축은 모두 25 fps입니다.
 
-[크게 보기](docs/figures/overview.ko.svg) · [HTML 원본](docs/figures/overview.ko.html)
+- `pilot-a.mp4`와 `pilot-b.mp4`에서 같은 순간을 비교합니다.
+- `work/film-flow/example/private/renders/revisions/r01/PROFILE/RENDER_ID/preview.mp4`에서 전편을 확인합니다.
+- `output/film-flow/example/r01/a01/master.mp4`를 채팅에서 수락합니다.
 
-감독을 한 명 지정하고 Run 이름이 `example`인 경우의 경로입니다. 두 후보를 비교할 때는 한 편을 고를 때까지 감독 이름을 가린 사본만 보여 줍니다.
-
-- 시안 `work/film-flow/example/private/renders/pilot/A/preview.mp4`
-- 전체 시사본 `work/film-flow/example/private/renders/revisions/r01/preview.mp4`
-- 최종 마스터 `output/film-flow/example/r01/a01/master.mp4`
+[첫 전편](workshop/BALANCED.ko.md)은 기본 540p25입니다. 시간이 부족하면 360p나 12.5 fps로 볼 수 있습니다. 편집 시간축과 대화 길이는 유지합니다. [가림](workshop/FACES.ko.md)은 선택한 구간에서 로컬로 처리하며, [효과음](workshop/EFFECTS.ko.md)은 사용 권한을 확인한 WAV만 씁니다.
 
 <a id="문서-바로가기"></a>
 <a id="알려진-한계"></a>
 
 ## 제작을 멈추거나 마칠 때
 
-Orca가 세션을 확인하지 못하거나 쓸 수 있는 촬영분이 없거나 사용자 제한이 작업을 막으면 Coordinator는 관찰 전에 멈추고 `brief.md`를 보존합니다. 채팅에서 `master.mp4`를 수락하면 제작이 끝납니다. 공개 게시는 별도로 요청해야 합니다.
+허용된 파일이 열리지 않으면 복구하거나 사용자가 명시적으로 제외할 때까지 전편 검토를 보류합니다. 사용 권리나 필수 가림이 미결이거나 감독이 없으면 해당 작업을 보류합니다. 공개 게시는 별도로 요청해야 합니다.
 
 <a id="얼굴-가림"></a>
 <a id="감독이-고를-수-있는-것"></a>
 <a id="이전-작품-이어-가기"></a>
+
+## 작업 규칙
+
+검증·테스트용 코드는 만들거나 복원하지 않습니다. 임시 명령, 자동 채점, CI와 위임한 작업에도 [같은 규칙](AGENTS.md)을 적용합니다. 편집의 흐름과 음질은 실제로 보고 들은 범위에서 판단합니다. 원본 보호와 권한 제한을 지키고, 제작 중 오류가 나면 해당 구간을 알립니다.
 
 ## 주제별 안내
 

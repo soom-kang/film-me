@@ -1,8 +1,10 @@
 # How a scene is composited
 
-**English** · [한국어](graphics.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
+**English** · [한국어](graphics.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
 
-Finish the rough cut first, then add lettering, overlays, drawn art, or scene composites to `edit.json` only when cuts and sound fall short. In the `"이제 갈까?"` scene at edit `[2000, 6000)`, skip graphics if the delayed laugh reads clearly.
+For v8, show the required direction in **both Pilots**. A common set of local tools supports emphasized captions, animated type, cleared sound effects, Zoom, cutaways or transitions, and a top-left location pin. Check the final words, movement, framing and sound at each matching moment. Carry the user's choices into the full edit.
+
+Use [the 1.5 effect fields](../workshop/EFFECTS.md). Pilot and micro edits may use built-in type presets and named motions only for graphic styling. Reserve overlays, composites and custom graphics for the full film. Confirm place names from signs, filming records or the user. Show only a permitted broader area for sensitive locations. Set `titles[].pin` for a stationary label on first arrival, a move or a return. Never put dialogue or place names in artwork.
 
 ![A final mask can cover both the picture and the captions below it.](figures/graphics.svg)
 
@@ -25,7 +27,7 @@ Workshop composites each cut in a fixed stack while leaving partial alpha untouc
 
 ## Lettering, overlays, and scene composites
 
-| Mechanism | Placement | Contract `1.4` rules |
+| Mechanism | Placement | Full edit rules |
 | --- | --- | --- |
 | Local lettering | Top-level `graphics` (`engine` `"type"`) | Needs `preset` (`plain`, `aside`, `place`), `font` `"local-ko-01"`, and optional `motion`. Words stay in `captions` or `titles` via `style_ref`. Missing styles stop assembly |
 | Registered overlays | Cut `overlays` (`source`) | Open PNG or ProRes 4444 MOV from `assets/` via `start`. Set `in_ms`, `out_ms`, `x`, `y`, `w`. MOV audio is ignored and short clips hold the last frame |
@@ -35,7 +37,7 @@ Composited `title_id` or `caption_id` text leaves its default spot and matches c
 
 ## Exporting and accepting new artwork
 
-Host Workshop cannot run Director artwork code. To reuse catalog items, query `catalog browse` or `catalog give --detail`, copy `source` into `gfx/GRAPHIC/`, edit it there, and list `ref` in `materials`.
+A new full-edit graphic for 1.5 requires a compatible offline 25 fps renderer. Earlier jobs retain their original rate. Host Workshop cannot run Director artwork code. To reuse catalog items, query `catalog browse` or `catalog give --detail`, copy `source` into `gfx/GRAPHIC/`, edit it there, and list `ref` in `materials`.
 
 ```bash
 workshop gfx export --run RUN_ID --rev r01 --request q07

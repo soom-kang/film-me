@@ -1,6 +1,6 @@
 # Film Me 문서 찾아보기
 
-[English](README.md) · **한국어** · [Film Me](../README.ko.md) · v1.4.1
+[English](README.md) · **한국어** · [Film Me](../README.ko.md) · 1.5.0
 
 <a id="바로-찾기"></a>
 <a id="overview"></a>
@@ -8,6 +8,16 @@
 <a id="production"></a>
 <a id="engineering"></a>
 <a id="관심별-안내"></a>
+
+[제작 단계](workflow.ko.md)에서 두 시안과 첫 전편, 승인용 묶음의 차이를 확인하세요. 이 작업판은 Film Flow 1.5.0, workflow v8, Workshop 계약 1.5, 엔진 7에 맞췄습니다.
+
+| 필요한 정보 | Workshop 1.5 명세 |
+|---|---|
+| 시안·전편·세부 구간 출력, 승인, 소요 시간 | [Balanced Preview](../workshop/BALANCED.ko.md) |
+| 촬영분별 관찰 범위, 소리와 사용·제외 근거 | [촬영분 조사](../workshop/COVERAGE.ko.md) |
+| 자막, 장소 핀, 줌, 전환과 효과음 | [편집 효과](../workshop/EFFECTS.ko.md) |
+| YuNet, 인물별 가림과 수동 보완 | [얼굴 추적](../workshop/FACES.ko.md) |
+| 개발과 문서 관리 | [프로젝트 작업 규칙](../AGENTS.md) |
 
 Mac을 준비하고 촬영분을 편집하거나 기존 작업을 이어 가는 방법을 22개 주제로 나눴습니다. 역할과 결정은 Film Flow에서, 실행 명령과 파일 형식은 Workshop 명세에서 확인하세요.
 
@@ -21,14 +31,14 @@ Mac을 준비하고 촬영분을 편집하거나 기존 작업을 이어 가는 
 
 | 목적 | 도착점 |
 | --- | --- |
-| 채팅에서 시안, 전체 시사본, 최종 납품본을 승인할 때 | [승인과 수정](https://github.com/soom-kang/film-flow/blob/main/docs/production.ko.md) → [납품과 수락](delivery.ko.md) |
+| 채팅에서 시안 방향과 승인용 묶음을 결정하고 납품본을 수락할 때 | [승인과 수정](https://github.com/soom-kang/film-flow/blob/main/docs/production.ko.md) → [납품과 수락](delivery.ko.md) |
 | `observe --source`, `--sound`, `edit.json`을 확인할 때 | [Workshop CLI와 edit.json](../workshop/README.ko.md) |
 | 아홉 단계, 역할, 모델을 확인할 때 | [첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/main/docs/workflow.ko.md) → [역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/main/docs/models.ko.md) |
-| 기존 작업을 이어 갈 때 | [작업 재개와 재제작](https://github.com/soom-kang/film-flow/blob/main/docs/recovery.ko.md) → [작업공간과 기록](workspace.ko.md) → 계약 `1.4`(Skill `1.4.0`과 `1.4.1`)는 [중단된 로컬 작업 복구](recovery.ko.md) · 계약 `1.0~1.3`은 [이전 계약으로 재개하기](legacy.ko.md) |
+| 기존 작업을 이어 갈 때 | [작업공간과 기록](workspace.ko.md) → [계약별 재개 기준](legacy.ko.md) |
 
 ## 진행 전 확인
 
-처음 요청한다면 [첫 작품 준비](getting-started.ko.md)부터 읽으세요. Workshop 명령은 Coordinator가 실행합니다. 기존 작품은 `run.json`을 수정하지 않고 기록된 owner, 버전, 작업공간 그대로 이어 갑니다. 계약 1.4라면 [중단된 로컬 작업 복구](recovery.ko.md)를, 그보다 오래된 계약이라면 [이전 계약으로 재개하기](legacy.ko.md)를 확인하세요.
+처음 요청한다면 [첫 작품 준비](getting-started.ko.md)부터 읽으세요. Workshop 명령은 Coordinator가 실행합니다. 기존 작품은 `run.json`을 수정하지 않고 기록된 owner, 버전, 작업공간 그대로 이어 갑니다. 계약 1.5는 [중단된 로컬 작업 복구](recovery.ko.md)를, 1.4는 [v7 Workshop 명세](../workshop/README.ko.md#v14-제작)를, 그보다 오래된 계약이라면 [이전 계약으로 재개하기](legacy.ko.md)를 확인하세요.
 
 ## 주제별 안내
 
@@ -75,7 +85,7 @@ Mac을 준비하고 촬영분을 편집하거나 기존 작업을 이어 가는 
 
 **작업 이어 가기**
 
-[작업 재개와 재제작](https://github.com/soom-kang/film-flow/blob/main/docs/recovery.ko.md) → [작업공간과 기록](workspace.ko.md) → 계약 `1.4`(Skill `1.4.0`과 `1.4.1`)는 [중단된 로컬 작업 복구](recovery.ko.md) · 계약 `1.0~1.3`은 [이전 계약으로 재개하기](legacy.ko.md)
+[계약별 재개 기준](legacy.ko.md) → [작업공간과 기록](workspace.ko.md) → [중단된 로컬 작업 복구](recovery.ko.md)
 
 - **[작업공간과 기록](workspace.ko.md)** — 원본, 작업 파일, 캐시와 재개에 필요한 기록은 어디에 있나요?
 - **[개인정보와 전송 제한](privacy.ko.md)** — 제작 전에 어떤 자료를 모델 제공사로 보낼 수 있는지 정합니다.

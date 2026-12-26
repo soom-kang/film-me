@@ -42,7 +42,7 @@ The worker ignores dotfiles and rejects extra files. Bundle `job.json` (`id`, `e
 
 - Remotion (`index.tsx`) imports `./kit`, `react`, `remotion` only and default-exports a component taking `frame`, `fps`, `width`, `height`, `durationFrames`, `seed`, `props`.
 - HyperFrames (`index.html`) uses CSS motion with `window.film`, loading `film.css` via `kit-`, `var(--ink)`, or `var(--accent)`.
-- Limits are even `16`–`1920x1080`, `900` frames at `30` fps, `256 KB` source, `16 KB` `props` (strict types). Ban URLs, external files, network, clocks, randomness, and list templates as `ID@VERSION` in `materials`.
+- Limits are even `16`–`1920x1080`, `900` frames, `256 KB` source, `16 KB` `props` (strict types). Use the job's `25` fps for contract 1.5 full edits and `30` fps for earlier contracts. Contract 1.5 Pilots and combination cuts use [built-in effects](../EFFECTS.md). Ban URLs, external files, network, clocks, randomness, and list templates as `ID@VERSION` in `materials`.
 
 <a id="worker-options"></a>
 <a id="prepare-the-vm"></a>

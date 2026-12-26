@@ -1,6 +1,6 @@
 # Using a reference film
 
-**English** · [한국어](references.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
+**English** · [한국어](references.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
 
 A reference card records one editing idea, the evidence for it and a reason to skip it. Start with your own footage. No card is required to finish a Pilot or deliver the film, even on a new Mac.
 
@@ -29,7 +29,9 @@ Every card keeps verifiable evidence distinct from editorial judgment across fiv
 
 ## Who Sees Cards and How They Apply
 
-The user's Brief and the actual footage always come first. Users never need to gather cards in chat, because expressing a preferred mood or pace in plain words is enough. Only a named Director or the Director chosen after approval 1 may consult one to three relevant cards after watching the footage and identifying a concrete scene question. Pilot comparison candidates and the Audience never receive cards. In `S001`, where someone asks "Shall we go now?" and a companion laughs late in `[10000, 14000)`, a card on holding silence might prompt testing a beat before cutting. The exact hold length still comes strictly from the actual expression and sound in `S001`, never from a copied duration.
+Only the selected Director sees reference cards after approval 1. Keep them out of the Pilot comparison and Audience sessions. Consult one to three cards only after the footage raises a specific editing question. The user’s request and the actual scene take priority.
+
+For a delayed laugh, a card can suggest leaving room for the response. Use the actual expression and location sound to decide how long to hold.
 
 <a id="when-the-evidence-changes"></a>
 

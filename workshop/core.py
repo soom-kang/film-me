@@ -20,13 +20,17 @@ from fractions import Fraction
 from pathlib import Path, PurePosixPath
 
 ROOT = Path.cwd().resolve()
-ENGINES = {"1.0": "3", "1.1": "4", "1.2": "5", "1.3": "5", "1.4": "6"}
-# 새 작품은 1.4의 마지막 스킬 버전으로 만든다. 재개할 때는 시작한 버전을 유지한다.
+ENGINES = {"1.0": "3", "1.1": "4", "1.2": "5", "1.3": "5", "1.4": "6", "1.5": "7"}
+# The v7 seal is part of historical renders. Never derive it from the newest Skill.
 SINGLE = "1.4"
+BALANCED = "1.5"
+DIRECT_CONTRACTS = (SINGLE, BALANCED)
 SINGLE_SKILLS = ("1.4.0", "1.4.1")
 CONTRACTS = {number: {"skill_version": SINGLE_SKILLS[-1] if number == SINGLE else f"{number}.0",
                       "workflow": "v7", "workshop_contract": number, "engine": ENGINES[number]}
              for number in ("1.1", "1.2", "1.3", SINGLE)}
+CONTRACTS[BALANCED] = {"skill_version": "1.5.0", "workflow": "v8",
+                       "workshop_contract": BALANCED, "engine": ENGINES[BALANCED]}
 # v1.1 동결본에 봉인한 값. Run마다 다른 값은 contract_fields(run)로 읽는다.
 CONTRACT = CONTRACTS["1.1"]
 # private에서 사용자가 적는 실작 허용 기록과, 그 기록을 확인한 뒤 Workshop이 남기는 v1.2 계약 표시.
@@ -57,6 +61,22 @@ NO_LINKS = getattr(os, "O_NOFOLLOW_ANY", os.O_NOFOLLOW)
 
 class WorkshopError(Exception):
     """사용자가 고칠 수 있는 입력 문제나 실제 작업 실패. 문구에 경로를 넣지 않는다."""
+
+
+class Busy(WorkshopError):
+    """Another writer still holds the request."""
+
+
+class ExecutionError(WorkshopError):
+    """The local command actually ran and failed."""
+
+
+class WorkflowIssue(WorkshopError):
+    """Expected v8 stop with a small, safe machine-readable response."""
+
+    def __init__(self, status, reason, **fields):
+        super().__init__(reason)
+        self.status, self.reason, self.fields = status, reason, fields
 
 
 def nearest(value):
@@ -146,7 +166,7 @@ def verified_fields(run):
     """최초 계약과 일치하는 값만 동결한다. 구 계약의 직렬화는 유지한다."""
     fields = declared(run)
     number = fields["workshop_contract"]
-    if number == SINGLE:
+    if number in DIRECT_CONTRACTS:
         started(run, fields)
     elif number in ("1.2", "1.3"):
         keep_contract(run, fields)
@@ -158,7 +178,11 @@ def verified_fields(run):
 
 def single(run):
     """단일 제작 흐름의 Run인지. mode가 없다는 사실로 짐작하지 않고 적힌 계약만 본다."""
-    return declared(run)["workshop_contract"] == SINGLE
+    return declared(run)["workshop_contract"] in DIRECT_CONTRACTS
+
+
+def balanced(run):
+    return contract(run) == BALANCED
 
 
 def started(run, fields):
@@ -209,7 +233,7 @@ def modern(run):
 
 def creative(run):
     """감독 그래픽과 동결 기능을 지원하는 계약인지."""
-    return contract(run) in ("1.2", "1.3", "1.4")
+    return contract(run) in ("1.2", "1.3", *DIRECT_CONTRACTS)
 
 
 def keep_contract(run, fields):
@@ -518,7 +542,7 @@ def lock(directory, *, wait=False):
         try:
             fcntl.flock(handle, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise WorkshopError("다른 Workshop 작업이 이 Run에 쓰고 있습니다.") from None
+            raise Busy("다른 Workshop 작업이 이 Run에 쓰고 있습니다.") from None
         yield
     finally:
         os.close(handle)
@@ -625,7 +649,7 @@ def execute(args, cwd=None, stdout=None, capture=False):
     lines = len(message.strip().splitlines())
     # macOS 창 시스템도 ffplay의 stderr에 알림을 쓰므로 ffplay만 줄 수로 실패를 단정하지 않는다.
     if done.returncode or reason or (lines and name != "ffplay"):
-        raise WorkshopError(f"{name} 실행 실패 ({done.returncode}): "
+        raise ExecutionError(f"{name} 실행 실패 ({done.returncode}): "
                             f"{reason or '도구가 오류를 알렸습니다.'}")
     if lines:
         print(f"{name}: 오류나 시스템 알림이 {lines}줄 있었습니다. "
@@ -647,5 +671,5 @@ def ffmpeg(*args, cwd=None, stdout=None, lasting=None):
     ends = [line.partition("=")[2] for line in lines if line.startswith("out_time_us=")]
     short = ends and ends[-1].isdigit() and int(ends[-1]) < (lasting - Fraction(1, 4)) * 10**6
     if short or lines[-1:] != ["progress=end"]:
-        raise WorkshopError("ffmpeg가 약속한 길이까지 쓰지 못해 결과를 버렸습니다.")
+        raise ExecutionError("ffmpeg가 약속한 길이까지 쓰지 못해 결과를 버렸습니다.")
     return said

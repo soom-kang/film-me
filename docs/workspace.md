@@ -1,23 +1,21 @@
 # Where Film Me keeps your work
 
-**English** · [한국어](workspace.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
+**English** · [한국어](workspace.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
 
 <a id="restore-a-changed-source"></a>
 <a id="steps-for-an-older-run"></a>
 <a id="실작-허용-기록"></a>
 
-Film Me keeps read-only originals in `input/`, rebuildable files in `cache/`, per-film records in `work/film-flow/RUN_ID/`, and final files in `output/film-flow/RUN_ID/`. You work in chat while Workshop and assigned sessions manage these folders. Git excludes footage, photos, transcripts, directing material, and reference cards.
+Keep originals in `input/`, film records in `work/film-flow/RUN_ID/` and deliveries in `output/film-flow/RUN_ID/`. The `cache/` folder contains both rebuildable intermediates and separately staged models.
 
-![Maps read-only originals, rebuildable cache, per-run records, and final outputs with what to keep for resumption.](figures/workspace.svg)
-
-[Full size](figures/workspace.svg) · [HTML source](figures/workspace.html)
+**Keep the YuNet model, license and approval record under `cache/models/`.** Workshop does not download replacements during production. Follow the [model terms](../workshop/FACES.md) when moving to another Mac.
 
 <a id="in-a-new-film"></a>
 <a id="protect-the-sources"></a>
 
 ## Folder structure
 
-A new release 1.4.1 film uses skill `1.4.1`, workflow `v7`, contract `1.4`, and engine `6` with no `mode`, no permission records, and no released media copies in `packets/`.
+Film Me 1.5.0 uses workflow `v8`, contract `1.5` and engine `7` without `mode`. For 1.4.0 and 1.4.1, keep the [v7 layout](../workshop/README.md#version-14).
 
 ```text
 input/                                 Read-only originals
@@ -27,7 +25,7 @@ workshop/renderer/                     Offline render VM files
 workshop/materials/                    Local materials excluded from Git
 style/                                 Directing notes
 research/references/                   Optional reference cards
-cache/                                 Rebuildable intermediate files
+cache/                                 Intermediates and separately staged local models
 work/film-flow/RUN_ID/                 Per-film records and edits
   brief.md                             Named sources, direction, and limits
   run.json                             Sealed contract and run state
@@ -35,11 +33,15 @@ work/film-flow/RUN_ID/                 Per-film records and edits
   observations/                        Initial owner observation bundles
   moments.md                           Observed ranges and gaps
   tasks/                               Coordinator task JSON files
-  packets/                             Worker notes only in 1.4
+  packets/                             Assigned notes and survey records
   receipts/                            Anonymous Pilot comparison maps
-  pilot/A/                             Assigned Pilot story.md and edit.json
-  revisions/r01/                       Assigned revision story.md and edit.json
-  private/renders/                     Rendered Pilot and full preview files
+  pilot/NAME/                          A separate edit and scene notes for each Director
+  revisions/r01/                       Full edit.json, moments.md and coverage.json
+  private/renders/PLACE/PROFILE/ID/    Preview and optional detail/ files
+  private/extracts/PLACE/PURPOSE/ID/   Internal or user-scoped extracts
+  private/neutral/PAIR/                Anonymous copies and public timetable
+  private/snapshots/                   Director draft bindings
+  private/sfx/                         Local permitted effects and catalog
 output/film-flow/RUN_ID/r01/a01/       Numbered master output folder
   master.mp4                           Delivered film file
 ```
@@ -50,9 +52,9 @@ Worker observations live under `observations/` inside each assigned output direc
 
 ## Retention, resumption, and when to stop
 
-Keep `input/` unchanged and backed up yourself. Changing a source file invalidates only cuts that used it, along with their frame times, effects, cached files, renders, and downstream approvals, while unrelated scenes remain intact. Keep `work/film-flow/RUN_ID/` to resume an active film with its original owner, workspace, version, and contract. Before `start`, only `brief.md` belongs in that folder, and `tasks/` is created afterward. Files in `cache/` can be rebuilt by Workshop.
+Keep `input/` unchanged and backed up yourself. Changing a source file invalidates only cuts that used it, along with their frame times, effects, cached files, renders, and downstream approvals, while unrelated scenes remain intact. Keep `work/film-flow/RUN_ID/` to resume an active film with its original owner, workspace, version, and contract. Before `start`, only `brief.md` belongs in that folder, and `tasks/` is created afterward. Keep approved model files and notices in `cache/models/`. Workshop cannot download replacements.
 
-Finished edits, previews, and deliverables are never overwritten. In the delayed-laugh scene on `S001`, asking for a longer pause after `r01` leaves `revisions/r01/` and `output/film-flow/RUN_ID/r01/a01/master.mp4` untouched while creating `revisions/r02/` and `r02/a01/master.mp4`. Saying "Make it again from the same footage" waits until open requests finish or cancel, then starts a new Run ID with `--restart`, copying only the named source paths and `brief.md`.
+Finished edits, previews, and deliverables are never overwritten. In the delayed-laugh scene on `S001`, asking for a longer pause after `r01` leaves `revisions/r01/` and `output/film-flow/RUN_ID/r01/a01/master.mp4` untouched while creating `revisions/r02/` and `r02/a01/master.mp4`. Saying "Make it again from the same footage" waits until open requests finish or cancel, then starts a new Run ID with `--restart`, carrying forward only permitted paths and recorded `direction_notes`.
 
 Stop before editing `run.json`, moving originals, overwriting rendered folders, or guessing a damaged contract. Changing a version inside `run.json` never upgrades a Run. Next, keep `input/` read-only, retain `work/film-flow/RUN_ID/` until final acceptance, and ask in chat to resume or restart.
 
@@ -69,7 +71,7 @@ Stop before editing `run.json`, moving originals, overwriting rendered folders, 
 
 ## Resume only for contracts 1.0–1.3
 
-This section applies only to Runs started before v1.4.0. Never create modes, boundary records, consent files, or release packets for a new 1.4 film.
+This section applies only to Runs started before v1.4.0. Never create modes, boundary records, consent files, or release packets for a 1.4 or 1.5 film.
 
 ### Production permission records
 

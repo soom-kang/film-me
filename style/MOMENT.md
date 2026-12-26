@@ -1,6 +1,6 @@
 # Recording a reaction in `moments.md`
 
-**English** · [한국어](MOMENT.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · v1.4.1
+**English** · [한국어](MOMENT.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.0
 
 Use the source clock to record each event. Write the start and end in integer milliseconds, including the start and excluding the end. Separate what you saw or heard from transcripts and levels. Name the gaps and the next owner.
 
@@ -39,7 +39,7 @@ Copy this Markdown block into `moments.md` for each observed event. Omit legacy 
 
 ## Example Note for S001
 
-Here is an open-Director small-footage note prepared by the Coordinator before assigning Pilot candidates, using no WAV audio.
+Here is a note prepared by the Coordinator before assigning Pilot candidates, using no WAV audio.
 
 ```markdown
 ## Event Late Smile
@@ -61,7 +61,11 @@ Start general discovery at 1 to 2 fps and move to 5 to 12 fps for short reaction
 
 ## When to Stop and Next Step
 
-During open-Director preparation on small footage, stop after the first complete event (beginning with any event the user named in chat) and never send Pilot candidates to search for their own event. If evidence is insufficient, try tighter sampling or another permitted range, or move to the next complete event if optional. Ask the user in chat only when no usable event remains or a required element stays unresolved. After approval 1, the Coordinator stops editing `moments.md`, logs the transfer, and passes the file to the chosen Director to complete discovery and draft `story.md`.
+Pick a shared event before assigning the Directors. List its key moments in order, such as a question, a pause and a reaction. Keep both Pilots on that event.
+
+Use `moments.md` for context. Record the source version, picture and sound intervals, observation IDs and gaps in [coverage](../workshop/COVERAGE.md). Each entry in `common.moments` needs `id`, `source_revision`, `pts` and `time_base`. Convert note times in milliseconds to the source clock.
+
+After approval 1 the selected Director links keep or drop decisions and reasons to each range ID and includes the assigned `moments.md` and `coverage.json` in the result.
 
 <a id="7-people-and-rights"></a>
 <a id="8-handoff"></a>

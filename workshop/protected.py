@@ -19,7 +19,7 @@ import secrets
 from fractions import Fraction
 from types import SimpleNamespace
 
-from . import blur, gfx, lettering, orientation, place, production, sync
+from . import blur, effects, gfx, lettering, orientation, place, production, sync
 from .bridge import Chain, raw_input, record as layer_record, tools
 from .core import (
     CLEAN, RATE, ROOT, Study, WorkshopError, cache_dir, cache_key, contract_fields, creative,
@@ -41,8 +41,8 @@ from .library import (
     DEMUXERS, TAGS, TO_709, assert_current, find, identity, label, load_book, source_path,
 )
 from .render import (
-    QUALITY, agrees, assemble, covers, during, edit_folder, encoding, fading, filled, frame_size,
-    spans, subtitles, tint,
+    QUALITY, agrees, assemble, covers, display_count, during, edit_folder, encoding,
+    fading, filled, frame_size, spans, subtitles, tint,
 )
 from .sight import decisions, empty, feed, moments, outline, paint, sharpen
 
@@ -195,7 +195,7 @@ def drawing(plan):
         "placed": placed, "letters": letters,
         "styles": [lettering.record(plan.styles[name]) for name in sorted(used)],
         "fonts": {family: lettering.face(family)[1] for family in families(plan)},
-        "composites": plan.composed}))
+        "composites": plan.composed, **effects.freeze(plan)}))
 
 
 def frozen_files(home):
@@ -302,7 +302,10 @@ def asset_sheet(plan, item, low, high, width):
     for n in range(low, high):
         if item.f0 <= n < item.f1:
             index = item.picks[n - item.f0]
-            rows.append(paint(guard, entry, index, canvas, index != last, True, None, "cover"))
+            if plan.balanced:
+                rows.append(draw(plan, item, n, canvas, index != last))
+            else:
+                rows.append(paint(guard, entry, index, canvas, index != last, True, None, "cover"))
             last = index
         else:
             index = None
@@ -382,13 +385,27 @@ def segment(plan, low, high, width, height, quality):
     finish = [*([typeset] if script else []),
               *covers(layers, low, high, width, height, fps),
               "format=yuv420p", TAGS, f"settb={1 / fps}"]
+    displayed = display_count(plan, low, high)
+    if not displayed:
+        raise WorkshopError("이 조각에는 표시할 프레임이 없습니다.")
+    if plan.display_fps != fps:
+        # Apply masks, dissolves and motion on the edit clock. Decimate once at the output.
+        finish += [f"select='eq(mod(n,2),{low % 2})'", f"settb={1 / plan.display_fps}", "setpts=N"]
     graph.append(f"[{current}]{','.join(finish)}[out]")
-    encode = encoding(quality, fps, count)
+    # Drain the input even when the last edit frame is discarded. Chain checks the count.
+    encode = encoding(quality, plan.display_fps, displayed if plan.display_fps == fps else None)
     jobs = [item.job for item in arts]
     jobs += [plan.jobs[effect["graphic"]] for effect in acts if effect.get("graphic")]
     used = [[identity(s.entry), digest(json.dumps(s.rows).encode()), s.indices, s.canvas, s.alpha]
             for s in sheets]
     used += [[job["id"], job["sha256"], job["path"].suffix] for job in jobs]
+    if plan.balanced:
+        used.append(["display", fps, plan.display_fps, displayed, width, height])
+        for layer in (*layers, *overlays):
+            used.append([getattr(layer, "speed", 1), layer.crop, layer.zoom, layer.fit,
+                         [(getattr(item, "effective", item.preset), item.strength)
+                          for item in layer.blurs
+                          if item.f0 < high and item.f1 > low]])
     if plan.fonts:
         used.append(["fonts", sorted(content for _, content in plan.fonts.values())])
     drawn = graph
@@ -419,7 +436,7 @@ def segment(plan, low, high, width, height, quality):
                 for args in extra:
                     inputs += args
                 chain.ffmpeg(*inputs, "-filter_complex", ";".join(graph), "-map", "[out]",
-                             *encode, "out.mp4", feeds=feeds, frames=count)
+                             *encode, "out.mp4", feeds=feeds, frames=displayed)
             for sheet in sheets:
                 source_path(run, sheet.entry)
             for job in jobs:
@@ -934,11 +951,14 @@ def master(run, rev, attempt):
 def nameless(movie, target):
     """미리보기 하나를 이름, 시각, 메타데이터가 남지 않는 비교용 규격으로 옮긴다."""
     lines = parse_json(read_bytes(movie.with_name("timeline.json"), "timeline"), "timeline")
+    fps = Fraction(lines["fps"])
+    if fps not in (25, 30):
+        raise WorkshopError("시안의 표시 fps가 계약과 다릅니다.")
+    audio = ["-c:a", "copy"] if fps == 25 else ["-c:a", "aac", "-b:a", "192k", "-ar", RATE, "-ac", 2]
     ffmpeg("-protocol_whitelist", "file", "-f", "mov", "-i", movie,
-           "-map", "0:v:0", "-map", "0:a:0", "-vf", "scale=1280:720,setsar=1,fps=30",
+           "-map", "0:v:0", "-map", "0:a:0", "-vf", f"scale=1280:720,setsar=1,fps={fps}",
            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
-           "-a53cc", "0", "-c:a", "aac", "-b:a", "192k", "-ar", RATE, "-ac", 2,
-           *CLEAN, target, lasting=lines["frames"] / Fraction(lines["fps"]))
+           "-a53cc", "0", *audio, *CLEAN, target, lasting=lines["frames"] / fps)
     target.chmod(0o400)
     os.utime(target, (0, 0))
 
@@ -1037,7 +1057,8 @@ def heed(plan, check=None):
 
 def open_direct(run, directory, data, bare=False, kept=None, frozen=None):
     """편집을 읽어 계획으로 바꾼다. kept가 있으면 프레임 시각과 그래픽을 동결본에서만 읽는다."""
-    plan = load_plan(run, data, guard=kept or Direct(run), bare=bare, frozen=frozen)
+    plan = load_plan(run, data, guard=kept or Direct(run), bare=bare, frozen=frozen,
+                     pilot=directory.parent.name == "pilot")
     if plan.rev != directory.name:
         raise WorkshopError("edit.json의 rev와 폴더 이름이 다릅니다.")
     heed(plan)
@@ -1047,6 +1068,8 @@ def open_direct(run, directory, data, bare=False, kept=None, frozen=None):
 def unchanged(directory, plan):
     """결과를 놓기 직전에 원본, 그래픽, 편집, 사용자가 둔 제한을 다시 본다. 하나라도 다르면 놓지 않는다."""
     assert_current(plan.run, plan.sources)
+    if plan.balanced:
+        effects.current(plan)
     for job in plan.jobs.values():
         gfx.current(plan.run, job)
     heed(plan)
@@ -1057,7 +1080,8 @@ def bound(plan, kind, hashes):
     """이 판을 이루는 모든 값. 권한 기록이 없으므로 범위나 허락을 대신 적지 않는다."""
     return json.loads(json.dumps({
         "run": plan.run, "rev": plan.rev, "kind": kind, **contract_fields(plan.run),
-        "owner": run_owner(plan.run), "output": OUTPUT, "edit_sha256": plan.digest,
+        "owner": run_owner(plan.run), "output": OUTPUT | ({"fps": "25/1"} if plan.balanced else {}),
+        "edit_sha256": plan.digest,
         "sources": plan.bindings, "quality": QUALITY, "tools": tools(), **hashes}))
 
 
@@ -1161,9 +1185,9 @@ def thaw_direct(run, home):
     return Kept(run, analysis), file_digest(home / "manifest.json")
 
 
-def revive_direct(run, kind, directory, room):
+def revive_direct(run, kind, directory, room, *, rendition=None):
     """동결한 판을 그대로 되돌린다. 얼굴이나 대상을 다시 찾지 않으며, 원본이 바뀌었으면 멈춘다."""
-    home = stored(run, kind, directory)
+    home = stored(run, kind, directory) if not rendition else rendition
     data = read_bytes(home / "edit.snapshot.json", "edit.snapshot.json")
     if read_bytes(directory / "edit.json", "edit.json") != data:
         raise WorkshopError("시사본을 만든 뒤에 edit.json이 바뀌었습니다. 새 판을 만드세요.")
@@ -1184,6 +1208,8 @@ def revive_direct(run, kind, directory, room):
         # 요청을 함께 묶기 전에 만든 1.4 판에는 이 값이 없으며, 그대로 이어 간다.
         edit = run_record(run)[1]["edits"].get(f"{kind}/{directory.name}") or {}
         hashes["task"] = edit.get("task")
+    if plan.balanced:
+        hashes["rendition"] = binding.get("rendition")
     if binding != bound(plan, kind, hashes):
         raise WorkshopError("편집, 원본, 도구, 시사본 가운데 동결한 값과 다른 것이 있습니다. 새 판을 만드세요.")
     return SimpleNamespace(plan=plan, preview=hashes["preview_sha256"],
@@ -1257,17 +1283,20 @@ def master_direct(run, directory, attempt, home):
     with lock(private_dir(run, "master")), scratch(run) as room:
         if os.path.lexists(inside(home, "output/film-flow")):
             raise WorkshopError("이미 쓴 attempt 폴더입니다. 다음 번호를 쓰세요.")
-        past = revive_direct(run, "revisions", directory, room / "start")
+        from . import profiles
+        past = profiles.revive_master(run, directory, room / "start")
         plan, movie = past.plan, room / "master.mp4"
         consent = consented(run, plan.rev, past)
         assemble(plan, 0, plan.frames, "master", movie, segment)
         movie.chmod(0o400)
         content = file_digest(movie)
-        latest = revive_direct(run, "revisions", directory, room / "end")
+        latest = profiles.revive_master(run, directory, room / "end")
         with lock(run_dir(run), wait=True):
             if latest.sealed != past.sealed or consented(run, plan.rev, latest) != consent:
                 raise WorkshopError("출력하는 동안 동결한 판이나 승인이 바뀌어 결과를 확정하지 않았습니다.")
             unchanged(directory, plan)
+            if plan.balanced:
+                production.before_publication(run, plan, latest)
             target = inside(home, "output/film-flow")
             target.parent.mkdir(parents=True, exist_ok=True)
             try:

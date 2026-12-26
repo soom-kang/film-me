@@ -21,6 +21,7 @@ struct FrameNote: Decodable {
     let rotate: Int
     let tilt: Double, cover: Double
     let circles: [[Double]], boxes: [[Double]]
+    let ellipses: [[Double]]?
     let skin: SkinNote?
     let crop: [Double], place: [Double]
 }
@@ -37,7 +38,7 @@ final class Composer {
     init(path: String) throws {
         let reader = try LineSource(path: path)
         let given = try reader.next(ComposeHeader.self)
-        guard given.version == protocolVersion, given.format == rawFormat,
+        guard [protocolVersion, ellipseProtocol].contains(given.version), given.format == rawFormat,
               given.input.count == 2, given.output.count == 2,
               (given.input + given.output).allSatisfy({ (2...16384).contains($0) }),
               given.records > 0, given.reads >= 0 else { throw Failure.job }
@@ -65,6 +66,16 @@ final class Composer {
         var frames = 0, reads = 0, held: Int?
         for _ in 0..<header.records {
             let note = try lines.next(FrameNote.self)
+            if header.version == ellipseProtocol {
+                guard note.circles.isEmpty, note.boxes.isEmpty, note.skin == nil,
+                      (note.ellipses ?? []).allSatisfy({ e in
+                          e.count == 6 && e.allSatisfy { $0.isFinite }
+                              && (0...1).contains(e[0]) && (0...1).contains(e[1])
+                              && e[2] > 0 && e[3] > 0 && e[5] > 0
+                      }) else { throw Failure.job }
+            } else if note.ellipses != nil {
+                throw Failure.job
+            }
             guard note.crop.count == 4, note.place.count == 4, note.cover >= 1,
                   note.circles.allSatisfy({ $0.count == 3 }),
                   note.boxes.allSatisfy({ $0.count == 4 }),
@@ -111,6 +122,10 @@ final class Composer {
         var picture = original
         // 사람을 먼저 가리고 피부는 가린 화면에서만 고른다. 피부 보정은 가리기 전 픽셀을 받지 않는다.
         for circle in note.circles { picture = try veiled(picture, original, pixels(circle)) }
+        // 각 타원은 같은 원본에서 한 번만 흐린다. 겹치는 곳은 더 강한 마스크를 나중에 놓는다.
+        for ellipse in (note.ellipses ?? []).sorted(by: { $0[5] < $1[5] }) {
+            picture = try masked(picture, original, ellipse)
+        }
         for item in note.boxes {
             let box = item.map { CGFloat($0) }
             let area = CGRect(x: box[0] * input.width, y: input.height * (1 - box[1] - box[3]),
@@ -159,6 +174,34 @@ final class Composer {
         mix.inputImage = soft
         mix.backgroundImage = picture
         mix.maskImage = ring.outputImage?.cropped(to: area)
+        guard mix.maskImage != nil, let done = mix.outputImage else { throw Failure.vision }
+        return done.cropped(to: original.extent)
+    }
+
+    /// 저장 화면 폭으로 정규화한 반축과 표준편차. Core Image의 Y축 전환은 회전 부호에도 적용한다.
+    private func masked(_ picture: CIImage, _ original: CIImage,
+                        _ ellipse: [Double]) throws -> CIImage {
+        let p = ellipse.map { CGFloat($0) }
+        let cx = p[0] * input.width, cy = (1 - p[1]) * input.height
+        let rx = p[2] * input.width, ry = p[3] * input.width
+        let reach = max(rx, ry) * 1.14 + 2
+        let area = CGRect(x: cx - reach, y: cy - reach, width: 2 * reach, height: 2 * reach)
+            .intersection(original.extent)
+        guard !area.isNull else { throw Failure.job }
+        let gradient = CIFilter.radialGradient()
+        gradient.center = .zero
+        gradient.radius0 = 100
+        gradient.radius1 = 114
+        gradient.color0 = .white
+        gradient.color1 = .clear
+        let position = CGAffineTransform(translationX: cx, y: cy)
+            .rotated(by: -p[4]).scaledBy(x: rx / 100, y: ry / 100)
+        let mix = CIFilter.blendWithAlphaMask()
+        mix.maskImage = gradient.outputImage?.transformed(by: position).cropped(to: area)
+        mix.inputImage = original.clampedToExtent()
+            .applyingGaussianBlur(sigma: max(1, ellipse[5] * Double(input.width)))
+            .cropped(to: area)
+        mix.backgroundImage = picture
         guard mix.maskImage != nil, let done = mix.outputImage else { throw Failure.vision }
         return done.cropped(to: original.extent)
     }

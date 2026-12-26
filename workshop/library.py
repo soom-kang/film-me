@@ -4,20 +4,23 @@
 만든 파일의 시각은 언제나 `원본 ms = 파일 ms + offset_ms`로 되돌린다.
 """
 
+import hashlib
 import json
 import math
 import os
 import re
 import struct
+import time
 import unicodedata
 from datetime import datetime
 from fractions import Fraction
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 
 from .core import (
-    CLEAN, RATE, ROOT, WorkshopError, cache_dir, cache_key, creative, execute, ffmpeg, file_digest,
-    inside, legacy_only, lock, making, modern, nearest, parse_json, private_dir, read_bytes, ready,
-    run_dir, safe_name, scratch, single, tool, write_json,
+    CLEAN, RATE, ROOT, WorkflowIssue, WorkshopError, balanced, cache_dir, cache_key, creative,
+    execute, ffmpeg, file_digest, inside, legacy_only, lock, making, modern, nearest, open_regular,
+    parse_json, private_dir, read_bytes, ready, run_dir, run_record, safe_name, scratch, single,
+    tool, write_json,
 )
 
 DEMUXERS = {
@@ -72,21 +75,27 @@ def overlay_ready(run, entry):
             and path.suffix.lower() in (".png", ".mov") and video and video["alpha"])
 
 
-def traced(entry, direct):
-    """내용을 확인할 값의 형식. 1.4의 항목에는 해시가 없고, 앞선 계약의 항목에는 반드시 있다."""
+def traced(entry, direct, hashed):
+    """1.4는 변경 단서만, 1.5는 단서와 전체 해시를 함께 보관한다."""
     if direct:
         clue = entry["revision"]
-        return ("sha256" not in entry and isinstance(clue, list) and len(clue) == 4
-                and all(type(value) is int for value in clue))
+        if not (isinstance(clue, list) and len(clue) == 4 and all(type(v) is int for v in clue)):
+            return False
+        if not hashed:
+            return "sha256" not in entry
+        hint = entry.get("last_checked", [*clue, entry["ctime_ns"]])
+        return (isinstance(hint, list) and len(hint) == 5 and all(type(v) is int for v in hint)
+                and re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
+                and type(entry["ctime_ns"]) is int and type(entry.get("superseded", False)) is bool)
     return (re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
             and all(type(entry[key]) is int for key in MARKS))
 
 
-def trusted(entry, stored=False, direct=False):
+def trusted(entry, stored=False, direct=False, *, hashed=False):
     """sources.json의 값은 경로와 명령 인자가 되므로 형식을 모두 확인한 뒤에만 쓴다.
 
     stored는 v1.1의 항목이다. 크기는 회전 전 저장 픽셀이고 방향이 분명하지 않아도 등록한다.
-    direct는 1.4의 항목이다. 화면은 stored와 같게 적고 해시 대신 변경 단서를 둔다.
+    direct는 1.4와 1.5의 항목이다. 화면은 stored와 같게 적고 1.5에서는 해시도 확인한다.
     """
     try:
         still, video, audio = entry["kind"] == "still", entry["video"], entry["audio"]
@@ -95,7 +104,7 @@ def trusted(entry, stored=False, direct=False):
             safe_name(entry["id"], "원본 ID") == entry["id"]
             and isinstance(entry["version"], str)
             and entry["version"].strip() and entry["version"].isprintable()
-            and traced(entry, direct)
+            and traced(entry, direct, hashed)
             and entry["demuxer"] == demuxer and still == demuxer.endswith("_pipe")
             and (video or audio)
             and (still or entry["kind"] == ("video" if video else "audio"))
@@ -133,8 +142,16 @@ def load_book(run):
             raise WorkshopError(f"sources.json의 {key}는 객체 목록이어야 합니다.")
     if stored and not direct:
         attach_records(run, book)
+    hashed = direct and balanced(run)
     for entry in book["sources"]:
-        trusted(entry, stored, direct)
+        trusted(entry, stored, direct, hashed=hashed)
+    if hashed:
+        for item in book["failures"]:
+            if (not isinstance(item.get("id"), str) or not re.fullmatch(r"[SF][0-9]+", item["id"])
+                    or not isinstance(item.get("path"), str) or item.get("reason") not in (
+                        "registration_pending", "user_excluded", "source_unreadable",
+                        "source_unresolved", "source_changed")):
+                raise WorkshopError("미결 원본의 로컬 별칭과 등록 사유를 확인하세요.")
     if direct and len({label(entry) for entry in book["sources"]}) != len(book["sources"]):
         raise WorkshopError("sources.json에 번호와 버전이 같은 원본이 두 번 있습니다.")
     return book
@@ -186,6 +203,9 @@ def attach_records(run, book):
 
 def save_book(run, book):
     directory = run_dir(run)
+    if single(run) and balanced(run):
+        write_json(directory / "sources.json", book, mode=0o600)
+        return
     if single(run) or not modern(run):
         write_json(directory / "sources.json", book)
         return
@@ -225,8 +245,52 @@ def marks(stat):
 
 def source_revision(path):
     """1.4의 파일 변경 단서. 이 값까지 똑같게 바꿔치기한 파일은 알아내지 못한다."""
-    info = path.stat()
+    return revision_hint(path.stat())
+
+
+def revision_hint(info):
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+
+
+def unchanged_hint(entry, info):
+    """마지막 내용 확인 뒤의 파일 단서. 배정에 기록된 최초 revision은 바꾸지 않는다."""
+    return [*revision_hint(info), info.st_ctime_ns] == entry.get(
+        "last_checked", [*entry["revision"], entry["ctime_ns"]])
+
+
+def fingerprint(path, metrics):
+    """열어 둔 파일과 경로가 읽기 전후 같은 대상을 가리키는지 확인한다."""
+    with open_regular(path, "원본") as stream:
+        before = os.fstat(stream.fileno())
+        if not os.path.samestat(before, path.stat(follow_symlinks=False)):
+            raise WorkshopError("원본 경로가 바뀌었습니다.")
+        digest = hashlib.sha256()
+        count = 0
+        while data := stream.read(1024 * 1024):
+            digest.update(data)
+            count += len(data)
+            metrics["bytes_read"] += len(data)
+        same_file(path, before)
+        after = os.fstat(stream.fileno())
+        if marks(after) != marks(before) or count != before.st_size:
+            raise WorkshopError("읽는 동안 원본이 바뀌었습니다.")
+    return digest.hexdigest(), before
+
+
+def same_file(path, before):
+    inside(path.relative_to(ROOT), "input", "work/film-flow")
+    after = path.stat(follow_symlinks=False)
+    if not os.path.samestat(before, after) or marks(before) != marks(after):
+        raise WorkshopError("읽는 동안 원본 경로 또는 파일이 바뀌었습니다.")
+
+
+def current(book, name):
+    """파일을 다시 읽지 않고 현재 판인지 확인한다. 내용 대조는 recheck가 맡는다."""
+    if not isinstance(name, str):
+        return False
+    alias = name.partition("/")[0]
+    entry = next((e for e in reversed(book["sources"]) if e["id"] == alias), None)
+    return bool(entry and label(entry) == name and not entry.get("superseded"))
 
 
 def source_path(run, entry, strict=False):
@@ -234,11 +298,32 @@ def source_path(run, entry, strict=False):
 
     1.4는 strict여도 전체를 해시하지 않고 변경 단서만 맞춰 본다.
     """
+    direct = single(run)
+    if direct and balanced(run):
+        if entry.get("superseded"):
+            raise WorkflowIssue("blocked", "source_changed", changed=[label(entry)], unreadable=[])
+        try:
+            path = locate(run, entry["path"])
+            # 캐시를 쓰더라도 원본 파일 자체를 여는 권한이 아직 있어야 한다.
+            with open_regular(path, "원본") as stream:
+                info = os.fstat(stream.fileno())
+                same_file(path, info)
+            if not entry.get("sha256"):
+                raise WorkshopError("원본 해시를 확인할 수 없습니다.")
+            if strict or not unchanged_hint(entry, info):
+                content, _ = fingerprint(path, {"bytes_read": 0})
+                if content != entry["sha256"]:
+                    raise WorkflowIssue("blocked", "source_changed", changed=[label(entry)], unreadable=[])
+        except WorkflowIssue:
+            raise
+        except (OSError, WorkshopError):
+            raise WorkflowIssue("blocked", "source_unreadable", changed=[], unreadable=[label(entry)]) from None
+        return path
     path = locate(run, entry["path"])
     name = f"{entry['id']} / {entry['version']}"
     if not path.is_file():
         raise WorkshopError(f"원본이 없습니다: {name}")
-    if single(run):
+    if direct:
         if source_revision(path) != tuple(entry["revision"]):
             raise WorkshopError(f"원본이 바뀌었습니다. 다시 연 뒤 이 원본을 쓴 컷만 고치세요: {name}")
         return path
@@ -257,6 +342,8 @@ def outdated(run, entries):
             try:
                 source_path(run, entry)
                 found[name] = None
+            except WorkflowIssue:
+                raise
             except WorkshopError as error:
                 found[name] = str(error)
             except OSError:
@@ -549,10 +636,144 @@ def admit(run, book, place):
     return entry, known[-1]["version"] if known else None
 
 
-def open_inputs(run, paths):
-    """1.4. 지정한 파일과 폴더만 열어 편집용 목록에 잇는다. 사용자에게 번호나 버전을 묻지 않는다.
+def admit_hashed(run, book, place, metrics):
+    """확정한 내용만 1.5 원본 목록에 싣는다. 같은 내용의 재연결은 새 판이 아니다."""
+    path = locate(run, place)
+    known = [entry for entry in book["sources"] if entry["path"] == place]
+    if not known and path.suffix.lower() not in DEMUXERS:
+        raise WorkshopError("지원하지 않는 파일 형식입니다.")
+    content, before = fingerprint(path, metrics)
+    if known:
+        previous = known[-1]
+        if not previous.get("superseded") and previous["sha256"] == content:
+            if not unchanged_hint(previous, before):
+                previous["last_checked"] = [*revision_hint(before), before.st_ctime_ns]
+            return previous, None
+        # 내용이 달라졌음은 확정됐다. 새 파일의 스트림을 읽을 수 없어도 옛 판은 되살리지 않는다.
+        previous["superseded"] = True
+    facts = describe(path, stored=True, direct=True)
+    same_file(path, before)
+    entry = trusted(facts | {"id": next_id(book, place), "path": place,
+                             "version": f"v{len(known) + 1}", "sha256": content,
+                             "ctime_ns": before.st_ctime_ns}, True, True, hashed=True)
+    book["sources"].append(entry)
+    return entry, known[-1]["version"] if known else None
 
-    열지 못한 경로는 ask에, 지원하지 않거나 손상된 파일은 excluded에 이유별 수량으로 준다. 내용이 바뀐
+
+def record_failure(book, place, reason):
+    """성공한 적이 없는 요청에만 별도 번호를 붙인다. 복구한 뒤에도 번호를 재사용하지 않는다."""
+    row = next((item for item in book["failures"] if item["path"] == place), None)
+    if row is None:
+        alias = next((e["id"] for e in book["sources"] if e["path"] == place), None)
+        if alias is None:
+            book["failure_seq"] = book.get("failure_seq", 0) + 1
+            alias = f"F{book['failure_seq']:03d}"
+        row = {"id": alias, "path": place}
+        book["failures"].append(row)
+    row["reason"] = reason
+    return {"id": row["id"], "reason": reason}
+
+
+def recheck(run, book, labels):
+    """ledger 잠금 안에서 한 작업의 원본 판마다 한 번만 다시 읽는다."""
+    if not balanced(run):
+        raise WorkshopError("전체 내용 대조는 계약 1.5의 원본 판에만 적용합니다.")
+    metrics = {"bytes_read": 0}
+    start, changed, unreadable = time.monotonic(), [], []
+    entries = {label(e): e for e in book["sources"]}
+    dirty = False
+    for name in dict.fromkeys(labels):
+        if not current(book, name):
+            changed.append(name)
+            continue
+        old = entries[name]
+        last_checked = old.get("last_checked")
+        try:
+            _, previous = admit_hashed(run, book, old["path"], metrics)
+        except (OSError, WorkshopError, KeyError, ValueError, TypeError, OverflowError):
+            if old.get("superseded"):
+                changed.append(name)
+                record_failure(book, old["path"], "source_changed")
+                dirty = True
+            else:
+                unreadable.append(name)
+            continue
+        if old.get("last_checked") != last_checked:
+            dirty = True
+        if previous:
+            changed.append(name)
+            dirty = True
+        if any(row["path"] == old["path"] for row in book["failures"]):
+            book["failures"] = [row for row in book["failures"] if row["path"] != old["path"]]
+            dirty = True
+    if dirty:
+        save_book(run, book)
+    reason = "source_changed" if changed else "source_unreadable" if unreadable else None
+    return {"status": "blocked" if reason else "ready", "reason": reason, "changed": changed,
+            "unreadable": unreadable, "elapsed_ms": round((time.monotonic() - start) * 1000), **metrics}
+
+
+def open_hashed(run, paths):
+    """요청 경로를 먼저 남긴다. 먼저 지정한 사건부터 열고 다음 파일을 읽는 사이 조사할 수 있다."""
+    directory = run_dir(run)
+    opened, changed, ask, failures = {}, [], [], []
+    metrics = {"bytes_read": 0, "elapsed_ms": 0}
+    with lock(private_dir(run, "registration")):
+        pending, roots = {}, []
+        for value in paths:
+            roots.append(PurePosixPath(unicodedata.normalize("NFC", value)))
+            for place, problem in expand(run, [value], False):
+                if problem and place.startswith("("):
+                    place = value  # 허용 밖 경로도 원래 요청에만 묶어 다른 인자의 실패와 구별한다.
+                pending[unicodedata.normalize("NFC", place)] = problem
+        with lock(directory, wait=True):
+            book = load_book(run)
+            denied = {item["source"] for item in run_record(run)[1]["limits"]["sources"]
+                      if item["ranges"] == "all" and "track" not in item}
+            excluded = [PurePosixPath(row["path"]) for row in (*book["failures"], *book["sources"])
+                        if row["id"] in denied]
+            pending = {path: issue for path, issue in pending.items()
+                       if not any(PurePosixPath(path).is_relative_to(base) for base in excluded)}
+            # 비었거나 열지 못했던 폴더의 자리에는 이번에 실제로 확인한 항목들을 센다.
+            parents = {str(p) for place, error in pending.items() if not error
+                       for p in PurePosixPath(place).parents if any(p.is_relative_to(root) for root in roots)}
+            book["failures"] = [row for row in book["failures"] if row["path"] not in parents]
+            for place in pending:
+                record_failure(book, place, "registration_pending")
+            save_book(run, book)
+        for place, problem in pending.items():
+            with lock(directory, wait=True):
+                book = load_book(run)
+                row = next((r for r in book["failures"] if r["path"] == place), None)
+                if row and any(item["source"] == row["id"] and item["ranges"] == "all" and "track" not in item
+                               for item in run_record(run)[1]["limits"]["sources"]):
+                    row["reason"] = "user_excluded"
+                    save_book(run, book)
+                    continue
+                start = time.monotonic()
+                try:
+                    if problem or not locate(run, place).is_file():
+                        raise OSError
+                    entry, previous = admit_hashed(run, book, place, metrics)
+                except OSError:
+                    ask.append(record_failure(book, place, "source_unreadable"))
+                except (WorkshopError, KeyError, ValueError, TypeError, OverflowError):
+                    failures.append(record_failure(book, place, "source_unresolved"))
+                else:
+                    book["failures"] = [r for r in book["failures"] if r["path"] != place]
+                    opened[label(entry)] = entry
+                    if previous:
+                        changed.append({"id": entry["id"], "version": entry["version"], "was": previous})
+                metrics["elapsed_ms"] += round((time.monotonic() - start) * 1000)
+                save_book(run, book)
+    return {"available": len(opened), "sources": [summary(entry) for entry in opened.values()],
+            "changed": changed, "excluded": {}, "ask": ask, "failures": failures, "hashing": metrics}
+
+
+def open_inputs(run, paths):
+    """지정한 파일과 폴더만 열어 편집용 목록에 잇는다. 1.5에서는 미결도 별칭으로 남긴다.
+
+    1.4는 열지 못한 경로를 ask에, 지원하지 않거나 손상된 파일을 excluded에 이유별 수량으로 준다. 내용이 바뀐
     파일은 같은 ID의 다음 버전이 되고 changed에 나온다. available이 0이면 대체 자료를 요청해야 한다.
     """
     if not single(run):
@@ -560,6 +781,8 @@ def open_inputs(run, paths):
     if (not isinstance(paths, (list, tuple)) or not paths
             or not all(isinstance(value, str) and value.strip() for value in paths)):
         raise WorkshopError("이번 작품에 쓸 촬영 파일이나 폴더를 지정하세요.")
+    if balanced(run):
+        return open_hashed(run, paths)
     opened, changed, ask, excluded, seen = {}, [], [], {}, set()
     with lock(run_dir(run)):
         book = load_book(run)
@@ -596,12 +819,18 @@ def open_inputs(run, paths):
 
 
 def summary(entry):
-    """1.4에서 편집할 때 고를 수 있게 보여 주는 원본 한 줄."""
+    """1.5의 응답에는 파일 경로와 내용 해시를 싣지 않는다."""
     row = {"id": entry["id"], "version": entry["version"], "path": entry["path"],
            "kind": entry["kind"], "video_ms": coverage(entry, "video"),
            "audio_ms": coverage(entry, "audio")}
     if entry["video"]:
         row |= {"rotate_cw": entry["video"]["rotation"], "turn_clear": entry["video"]["settled"]}
+    if "sha256" in entry and "revision" in entry:
+        del row["path"]
+        row["tracks"] = {
+            track: ({"photo_id": label(entry)} if entry["kind"] == "still" else
+                    {key: info[key] for key in ("time_base", "first_pts", "end_pts")})
+            for track, kind in (("picture", "video"), ("sound", "audio")) if (info := entry[kind])}
     return row
 
 
@@ -610,6 +839,12 @@ def listing(run):
 
     1.4는 해시를 구하지 않고 변경 단서만 보며, 사용자가 말한 파일을 찾을 수 있게 상대 경로를 함께 준다.
     """
+    if balanced(run):
+        from .session import resume
+        resume(run_record(run)[1]["owner"])
+        book = load_book(run)
+        return {"sources": [summary(e) for e in book["sources"] if current(book, label(e))],
+                "failures": [{"id": r["id"], "reason": r["reason"]} for r in book["failures"]]}
     book, rows = load_book(run), []
     if single(run):
         gone = dict(outdated(run, book["sources"]))
@@ -735,6 +970,8 @@ def excerpt(run, entry, target, start, end=None):
 
 def unveiled_only(run):
     """가리지 않은 파일을 돌려주는 함수. v1.0과 1.4에서만 쓰고 보호 계약에서는 멈춘다."""
+    if balanced(run):
+        raise WorkshopError("계약 1.5의 원본 관찰은 배정한 범위에서 observe로 요청하세요.")
     if not single(run):
         legacy_only(run)
 

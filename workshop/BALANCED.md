@@ -1,0 +1,122 @@
+# Workshop 1.5 · Balanced Preview
+
+**English** · [한국어](BALANCED.ko.md) · [Workshop contract](README.md) · 1.5.0
+
+Only the original Coordinator session (owner) issues production commands and records decisions. The Director writes the assigned edit and requests analysis. The user works in chat. In this chapter `workshop` means `.venv/bin/python -m workshop` from the Film Me root. Replace example IDs and paths with actual records. Wait for each handoff.
+
+## Start and resume
+
+Use matching Film Flow and Film Me `1.5.0`, workflow `v8`, contract `1.5`, engine `7`, no `mode`. Check the installed package, project and Orca instructions and the live `gpt-6.3-astra xhigh` Coordinator before starting. Hold new starts on any mismatch. Keep older Runs on their original installation, sessions and workspace. Do not edit seals or move approvals.
+
+| Owner command | Purpose |
+| --- | --- |
+| `workshop start --workflow v8 --run example input/event input/trip` | Start only on an explicit production request with authorized files. The Run folder may already contain `brief.md`. Give the returned transfer notice once. |
+| `workshop task --run example` | Inspect tasks, current adoptions, snapshots, renders, pairs, the first full preview, confirmations and attempts before resuming. |
+| `workshop task --run example --metrics` | Read elapsed seconds from the initial request, source hashing, Pilot and overall usage by reported model, events and attempts. Include waiting time. Missing timing or usage stays `unknown`. |
+| `workshop start --run example input/event` | Reopen a repaired source or register more authorized footage. Recheck affected work. |
+| `workshop start --workflow v8 --run remake --restart example input/event` | Only after the earlier work has ended and the user asks for a remake. Carry over permitted paths and direction notes alone. Rebuild the Brief and all permissions. |
+| `workshop task --run example --file work/film-flow/example/tasks/brief.json` | Submit one owner-authored JSON object with an `action`. Use a separate file under this Run's `tasks/` for each action. |
+
+### Before observation
+
+1. Record the initial request time and source, restrictions, required moments and effects in `brief.md`. Apply transfer, source, track and model limits before observing or assigning. Use `action=limits` with the complete `sources`, `models` and `external` replacement. Use `source` and `reason` per exclusion, with optional `track` (`picture` or `sound`, both when omitted) and `ranges`. Exclude a failed item only as a whole. See [source registration and exclusions](COVERAGE.md#sources). Keep an unreadable allowed item pending until repaired or explicitly excluded. Stop affected dispatches in `stop_and_cancel`.
+2. Submit `action=brief` with `requested_at` (ISO timestamp with offset or `"unknown"`), new `brief_revision` and nonempty `requirements`. Each requirement has a unique `id`, applicable `profiles` from `pilot`, `micro`, `balanced`, `conform`, and nonempty `target` and `evidence` text. Include full-film obligations on both full profiles where applicable. Use separate IDs for required demonstrations. For a specific effect include `requirements[].effect` as `caption` (emphasis), `kinetic`, `sfx`, `zoom`, `transition` (including cutaways), `location` (pin) or `title` (without a pin). Omit it for a story judgment. Give candidates a neutral description.
+3. Optional Brief fields are `source`, `direction_notes`, permitted `sfx_ids`, required `face_roles` and `privacy`. Lists default to empty. Each explicit stronger mask exception needs `role, source_revision, time_base, start_pts, end_pts`. Confirm the [local sound catalog](EFFECTS.md) first. Pass only the returned `presets` and `sfx` choices to candidates. Use a new Brief revision for changes.
+
+## Assign and adopt
+
+`action=assign` requires a fresh `id`, `role`, `model` including effort, and scoped `instructions`. Use Film Flow's role table. Provide `sources` or a current `base` and the relevant `cuts` IDs. Group each source once, for example `{"source":"S001","version":"v1","picture":[[0,6000]],"sound":[[0,6000]]}`. Track ranges are half-open source milliseconds or `"all"`. Omitted tracks grant nothing. Set `output` to a new Director folder or use the default `packets/ID` for a supporting role. Supply `session` and `dispatch` only when known. `user_request` records an explicit exception and cannot waive the v8 pair or session checks.
+
+| Director profile | Additional assignment fields and scope |
+| --- | --- |
+| `pilot` | Two separate Directors with different models and sessions. Use `output=pilot/NAME`, the same `pair_id`, sources and `common` object. No `base`. Give both the same actual samples and allowed indirect sound evidence. Connect both sessions before observation. |
+| `micro` | Before Approval 1, use a new `pilot/NAME` for an optional 8–12 s combination. Keep the shown pair's `pair_id`, base Director session, model and sources. Supply the choice fields below. |
+| `balanced` | After Approval 1, use the selected Director's session, a new `revisions/rNN` and `height` of 540 (default) or 360. Use a new revision for each edit. |
+| `conform` | A new Director task is only for mask recovery using the latest revision as `base`, affected `cuts`, same Director and unchanged story. Ordinarily the owner renders the unchanged balanced revision directly. |
+
+`common` contains a nonempty `event`, matching `samples` specification and ordered `moments` with unique `id`, `source_revision` such as `S001/v1`, integer `pts` and `time_base`. Workshop binds the palette. Keep directions independent of model identity. If one Pilot fails, close it and use `retry_of` with its ID once, keeping the same basis and using a fresh ID and folder. If shared inputs differ, rebuild both on a fresh pair. Never silently pick the only candidate.
+
+- Send only when `send:true`. On `action=update` give `id`, actual `session`, `dispatch`, `reported_model`, `reported_effort` and `state` (`assigned`, `running` or `unknown`). Record unavailable metadata as `unknown`. Hold mismatches. Bind `audio_tool` only as allowed by [observation rules](COVERAGE.md#evidence). Never resend an unknown task. Use `action=cancel` with `id,reason` after confirmed cancellation.
+- Inspect the assigned `edit.json` with `observe --edit`. Use the [common cut fields](README.md#editjson) with `contract:"1.5"`, `rev`, `sources`, `sequences`, `music:[]`, fixed 1080p25 `output`, optional `graphics,composites,sfx` and the [1.5 effect rules](EFFECTS.md). Resolve [face appearances and masks](FACES.md) before completion.
+- After actual worker completion, submit `action=result` with `id`, `state:"completed"`, `worker_done:true`, and `outputs` relative to the assignment. Include the Director's `edit.json` and [survey files](COVERAGE.md#ranges) where applicable. For failures use `state:"failed"`. Optional `usage` accepts nonnegative integers or `"unknown"` for tokens (`input,output,cache_read`), `images_delivered`, `inference_ms` and `model_wait_ms`.
+- Director results include `placements` mapping every applicable requirement and Pilot moment ID to a nonempty list of actual cut IDs. Include conform effect placements on the balanced edit too. Propose `details` as frame pairs for fine lettering, pins, face boundaries, quick reactions and transitions. Render only after checking `adopted:true`. Retain the returned adoption `basis`.
+
+## Output profiles
+
+All edit frame pairs use the global 25 fps clock, start included and end excluded. The proxy displays globally even frames. Picture sampling does not alter the audio, captions, masks or cut times.
+
+| Owner command after adoption | Result |
+| --- | --- |
+| `workshop pilot --run example --candidate cut-a --profile pilot` | 720p25, usually 45–75 s, at most 90 s. Render and confirm each candidate separately. |
+| `workshop neutral --run example --packet pair01 cut-a cut-b` | Two checked 25 fps copies in shuffled order, `moments.json` in ms and a pair `basis`. Keep `receipts/neutral-map-PAIR.json` private. Check both copies against the same moments before showing them. |
+| `workshop pilot --run example --candidate mix01 --profile micro` | Optional 720p25 combination with its own render ID. |
+| `workshop coverage --run example` | Full survey must be ready, including drops. A Pilot may proceed on its shared event. |
+| `workshop preview --run example --rev r01 --profile balanced` | Full feedback copy at 960×540, 25 fps by default. Only here may the owner set `--height 540\|360` and `--fps 25\|25/2`. Disclose the actual format. Odd edit frame counts retain 25 fps with `fallback=odd_frame_count`. |
+| `workshop preview --run example --rev r01 --profile conform` | After details confirmation, render 1280×720 at 25 fps and the 1920×1080 detail files at 25 fps. Review the bundle together. |
+| `workshop master --run example --rev r01 --attempt a01` | After Approval 2, restore the frozen bundle and render `output/film-flow/example/r01/a01/master.mp4` at 1080p25. Inspect the file and retain its returned `basis`. |
+
+The profile flag is mandatory on `pilot` and `preview`. Never pass `detail` or `master` as a render profile. Workshop stores `private/renders/PLACE/PROFILE/RENDER_ID/preview.mp4` and any `detail/NNNN.mp4` separately by binding and actual format. Use the returned `path`, `render_id`, `basis`, `details`, `format` and `purpose`. A file alone does not clear delivery.
+
+Workshop copies the video and sound streams without re-encoding and removes identifying metadata. Before delivery, inspect picture, sound and key moment times in both anonymous copies.
+
+## Owner confirmations
+
+Submit one `action=confirm` per check with unique `id`, `kind`, Director `task`, its output folder as `place`, actual `profile`, current `basis`, `evidence` and `value`. Use `evidence:[basis]` with the actual ID, except for `role`, which uses assigned source observation IDs. A matching repeat ID reuses a record. A conflicting ID is blocked. A confirmation never records a user's decision.
+
+| `kind` | Basis and `value` |
+| --- | --- |
+| `role` | Active Director's analysis basis. Inspect `workshop task --run example --analysis BASIS` locally. Use the [source PTS and track fields](FACES.md). |
+| `manual`, `temporary` | Internal mask extract basis and exact `role,cut,from_frame,to_frame,mask_id`. Confirm only after inspecting every frame at the stated resolution. Re-run analysis before adoption. |
+| `details` | Adopted revision basis, `profile:"conform"`. Combine the Director's and user's ranges, merging overlaps. Give `{"ranges":[[250,325]],"reason":"Face at frame edge"}`. Use `[]` with a reason only if no ranges are required. Omission yields `details_required`. A changed list needs a new bundle. |
+| `output` | Actual render or user extract basis. Supply `render_id` or `extract_id` respectively, plus nonempty `checks`. Confirm before showing. |
+| `shown` | After actual delivery, use the pair, render, extract or Master basis and a new `delivery_id` plus the corresponding fields below. |
+
+Each output check needs `requirement_id,cut_id,from_frame,to_frame,method,result`. Use a range within that cut and the actual output. Cover every profile requirement and each Pilot moment on the main file, with extra checks for every detail using zero-based `detail_index`. Check every piece of an extract. Check inside the actual effect window. Use `visual` for picture effects and `technical` or `listening` for `sfx`. Report `verified`, `listen_pending` or `missing`. A structural match cannot establish story continuity or legibility. A missing requirement stops delivery. Use `technical` with `listen_pending` only for a required SFX the owner confirmed in the output when only mix preference remains. Neither a render nor a planned cue proves audibility. Mark when listening is needed. Resolve unclear speech separately. Inspect masks, including all frames omitted from a proxy, and check the actual 1080p details and Master against frozen masks.
+
+Only a checked `purpose=full` output with `full_ready:true` qualifies for full review. Optional Audience gets the first such `balanced` file once by assigning its `base` only, without sources or cuts, to a fresh permitted session. Use `observe --preview`. Do not wait for Audience to collect user feedback.
+
+For example, if one pinned title is the only requirement and the bundle contains one detail, inspect it in the full file and again in detail 0. Use actual evidence and replace all placeholders.
+
+```json
+{
+  "action": "confirm", "id": "cf12", "kind": "output",
+  "task": "dir-full", "place": "revisions/r01", "profile": "conform",
+  "basis": "<render basis>", "evidence": ["<render basis>"],
+  "value": {
+    "render_id": "<render ID>",
+    "checks": [
+      {"requirement_id":"place1","cut_id":"c07","from_frame":250,"to_frame":280,"method":"visual","result":"verified"},
+      {"requirement_id":"place1","cut_id":"c07","from_frame":250,"to_frame":280,"method":"visual","result":"verified","detail_index":0}
+    ]
+  }
+}
+```
+
+### Delivery and chat decisions
+
+For `shown`, put `delivery_id` and the file identifiers inside `value`. Keep `profile`, `task` and `place` at the top level. For `action=decide` copy the user's actual words into `text`. Never infer acceptance from feedback or a file.
+
+| What was delivered | `shown` fields | Decision |
+| --- | --- | --- |
+| Anonymous pair | `pair_id`, profile `pilot`. Look up the task and place of public `pilot-a.mp4` in the owner summary. Never infer them from input order. | Approval 1 uses `decision:"direction"`, `pair_id`, `base_label` and optional choice fields. Omit `output`. |
+| Combination | `render_id`, profile `micro` | If shown, add the latest `micro_render_id` to Approval 1. Include the user's `difference_text` if the final mix differs. |
+| Feedback or user extract | `render_id` for balanced or `extract_id` for an extract | Feedback only. No approval. |
+| Complete approval bundle | `render_id`, profile `conform` | Approval 2 uses `decision:"preview"`, `output:"revisions/r01"` and that `render_id`. |
+| Final file | `rev,attempt`, profile `master` and the final Director task and place | Approval 3 uses `decision:"final"` and `output:"r01/a01"` for the latest successful, delivered attempt. |
+
+For direction and micro assignments, `base_label` selects `pilot-a.mp4` or `pilot-b.mp4`. Optional `elements` maps `caption,kinetic,sfx,zoom,transition,location` to one of those labels. Omitted elements follow the base. Optional `adjustments` maps `caption_size,kinetic_intensity,sfx_density,sfx_level,zoom_intensity,transition_density` to `lower`, `same` (default) or `higher`. Both maps default to `{}`. If the base is unclear, ask only for that choice. Give the chosen Director only the selected direction.
+
+## Extracts
+
+The active Director requests `workshop snapshot --run example --task dir-a --edit` for a draft without face roles, or `workshop face-track --run example --task dir-a --edit --profile pilot` for one with roles. Refresh after changes. A long reply gives a `report` filename for pending ranges, analyses and masks. Open only the named file in the Director’s assigned folder. For an extract from a draft use the returned **snapshot ID** as `basis`, distinct from a role analysis basis.
+
+The owner submits `action=extract` with unique `id`, `purpose`, `task`, `place`, `profile`, `basis` and nonempty `ranges` of edit frame pairs. A balanced request can include `height` and `fps` together. Use the actual returned file format. The legacy `range` command is blocked for v8. Four purposes stay under `private/extracts/PLACE/PURPOSE/ID/` with `full_ready:false`. They never qualify for Audience, timing goals, approval or Master.
+
+- `mask_check` returns internal-only proposed masks and `2 review` at the assignment height and 25 fps. A 540p manual mask can produce `2 review / mask_check_required` at 360p. Use a fresh balanced assignment at the new height and inspect the whole interval.
+- `work_segment` prepares internal pieces from cleared balanced ranges after Approval 1.
+- `interim` requires an explicit user request during an active balanced edit. First submit `{"action":"request","id":"rq01","purpose":"interim","text":"<user words>"}`, then add the returned `request_id` to the extract. Confirm rights, survey and masks for the selected ranges. Disclose all `unreviewed` gaps.
+- `supplement` uses the already shown 25/2 balanced parent's render basis and `parent_render_id`. Rebuild only those ranges at the same height and 25 fps. If a reaction disappears **before** delivery, render the full revision again with `--fps 25`. For both user extract types, check `output` and record `shown` using the extract's own returned basis.
+
+## Errors and recovery
+
+For v8 status commands read the JSON result and exit status together. `0 ready` is local to the command. New syntax errors exit 1. Never treat a usage message without JSON as `review`. `2 review` needs a missing judgment. `3 blocked` needs a corrected scope, input, format or decision. This includes a rejected direction choice. `4 failed` includes permanent errors. Retry a confirmed transient local fault only once after repair on a valid task. `5 unknown` forbids duplicate work. An encoding retry needs a fresh attempt and still-valid Approval 2. Never use a new attempt to bypass a changed approval. Consult [recovery](../docs/recovery.md) before changing a revision.

@@ -1,8 +1,8 @@
 # Source time and edit time
 
-**English** · [한국어](editing.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
+**English** · [한국어](editing.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
 
-Speech and picture meet when `edit.json` maps source PTS ranges onto absolute edit milliseconds at 30 fps. Source timing slices each recording, and edit timing aligns picture, sound, and captions.
+Speech and picture meet when `edit.json` maps source PTS ranges onto absolute edit milliseconds at 25 fps. Source timing slices each recording, and edit timing aligns picture, sound, and captions.
 
 ![Source PTS intervals map onto edit milliseconds so picture, location sound, and captions align at a cut.](figures/editing.svg)
 
@@ -12,7 +12,7 @@ In commands below, `workshop` stands for `.venv/bin/python -m workshop` at the F
 
 ## Source time and edit time
 
-Contract `1.4` outputs `1920x1080` at `"30/1"` fps with half-open intervals (`[start, end)`). Cuts need only `id`, `source`, and `video` or `audio`. Unknown fields stop processing, and comments belong in `note`.
+Set `contract` to `"1.5"`, `output` to `{"width":1920,"height":1080,"fps":"25/1"}` and `music` to `[]`. Keep 30 fps only for existing 1.4 edits. Each cut needs `id`, `source`, and `video` or `audio`. Use half-open intervals (`[start,end)`) and the [1.5 face fields](../workshop/FACES.md) when applicable.
 
 - Source time selects video and audio using `in_pts`, `out_pts`, and `time_base`, never average fps. Speech anchors (`speech_in_ms`, `speech_out_ms`) use source milliseconds.
 - Edit time sets `place_ms` for video, audio, and stills (`duration_ms`), plus `in_ms` and `out_ms` for captions, titles, overlays, and protection.
@@ -34,8 +34,8 @@ To follow it with the first two seconds of `S002`, place that shot at edit time 
 
 For each output frame, Workshop picks the last actual source PTS at or before the target instant.
 
-- `video.speed` defaults to `"1/1"` or takes `"1/2"` for picture only (fitting 60 fps clips and repeating frames at 30 fps), with audio placed at normal speed.
-- `video.cadence` takes `24`, `25`, or `30` (default). Use `30` for speech or pans. At `24` one frame in five repeats, and at `25` one in six repeats.
+- Keep speech at `"1/1"`. Use `video.speed` of `"1/2"` or `"5/12"` on picture-only inserts. The latter requires exact 60 fps and aligned endpoints. Sixty frames play for 2.4 s.
+- Set `video.cadence` to 25 or omit it. One frame spans 40 ms and 1,920 samples per channel at 48 kHz. The optional 12.5 fps proxy shows globally even frames. Never halve the timestamps or audio. Check [effects and sound](../workshop/EFFECTS.md) on the edit clock.
 - Overlapping audio mixes. Audio supports `gain_db` (−60 to 12), `fade_in_ms`, `fade_out_ms`, and `low_boom` (`"mild"`). Add 10–30 ms fades against clicks, leave `music` empty, and repeat cut-level `protection` `mute` wherever muted speech recurs.
 
 ## Captions tied to audible speech
@@ -46,7 +46,7 @@ Point `audio_cut_id` to the active sound cut. Run `workshop cue` to convert sour
 workshop cue --run RUN_ID --rev r01 --cut Q01-C02 --from-ms 10200 --to-ms 11400
 ```
 
-Show the caption on the first output frame at or after speech begins. Keep it visible through speech and for another 0.2–0.5 s. The 0.2 s window starts at the end of speech. A shorter tail is allowed if the next caption at the same `position` (`bottom` or `top`) starts by that deadline or the edit ends first. Do not overlap captions at one position. Use at most two lines.
+Show the caption on the first edit frame at or after speech begins. Keep it visible through speech and for another 0.2–0.5 s. The 0.2 s window starts at the end of speech. A shorter tail is allowed if the next caption at the same `position` (`bottom` or `top`) starts by that deadline or the edit ends first. Do not overlap captions at one position. Use at most two lines.
 
 ## When to stop and next step
 

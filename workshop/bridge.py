@@ -15,14 +15,15 @@ import tempfile
 from pathlib import Path
 
 from .core import (
-    WorkshopError, digest, execute, ffmpeg_args, file_digest, folder, quiet_env, ready, reason_in,
+    ExecutionError, WorkshopError, digest, execute, ffmpeg_args, file_digest, folder, quiet_env, ready, reason_in,
     tool,
 )
 
 HERE = Path(__file__).resolve().parent / "vision"
 # Stream.swift의 toolVersion, protocolVersion과 같은 값이다.
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 PROTOCOL = 2
+ELLIPSE_PROTOCOL = 3
 RAW = "rgba64le"
 SEEN = "bgra"
 FAULTS = {
@@ -78,7 +79,7 @@ def executable():
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     built = home / "build" / "release" / "FilmVision"
     if done.returncode or not built.is_file():
-        raise WorkshopError("FilmVision을 빌드하지 못했습니다. Swift 도구와 macOS 버전을 확인하세요.")
+        raise ExecutionError("FilmVision을 빌드하지 못했습니다. Swift 도구와 macOS 버전을 확인하세요.")
     temporary, noted = home / f".{os.getpid()}.tmp", home / f".{os.getpid()}.sha256"
     shutil.copy2(built, temporary)
     noted.write_text(file_digest(temporary) + "\n", encoding="ascii")
@@ -203,7 +204,7 @@ class Chain:
                 (echoes if echo else faults).append(f"{name} 실행 실패 ({code}): {fault}")
         self.parts = []
         if faults or echoes:
-            raise WorkshopError((faults or echoes)[0])
+            raise ExecutionError((faults or echoes)[0])
         self.settle()
 
     def settle(self):
@@ -213,10 +214,10 @@ class Chain:
                 continue
             came = stamps(self.room / f"{name}.pts") if wanted else []
             if report["frames"] != frames or report["reads"] != len(wanted) or came != wanted:
-                raise WorkshopError("FilmVision이 처리한 프레임이 고른 원본 프레임과 달라 결과를 "
+                raise ExecutionError("FilmVision이 처리한 프레임이 고른 원본 프레임과 달라 결과를 "
                                     "버렸습니다.")
         if any(encoded(self.room / name) != frames for name, frames in self.written):
-            raise WorkshopError("ffmpeg가 약속한 화면 수를 쓰지 못해 결과를 버렸습니다.")
+            raise ExecutionError("ffmpeg가 약속한 화면 수를 쓰지 못해 결과를 버렸습니다.")
 
     def judge(self, code, message):
         lines = [line for line in message.splitlines() if line.startswith("{")]
@@ -232,6 +233,12 @@ class Chain:
 
 def write_job(path, header, records=()):
     """첫 줄은 전체 약속, 다음 줄부터 출력 프레임 하나씩. 길어도 한 줄씩만 쓴다."""
+    if "sourceAlpha" in header:
+        # 구버전 디코더가 모르는 가림 필드를 무시한 채 합성하지 못하게 한다.
+        if not isinstance(records, (tuple, list)):
+            records = list(records)
+        if any("ellipses" in row for row in records):
+            header = header | {"version": ELLIPSE_PROTOCOL}
     with open(path, "x", encoding="ascii") as handle:
         for row in itertools.chain([header], records):
             handle.write(json.dumps(row, separators=(",", ":")) + "\n")
@@ -252,6 +259,12 @@ def record(read, turn, veils, layout, pts=None, skin=None, blank=False):
     layout은 기울기 보정이 덮는 배율 cover, 바른 화면의 crop, 출력 픽셀의 place를 담는다.
     """
     circles, boxes = veils
+    if any(isinstance(item, dict) for item in circles):
+        if boxes or skin or not all(isinstance(item, dict) and set(item) == {"ellipse"}
+                                    and len(item["ellipse"]) == 6 for item in circles):
+            raise WorkshopError("타원 가림과 앞선 계약의 필드를 한 화면에 섞을 수 없습니다.")
+        layout = layout | {"ellipses": [item["ellipse"] for item in circles]}
+        circles = []
     return {"read": read, "blank": blank, "pts": pts, "rotate": turn[0], "tilt": turn[1],
             "circles": circles, "boxes": boxes, "skin": skin, **layout}
 

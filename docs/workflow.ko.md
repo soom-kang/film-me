@@ -1,6 +1,6 @@
 # 아홉 단계에서 만드는 파일
 
-[English](workflow.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · v1.4.1
+[English](workflow.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.0
 
 <a id="항구-이야기"></a>
 <a id="한-번의-요청"></a>
@@ -19,41 +19,42 @@
 <a id="관찰과-비교"></a>
 <a id="그래픽과-변경"></a>
 
-Film Me `1.4.1`(workflow `v7`, Workshop 계약 `1.4`, 엔진 `6`)은 작업 파일을 네 폴더로 나누어 남깁니다. 원본은 `input/`이나 이 Run의 `assets/`에 읽기 전용으로 유지되며, 다시 만들 수 있는 중간 파일은 `cache/`에 보관합니다. 기록과 편집안, 비공개 시사본은 `work/film-flow/RUN_ID/`에 남고, 최종 파일은 `output/film-flow/RUN_ID/`에 출력됩니다. 아홉 단계는 파일이 바뀌는 지점을 구분하며, 단계마다 새 세션을 열지는 않습니다.
-
-![감독이 moments.md를 토대로 이야기를 정하고 edit.json을 쓰면 Workshop이 master.mp4를 출력합니다.](figures/workflow.ko.svg)
-
-[크게 보기](figures/workflow.ko.svg) · [HTML 원본](figures/workflow.ko.html)
+선택한 작업공간에서 Film Flow와 Film Me `1.5.0`, workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`을 함께 씁니다. 사용자는 채팅에서 목표와 제한, 세 번의 결정을 전합니다. 최초 Coordinator가 [Workshop](../workshop/BALANCED.ko.md)을 실행합니다. 원본은 읽기 전용이며 배정 폴더마다 한 명만 씁니다. 별도 표시가 없으면 `work/film-flow/RUN_ID/` 아래 경로입니다.
 
 ## 단계별 입력과 결과
 
-사용자는 채팅에서 경로와 제한, 세 번의 승인만 전하며, 명령을 실행하거나 JSON을 고치지 않습니다. Coordinator가 Workshop을 실행하고 결과를 채택하며, `work/film-flow/RUN_ID/` 안의 배정 폴더마다 작성자를 한 명으로 유지합니다.
-
-| 단계 | 입력 | 남는 파일과 상태 |
+| 단계 | 입력 | 남는 파일과 결정 |
 | --- | --- | --- |
-| 1 Brief | 채팅 경로, 연출 목표, 제한 | 관찰 전에 적용할 제한을 담은 `brief.md` |
-| 2 Ingest | 지정 원본 경로 | `sources.json`에 원본 ID와 버전을 기록하고 응답에 제외 수량을 표시 |
-| 3 Discover | `observe --source` | `observations/` 아래의 `observation.json`과 표본, 확인한 구간과 공백을 적은 `moments.md` |
-| 4 Story | `brief.md`, `moments.md` | 지정 Director의 `story.md` 또는 중립 사실 자료 |
-| 5 Pilot | 이야기 또는 중립 사실 | `pilot/A`(비교 시 `pilot/B` 포함)의 `edit.json`, 채택 결과, `private/renders/pilot/A/preview.mp4`, 두 시안을 비교할 때만 쓰는 비공개 `receipts/` 대조표, 승인 1 |
-| 6 Edit | 시안 방향, 전체 촬영분 | `revisions/r01`의 초안 `edit.json`(`observe --edit`) |
-| 7 Polish | `revisions/r01`의 첫 편집본 | 완성된 `edit.json`, 채택 결과, `private/renders/revisions/r01/preview.mp4` |
-| 8 Review | 채택된 전체 시사본 | 해당 시사본의 승인 2 또는 채팅 수정 요청 |
-| 9 Master | 승인된 편집안, 추가 모델 작업 없음 | `output/film-flow/RUN_ID/r01/a01/master.mp4`, 승인 3 |
+| 1 Brief | 요청, 시각, 허용 촬영분과 제한 | `brief.md`, 전송 안내, 제한과 판별 요구사항 |
+| 2 Ingest | 원본 경로 | `sources.json`과 로컬에서 내용을 확인한 원본 판. 열리지 않는 허용 파일은 복구 또는 사용자 제외 결정까지 미결로 유지 |
+| 3 Discover | 배정받은 구간 | 실제 표본을 살피고 `coverage.json`에 원본 근거와 공백을 연결. 사건을 비교하는 동안 나머지 조사도 진행 |
+| 4 Story | 한 사건과 순서가 있는 핵심 순간 | 두 감독에게 같은 허용 자료를 주고 비공개 취향 메모와 상대의 편집은 제외 |
+| 5 Pilot | `pilot/NAME/` 아래 각각의 편집표 | 각 출력을 확인하고 익명 사본 두 편과 시각표를 전달. 선택한 방향을 승인 1로 기록 |
+| 6 Edit | 선택한 방향과 전편 조사 | 선택한 감독이 `coverage.json`과 `moments.md`에 사용·제외 판단을 남기고 `revisions/r01/edit.json`에 컷 배치 |
+| 7 Polish | 편집, 소리와 가림 확인 | 결과 채택. 허용 촬영분을 모두 조사하고 `balanced` 전편을 확인해 피드백용으로 전달 |
+| 8 Review | 피드백과 세부 구간 | 편집이 바뀌면 새 판을 사용. 전달한 720p `conform` 전편과 필수 1080p 세부 구간을 묶어 승인 2 |
+| 9 Master | 동결한 승인 묶음 | 최신 성공 파일 `output/film-flow/RUN_ID/rNN/aNN/master.mp4`를 수락하면 승인 3 |
 
-Workshop은 계약과 작업, 결정을 `run.json`에 기록합니다. `observe`가 반환하는 `path`의 기준은 작업자에게 배정된 출력 폴더입니다. owner가 처음 관찰할 때는 Run 루트가 기준입니다. 응답에 명시된 파일만 엽니다.
+## 같은 순간을 다르게 편집할 때
 
-## 늦게 나온 웃음을 한 박자 더 보여 주려면
+한 사람이 “이제 갈까?”라고 묻고 상대가 한 박자 늦게 웃는다면 두 시안에서 웃음이 나오는 시각을 찾아 비교하세요. A의 여백에 B의 움직이는 자막을 넣고 효과음을 줄여 달라고 할 수 있습니다. 결정하기 어렵다면 짧은 조합본을 먼저 봅니다. 승인 1 뒤 기준 흐름을 만든 감독이 같은 세션에서 대화와 반응의 맥락을 살려 본편을 잇습니다. 전체 이야기가 정해지면 오프닝을 다시 고릅니다.
 
-한 사람이 "이제 갈까?"라고 묻고 상대가 잠시 뒤 웃는 가상 장면을 예로 듭니다. 촬영분이 적고 감독을 아직 정하지 않았다면 Coordinator가 `S001`의 `[10000, 14000)` ms 구간을 `12 fps`로 살피고, 말투를 추정하지 않은 채 전사 내용과 화면 표정을 구분해 `moments.md`에 `pilot_only`로 남깁니다. 두 후보는 같은 구간과 간접 음향 자료를 함께 배정받은 뒤 `pilot/A`와 `pilot/B`에 각자 `edit.json`을 작성합니다. Coordinator는 두 결과를 모두 채택한 뒤 각 `preview.mp4`를 렌더하고, `receipts/neutral-map-compare1.json`은 비공개로 둔 채 이름을 가린 사본만 채팅에 보여 줍니다.
+## 어떤 파일을 보고 있나요?
 
-승인 1 뒤 선택된 Director가 이 4초 구간을 정상 속도로 `revisions/r01`의 `[2000, 6000)` ms에 배치하면, Coordinator가 `private/renders/revisions/r01/preview.mp4`를 렌더합니다. `r01` 승인 뒤 반응을 더 길게 보여 달라고 요청해도 `revisions/r01`은 그대로 고정됩니다. Coordinator는 `revisions/r01`을 바탕으로 `revisions/r02`를 열어 승인 2를 다시 받고, 기본으로 `output/film-flow/RUN_ID/r02/a01/master.mp4`를 출력하며 자막 파일, 챕터, 짧은 버전은 요청이 있을 때만 추가합니다.
+| 목적 | 출력 | 다음 단계 |
+|---|---|---|
+| 연출 선택 | 같은 사건의 720p25 시안 두 편 | 원하는 요소를 조합하거나 기준 흐름을 고릅니다. |
+| 편집 피드백 | 기본 540p25 `balanced` 전편 | 필요하면 360p나 12.5 fps로 낮춥니다. 본편 길이는 유지합니다. |
+| 편집 승인 | 720p25 `conform` 전편과 1080p25 세부 구간 | 두 종류의 파일을 한 묶음으로 승인합니다. |
+| 최종 수락 | 동결한 편집에서 만든 1080p25 `master.mp4` | 실제로 전달받은 최신 파일을 수락합니다. |
 
-## 편집을 고칠 때와 출력만 다시 할 때
+편집 구간만 담은 참고본과 보충본은 첫 전편으로 집계하지 않습니다. `task --metrics`는 최초 요청부터 시안 두 편과 첫 전편이 각각 준비되기까지의 시간을 따로 보여 줍니다. 기록이 없는 값은 `unknown`으로 둡니다.
 
-시작 조건이 맞지 않거나 필수 촬영분이 빠졌거나 필수 장면과 효과의 근거가 부족하거나 결과가 채택되지 않으면, Coordinator는 렌더 전에 멈춥니다. 이때 `brief.md`와 이전 파일은 보존하고 늦게 도착한 결과는 제외하며, 이미 렌더한 폴더는 고정합니다. 원본이 바뀌면 그 원본에 의존한 시각, 효과, 캐시, 출력, 승인만 만료되며, 다시 확인하는 작업은 `Pilot`이나 전체 시사본부터 시작합니다.
+## 멈출 지점
 
-채팅에서 수정을 요청하면 Coordinator가 새 편집안을 열어 승인 2를 다시 진행하고, 연출 방향이 바뀌면 승인 1로 돌아갑니다. 최종 출력이 실패하거나 수락 전에 파일이 바뀌면 Coordinator가 원인을 해결한 뒤 한 번씩만 쓰는 시도 번호 `a02`로 다시 출력합니다. Coordinator는 정확한 파일 경로를 알리고 아무도 그 파일을 보지 않았다면 그 사실을 밝힙니다. 채팅에서 해당 최종본을 수락하면 제작이 끝납니다. 시청 증명은 요구하지 않습니다.
+감독이 한 명만 가능하면 비교를 보류합니다. 필수 연출이나 가림이 빠졌거나 효과음 권리를 확인하지 못하면 해당 출력을 보류합니다. 기술 검사만으로 웃음이 잘 들리는지 알 수 없습니다. 직접 들어야 할 부분은 시각을 알립니다. 선택 사항인 Audience는 첫 번째 완성된 balanced 전편만 보며 사용자 피드백을 기다리게 하지 않습니다.
+
+[v7 단계 그림](figures/workflow.ko.svg)은 이전 작품 기준입니다. 작품마다 원래 owner, 설치본과 작업공간으로 재개합니다.
 
 ## 함께 읽기
 

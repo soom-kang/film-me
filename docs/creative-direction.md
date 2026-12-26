@@ -1,8 +1,8 @@
 # How long should the cut hold?
 
-**English** · [한국어](creative-direction.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
+**English** · [한국어](creative-direction.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
 
-In Film Me 1.4.1, creative intent moves from user chat and `brief.md` into cut, sound, and effect decisions by one Director from observed evidence. Every kept scene requires clear change, honest conversation timing, and restrained effects.
+In v8, two Directors cut the same observed event independently. Choose the base pacing and any details from the other edit. One Director continues the film in that same session.
 
 ![Cut to a quick reaction or wait for a smile, then inspect the join in context.](figures/creative-direction.svg)
 
@@ -39,15 +39,21 @@ Inspect events at 1–2 fps, reactions at 5–12 fps, and fast cuts briefly up t
 
 ## When to Omit Effects
 
-Recorded footage, dialogue, and location sound form the baseline. Film Me adds no background music or sound effects, and contract 1.4 has no skin retouching. Zoom, place `titles`, graphics, styled captions, and object separation remain optional, making keeping raw footage, modifying, drawing anew, and omitting equal choices.
+Keep the recorded dialogue and location sound. Contract 1.5 permits [cleared sound effects](materials.md) only. Add no music or skin retouching. Keep all required effects and omit optional ones when they distract. Existing 1.4 edits retain their original sound rules.
 
-Skip graphics when expressions read clearly, as on `S001`. Keep Korean captions faithful to the speaker's voice without telling viewers how to feel, and exclude dialogue, place names, and realistic likenesses from graphics. Apply face blur only to user-requested subjects and ranges, preferring an alternate shot if tracking slips and never calling output blur model anonymization.
+Skip optional graphics when expressions read clearly, as on `S001`. Keep Korean captions faithful to the speaker's voice without telling viewers how to feel, and exclude dialogue, place names, and realistic likenesses from graphics. Apply face blur only to user-requested subjects and ranges, preferring an alternate shot if tracking slips and never calling output blur model anonymization.
 
 ## When to Stop and Next Step
 
 Inspect consecutive ranges and both sides of changed joins with `observe --edit` before submitting `edit.json`. Never call sample passes uninterrupted playback or assign scores. Stop and hold the affected cut when required evidence or a mandatory effect in `brief.md` is unavailable, reporting time and reason while continuing independent cuts. Never silently drop or replace a required effect.
 
 Next, submit `edit.json` with sampled intervals, heard audio, gaps, and playback checkpoints, then stop so the Coordinator adopts the work and renders the Pilot or preview for user approval. For resume-only runs under contracts 1.0 to 1.3, keep original packet limits and full-playback verification.
+
+## Editing an arrival
+
+Join the conversation that establishes the destination to the journey. Let the door sound carry across the cut and show a pin and confirmed place name at the top left as the location comes into view. Keep the pause and expression after the question. Offset caption motion and zoom so they do not compete for attention.
+
+Keep the conversation and reactions when the Brief asks to obscure the husband’s face. Adjust [face blur](face-blur.md), then inspect both people in the final framing. For a requested one-minute highlight opening, select moments across the finished story and add a separate episode title.
 
 ## Keep reading
 

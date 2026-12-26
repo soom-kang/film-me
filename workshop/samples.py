@@ -1,8 +1,10 @@
-"""계약 1.4에서 배정과 경로를 확인한 뒤 한 구간의 관찰 자료만 만든다."""
+"""배정과 경로를 확인한 뒤 한 구간의 관찰 자료만 만든다."""
 
 import math
 import os
+import re
 import tempfile
+import time
 import wave
 from contextlib import redirect_stderr, redirect_stdout
 from fractions import Fraction
@@ -12,7 +14,69 @@ from subprocess import PIPE
 
 from . import library
 from .bridge import stamps
-from .core import RATE, WorkshopError, ffmpeg, regular
+from .core import (
+    RATE, WorkshopError, cache_key, digest, ffmpeg, lock, parse_json, private_dir, read_bytes,
+    regular, stable_digest, write_json,
+)
+
+
+def files(result):
+    """추출기가 정한 한 구간의 파일명만 허용한다."""
+    names = [item["file"] for item in result["picture"]["frames"]]
+    if any(not re.fullmatch(r"frame-[0-9]{3}\.png", name) for name in names):
+        raise WorkshopError("관찰 이미지 이름을 확인하세요.")
+    if "file" in result["sound"]:
+        if result["sound"]["file"] != "audio.wav":
+            raise WorkshopError("관찰 소리 이름을 확인하세요.")
+        names.append("audio.wav")
+    return names
+
+
+def copied(source, target, result):
+    """수신 폴더와 로컬 계산 결과는 언제나 별도 파일이다."""
+    hashes = {}
+    for name in files(result):
+        data = read_bytes(source / name, "관찰 자료")
+        hashes[name] = digest(data)
+        with (target / name).open("xb") as handle:
+            os.fchmod(handle.fileno(), 0o400)
+            handle.write(data)
+    return hashes
+
+
+def cached(run, room, path, entry, start, end, limits, validate, **options):
+    """요청한 원본과 설정이 정확히 같은 경우에만 재사용한다. 권한은 호출할 때마다 별도로 확인한다."""
+    key = cache_key(run, "source-samples", library.identity(entry), start, end, options,
+                    limits, library.MODEL, library.SMALL, RATE)
+    base = private_dir(run, f"samples/{key}")
+    started = time.monotonic()
+    with lock(base, wait=True):
+        validate()
+        saved = base / "bundle"
+        hit = os.path.lexists(saved)
+        if hit:
+            if saved.is_symlink() or not saved.is_dir():
+                raise WorkshopError("관찰 자료를 확인할 수 없습니다.")
+            manifest = parse_json(read_bytes(saved / "index.json", "관찰 목록"), "관찰 목록")
+            result = manifest["result"]
+            hashes = copied(saved, room, result)
+            if manifest["binding"] != stable_digest([key, result, hashes]):
+                raise WorkshopError("확인한 원본 판의 관찰 자료와 일치하지 않습니다.")
+        else:
+            result = extract(room, path, entry, start, end, **options)
+            validate()
+            with tempfile.TemporaryDirectory(dir=base) as temp:
+                staged = Path(temp) / "bundle"
+                staged.mkdir(mode=0o700)
+                hashes = copied(room, staged, result)
+                # 다시 시도할 수 있는 전사 실패는 다음 요청의 확정 결과로 남기지 않는다.
+                if result["sound"]["transcript"]["status"] != "failed":
+                    write_json(staged / "index.json", {"result": result, "binding":
+                               stable_digest([key, result, hashes])}, new=True, mode=0o400)
+                    os.rename(staged, saved)
+    return result, {"files": hashes, "sample": stable_digest([key, result, hashes]), "hit": hit,
+                    "elapsed_ms": round((time.monotonic() - started) * 1000),
+                    "generated_frames": 0 if hit else len(result["picture"]["frames"])}
 
 
 def extract(room, path, entry, start_ms, end_ms, *, offset_ms, fps, picture, sound,
@@ -94,6 +158,8 @@ def frames(room, path, entry, begin, end, zero, fps, count):
         previous = slot
         image = regular(room / f"frame-{i:03d}.png", "관찰 이미지")
         rows.append({"at_ms": None if still else float((moment - zero) * 1000), "file": image.name})
+        if "sha256" in entry and "revision" in entry:
+            rows[-1]["at_pts"] = None if still else tick + first
     if len(list(room.iterdir())) != len(rows):
         raise WorkshopError("관찰 이미지 수와 실제 프레임 시각 수가 다릅니다.")
     return rows
@@ -135,6 +201,8 @@ def recording(room, path, entry, begin, end, zero, transcribe, audio):
         limit = min((end - zero) * 1000, offset + Fraction(len(data) * 1000, 4 * RATE))
         result = {"status": "ok", "in_ms": float(offset), "out_ms": float(limit),
                   "levels": levels(data, offset, limit)}
+        if "sha256" in entry and "revision" in entry:
+            result["source_pts"] = [math.ceil(begin / base), math.ceil((limit / 1000 + zero) / base)]
         if transcribe:
             # 라이브러리 경고에 모델 이름이나 로컬 경로가 있어도 관찰 결과에는 넣지 않는다.
             with redirect_stdout(StringIO()), redirect_stderr(StringIO()):

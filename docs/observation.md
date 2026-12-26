@@ -1,8 +1,8 @@
 # Reading an observation
 
-**English** · [한국어](observation.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
+**English** · [한국어](observation.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md)
 
-Under contract `1.4`, assigned sessions inspect media with `.venv/bin/python -m workshop observe`, reading bounded PNG frames, 100 ms loudness blocks, and optional transcripts or WAVs from `observation.json`.
+Under contracts 1.4 and 1.5, assigned sessions inspect media with `.venv/bin/python -m workshop observe`. The result pairs PNG samples with 100 ms loudness blocks and optional transcripts or WAVs. In 1.5, connect each source observation to the [survey and Director judgment](../workshop/COVERAGE.md#ranges).
 
 [Three targets and time bases](#three-targets-and-time-bases) · [CLI examples and 48-image split](#cli-examples-and-48-image-split) · [JSON fields and statuses](#json-fields-and-statuses) · [Errors, stop conditions, and next step](#errors-stop-conditions-and-next-step)
 
@@ -22,11 +22,11 @@ Intervals use half-open `[from_ms, to_ms)` integer ms (max 30 s). Picture defaul
 | --- | --- | --- |
 | `--source ID` | `source` | Owner, Scout, Close look, Director. Assigned version and separate `picture`/`sound` ranges. Photos need `"picture": "all"`, `--from-ms 0` |
 | `--edit` | `edit` | Director's `edit.json`. Media fits assigned `sources` or `base` cuts (no direct `base` source access). `range` offsets from first frame |
-| `--preview` | `edit` | Fresh Audience on latest preview (`"base": "revisions/r01"`, no `cuts`/`sources`). Edit, preview, hashes must match. Read once |
+| `--preview` | `edit` | Fresh Audience on the first eligible full `balanced` preview in 1.5, or latest full preview in 1.4. Use the bound `base` without `cuts` or `sources`. Read once, in order |
 
 ## CLI examples and 48-image split
 
-In `S001`, someone asks "이제 갈까?" ("Shall we go now?") before a delayed laugh. Without a Director, the Coordinator samples `[10000, 14000)` at `12` fps (48 frames). Five seconds at `12` fps (`[10000, 15000)`) must split at 4 s into `[10000, 14000)` and `[14000, 15000)`. Placed at edit time 2 s, `--edit` inspects `[2000, 6000)`.
+In `S001`, someone asks "이제 갈까?" ("Shall we go now?") before a delayed laugh. Before assigning the two Directors, the Coordinator samples `[10000, 14000)` at `12` fps (48 frames). Five seconds at `12` fps (`[10000, 15000)`) must split at 4 s into `[10000, 14000)` and `[14000, 15000)`. Placed at edit time 2 s, `--edit` inspects `[2000, 6000)`.
 
 ```bash
 workshop observe --run jeju --source S001 --from-ms 10000 --to-ms 14000 --fps 12 --sound --transcribe
@@ -47,7 +47,15 @@ The reply returns `path` under `observations/`, and `observation.json` holds `cl
 | `sound.status`, `sound.levels`, `sound.file` | `ok`, `not_requested`, `no_stream`, `no_samples`. 100 ms `in_ms`, `out_ms`, `rms_dbfs` (`null` if zero). `sound.file` with `--audio` |
 | `sound.transcript.status`, `sound.transcript.segments` | `ok`, `not_requested`, `unavailable`, `failed`. Timed `text`, `words`. Empty `ok` never proves silence |
 
-In `S001`, the Coordinator separates "이제 갈까?" in `sound.transcript.segments` from the delayed expression in `picture.frames` inside `pilot_only` notes, without guessing vocal tone or laugh sound.
+For `S001`, record the transcribed words and the delayed expression separately. Leave vocal tone and the sound of laughter uncertain until someone hears them.
+
+## Source evidence in 1.5
+
+Open the listed samples. For `--source`, keep the issued `evidence_id` and read `picture.frames[].at_pts` on the source clock. The initial owner's notes help select the event. The survey counts observations handed off by Scout, Close look or the selected full Director. Only the Director decides what to retain. Include the [range records](../workshop/COVERAGE.md#ranges) in the task's result.
+
+Both Pilot sessions need the same event and actual [source samples](../workshop/COVERAGE.md#evidence), including extra observations. Workshop rechecks permissions before publishing each copy. Send each worker only their own group. Compare reactions in consecutive intervals and preserve unanswered questions about required audio. At a mix-only decision, leave the time for user listening.
+
+The owner reads [remaining ranges](../workshop/COVERAGE.md#report) with `workshop coverage --run jeju`. Missing scenery, photos and sound-only spans count too. Verify story, required effects, masks and full playback separately.
 
 ## Errors, stop conditions, and next step
 
@@ -55,4 +63,4 @@ Frames never equal continuous playback, and created files never prove inspection
 
 ## Keep reading
 
-[What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/main/docs/observation.md) · [Inputs each session can open](models.md) · [Moment notes](../style/MOMENT.md) · [Workshop CLI and edit.json](../workshop/README.md#observe)
+[What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/main/docs/observation.md) · [Inputs each session can open](models.md) · [Moment notes](../style/MOMENT.md) · [Workshop CLI and edit.json](../workshop/README.md)

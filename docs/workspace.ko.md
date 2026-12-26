@@ -1,19 +1,17 @@
 # 작업 파일과 기록을 보관하는 위치
 
-[English](workspace.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · v1.4.1
+[English](workspace.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.0
 
-Film Me는 읽기 전용 원본을 `input/`에, 다시 만들 수 있는 중간 파일을 `cache/`에, 작품별 기록과 편집을 `work/film-flow/RUN_ID/`에, 최종 납품본을 `output/film-flow/RUN_ID/`에 나누어 보관합니다. 사용자는 채팅으로 진행하며 이 폴더들은 Workshop과 배정된 세션이 관리합니다. 촬영 영상, 사진, 전사문, 연출 자료, 참고 카드는 Git에 넣지 않습니다.
+원본은 `input/`, 작품별 기록은 `work/film-flow/RUN_ID/`, 납품본은 `output/film-flow/RUN_ID/`에 둡니다. `cache/`에는 다시 만들 수 있는 중간 파일과 별도로 준비한 모델이 함께 있습니다.
 
-![읽기 전용 원본, 재생성 가능한 캐시, 작품별 기록, 최종 출력 폴더의 위치와 재개에 필요한 보존 범위를 보여 줍니다.](figures/workspace.ko.svg)
-
-[크게 보기](figures/workspace.ko.svg) · [HTML 원본](figures/workspace.ko.html)
+**`cache/models/`의 YuNet 모델·라이선스·승인 기록은 보존하세요.** 제작 중에는 다시 내려받지 않습니다. 다른 Mac으로 옮길 때는 [모델 사용 조건](../workshop/FACES.ko.md)을 따릅니다.
 
 <a id="새-작품에서는"></a>
 <a id="원본을-다루는-방법"></a>
 
 ## 폴더 구조
 
-릴리스 1.4.1의 새 작품은 Skill `1.4.1`, workflow `v7`, 계약 `1.4`, 엔진 `6`으로 열리며 `mode`, 권한 기록, `packets/` 안의 해제 사본이 없습니다.
+1.5.0 Film Me는 workflow `v8`, 계약 `1.5`, 엔진 `7`을 쓰며 `mode`가 없습니다. 1.4.0과 1.4.1은 [v7 구조](../workshop/README.ko.md#v14-제작)를 유지합니다.
 
 ```text
 input/                                 읽기 전용 원본
@@ -23,7 +21,7 @@ workshop/renderer/                     오프라인 렌더 VM용 파일
 workshop/materials/                    Git에서 제외하는 로컬 소재
 style/                                 연출 방향과 참고 메모
 research/references/                   선택용 참고 관찰 카드
-cache/                                 다시 만들 수 있는 중간 파일
+cache/                                 중간 파일과 별도로 준비한 로컬 모델
 work/film-flow/RUN_ID/                 작품별 기록과 편집
   brief.md                             지정 원본, 연출 요청과 제한
   run.json                             봉인된 계약과 실행 상태
@@ -31,11 +29,15 @@ work/film-flow/RUN_ID/                 작품별 기록과 편집
   observations/                        owner가 처음 요청한 관찰 자료
   moments.md                           관찰한 구간과 공백 기록
   tasks/                               Coordinator 작업 요청 JSON 파일
-  packets/                             계약 1.4에서는 작업자 메모만 보관
+  packets/                             배정별 메모와 조사 기록
   receipts/                            가린 시안 비교 대조표
-  pilot/A/                             배정된 시안의 story.md와 edit.json
-  revisions/r01/                       배정된 본편의 story.md와 edit.json
-  private/renders/                     렌더된 시안과 전체 시사본 파일
+  pilot/NAME/                          각 감독의 편집표와 장면 근거
+  revisions/r01/                       본편 edit.json, moments.md, coverage.json
+  private/renders/PLACE/PROFILE/ID/    시사본과 선택한 detail/ 파일
+  private/extracts/PLACE/PURPOSE/ID/   내부·사용자용 구간 출력
+  private/neutral/PAIR/                익명 사본과 공개 시각표
+  private/snapshots/                   감독 초안 동결 기록
+  private/sfx/                         허용된 로컬 효과음과 목록
 output/film-flow/RUN_ID/r01/a01/       번호별 최종 출력 폴더
   master.mp4                           최종 납품 파일
 ```
@@ -46,9 +48,9 @@ output/film-flow/RUN_ID/r01/a01/       번호별 최종 출력 폴더
 
 ## 작업을 이어 가려면 무엇을 남겨야 하나요?
 
-`input/`의 원본은 수정, 이동, 이름 변경, 삭제하지 마시고 백업도 직접 관리하세요. 사용 중인 원본이 바뀌면 그 파일을 쓴 컷의 시각, 효과, 캐시, 출력과 이후 결정만 만료되며 무관한 장면은 남습니다. 진행 중인 작품을 원래 owner, 작업공간, 버전, 계약 그대로 이어 가려면 `work/film-flow/RUN_ID/`를 보관해야 합니다. `start` 이전에는 이 폴더에 `brief.md`만 두고 `tasks/`는 그 뒤에 만듭니다. `cache/`의 파일은 Workshop이 다시 만들 수 있습니다.
+`input/`의 원본은 수정, 이동, 이름 변경, 삭제하지 마시고 백업도 직접 관리하세요. 사용 중인 원본이 바뀌면 그 파일을 쓴 컷의 시각, 효과, 캐시, 출력과 이후 결정만 만료되며 무관한 장면은 남습니다. 진행 중인 작품을 원래 owner, 작업공간, 버전, 계약 그대로 이어 가려면 `work/film-flow/RUN_ID/`를 보관해야 합니다. `start` 이전에는 이 폴더에 `brief.md`만 두고 `tasks/`는 그 뒤에 만듭니다. `cache/models/`의 허용된 모델과 고지문은 보관하세요. Workshop은 다시 내려받을 수 없습니다.
 
-완료된 편집, 시사본, 납품본은 덮어쓰지 않습니다. `S001`의 늦게 나온 웃음 장면에서 `r01` 뒤에 여운을 늘려 달라고 요청하면 `revisions/r01/`과 `output/film-flow/RUN_ID/r01/a01/master.mp4`는 보존한 채 `revisions/r02/`와 `r02/a01/master.mp4`를 새로 만듭니다. "같은 촬영분으로 새로 만들어 줘"라고 요청하면 미결 요청이 끝나거나 취소된 뒤 `--restart`로 새 Run ID를 열며 지정한 원본 경로와 `brief.md`만 이어 갑니다.
+완료된 편집, 시사본, 납품본은 덮어쓰지 않습니다. `S001`의 늦게 나온 웃음 장면에서 `r01` 뒤에 여운을 늘려 달라고 요청하면 `revisions/r01/`과 `output/film-flow/RUN_ID/r01/a01/master.mp4`는 보존한 채 `revisions/r02/`와 `r02/a01/master.mp4`를 새로 만듭니다. "같은 촬영분으로 새로 만들어 줘"라고 요청하면 미결 요청이 끝나거나 취소된 뒤 `--restart`로 새 Run ID를 열며 허용된 경로와 기록된 `direction_notes`만 이어 갑니다.
 
 `run.json`을 직접 고치거나 원본을 옮기거나 완료된 폴더를 덮어쓰려 할 때, 또는 계약이 손상되어 알 수 없을 때는 멈추세요. `run.json`의 버전을 고쳐도 작품이 새 계약으로 올라가지 않습니다. 다음 단계로 `input/`을 읽기 전용으로 유지하고 최종 수락까지 `work/film-flow/RUN_ID/`를 보존한 채 채팅에서 재개나 새로 만들기를 요청하십시오.
 
@@ -65,7 +67,7 @@ output/film-flow/RUN_ID/r01/a01/       번호별 최종 출력 폴더
 
 ## 계약 1.0–1.3 재개 전용
 
-이 절은 v1.4.0 이전에 시작한 기존 Run에만 적용합니다. 새 계약 1.4 작품에는 모드, 경계 기록, 동의 파일, 해제 packet을 만들지 마십시오.
+이 절은 v1.4.0 이전에 시작한 기존 Run에만 적용합니다. 계약 1.4와 1.5 작품에는 모드, 경계 기록, 동의 파일, 해제 packet을 만들지 마십시오.
 
 ### 실작 허용 기록
 

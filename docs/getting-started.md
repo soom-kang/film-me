@@ -1,8 +1,8 @@
 # Preparing your first film
 
-**English** · [한국어](getting-started.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
+**English** · [한국어](getting-started.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
 
-To start a film in Film Me v1.4.1, a maintainer completes one-time offline setup on an Apple silicon Mac with Film Flow v1.4.1 in Orca. Afterward, the chat user only places footage in `input/` and asks in chat.
+Set up Film Me 1.5.0 on an authorized Apple silicon Mac in its own workspace. Match the Film Flow Skill, Orca entry instructions and Film Me project rules before a new start. Keep existing Runs on their original installation.
 
 [Maintainer prerequisites](#maintainer-prerequisites) · [Prepare Python](#prepare-python) · [Chat user folder and first request](#chat-user-folder-and-first-request) · [First response and stop conditions](#first-response-and-stop-conditions) · [Reference records before Edit](#reference-records-before-edit)
 
@@ -20,16 +20,16 @@ To start a film in Film Me v1.4.1, a maintainer completes one-time offline setup
 
 ## Maintainer prerequisites
 
-A clone holds `workshop/`, `workshop/kit/`, `workshop/renderer/`, `workshop/skill-index.json`, 27 guides in `.agents/skills/` and `.claude/skills/`, and `style/MOMENT.md`. Workshop downloads nothing, so the maintainer prepares everything else locally.
+Production commands and the graphics kit live in `workshop/`. Of the 27 [indexed Skills](skills.md), use only those available in this workspace. Workshop never downloads packages or models during production.
 
 | Area | Setup |
 | --- | --- |
 | Host | Apple silicon macOS, Python 3.12.x, `uv`, `ffmpeg-full`, `ffplay` (`libass`, `zimg`, `libx264`), Swift toolchain |
-| Workflow | Film Flow v1.4.1 (workflow `v7`, contract `1.4`, engine `6`, no `mode`), Orca (`orca-cli`, `orchestration`) |
-| Models | Coordinator `gpt-6.3-astra xhigh`, at least one Director (`gpt-6.3-astra xhigh` or `claude-opus-5-6 xhigh`) |
+| Workflow | Film Flow 1.5.0 (workflow `v8`, contract `1.5`, engine `7`, no `mode`), Orca (`orca-cli`, `orchestration`) |
+| Models | Coordinator `gpt-6.3-astra xhigh`, two independent Directors (`gpt-6.3-astra xhigh` and `claude-opus-5-6 xhigh`) |
 | Optional | `mlx_whisper` with `mlx-community/whisper-large-v3-mlx`, offline render VM (new TSX or HTML), `private/gazetteer.tsv`, `style/`, `research/`, `workshop/materials/` |
 
-First tracking compiles `workshop/vision/` into `cache/filmvision/` offline, and a hash mismatch halts it. Missing optional tools stop only that feature.
+Automatic tracking uses `opencv-python-headless==4.13.0.92` and the [approved YuNet model](../workshop/FACES.md). Keep the separately staged ONNX file, license and approval record under `cache/models/`. If tracking is unavailable, place masks manually and inspect the affected intervals. FilmVision composites the masks. Requested [sound effects](../workshop/EFFECTS.md) need rights-cleared WAV files and a per-film catalog.
 
 ## Prepare Python
 
@@ -63,13 +63,13 @@ Chat users never run commands, register files, edit JSON, or pass session IDs. P
 
 ## First response and stop conditions
 
-The Coordinator confirms `gpt-6.3-astra xhigh` via Orca, starts contract `1.4`, writes `brief.md`, and states once that editing scenes and sound may reach model providers before observation. Apply exclusions immediately and wait if the user requested prior approval for transfer.
+The Coordinator confirms `gpt-6.3-astra xhigh` via Orca, starts contract `1.5`, writes `brief.md`, and states once that editing scenes and sound may reach model providers before observation. Apply exclusions immediately and wait if the user requested prior approval for transfer.
 
 Stop when any launch check fails.
 
-- Orca cannot confirm `gpt-6.3-astra xhigh` or versions miss `v1.4.1`. The Brief stays saved while the needed session or version is named.
-- No Director is available. Local preparation stops without model substitution, while one remaining comparison candidate asks before continuing solo.
-- A path is unreadable, usable sources equal zero, or user limits block a required scene or effect.
+- Orca cannot confirm `gpt-6.3-astra xhigh` or versions do not match `1.5.0`. The Brief stays saved while the needed session or version is named.
+- Either Director is unavailable. Continue local preparation and hold the comparison. Never substitute a model silently.
+- The user’s limits block a required scene or effect, or no usable input exists. Keep any unreadable allowed file pending for full review until repaired or explicitly excluded.
 
 Extra spend, public release, delivery outside production, or changing a named model each require explicit approval. Once Ingest confirms usable sources, work moves to Discover and Pilot review.
 
@@ -79,7 +79,7 @@ Extra spend, public release, delivery outside production, or changing a named mo
 
 ## Reference records before Edit
 
-This gate is **resume only** for Runs under contracts `1.0` through `1.3`. Continue them on their original version without editing `run.json`. New `1.4.1` Runs need no pre-Edit reference records, and optional `style/` or `research/` notes go only to a named or selected Director.
+This gate is **resume only** for Runs under contracts `1.0` through `1.3`. Continue them on their original version without editing `run.json`. New `1.5.0` Runs need no pre-Edit reference records, and optional `style/` or `research/` notes go only to a named or selected Director.
 
 ## Keep reading
 

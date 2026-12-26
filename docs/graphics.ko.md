@@ -1,8 +1,10 @@
 # 장면에 자막과 그래픽 합성하기
 
-[English](graphics.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · v1.4.1
+[English](graphics.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.0
 
-먼저 전체 거친 편집을 마친 뒤 일반 컷과 소리만으로 부족한 장면에만 글자, 오버레이, 새 그림, 장면 합성을 `edit.json`에 더합니다. 편집 `[2000, 6000)`의 `"이제 갈까?"` 장면에서 늦게 나오는 웃음 표정이 충분히 읽히면 그래픽을 생략합니다.
+v8에서는 필수 연출을 **두 시안 모두**에서 보여 줍니다. 같은 로컬 도구로 강조 자막, 움직이는 글자, 허용한 효과음, Zoom, Cutaway·전환, 좌상단 장소 핀을 만듭니다. 두 파일의 같은 순간에서 글자와 움직임, 구도와 소리를 확인하고 사용자가 고른 방향을 본편에 반영합니다.
+
+[1.5 효과 필드](../workshop/EFFECTS.ko.md)를 따릅니다. 시안과 조합본의 그래픽 스타일은 내장 글자 프리셋과 이름이 정해진 모션만 씁니다. 오버레이, 합성과 별도 그래픽은 본편에서만 씁니다. 장소는 간판·촬영 기록·사용자 확인으로 정하고 민감한 위치는 공개 가능한 상위 지역만 씁니다. 첫 등장, 이동과 재방문 때 `titles[].pin`으로 고정된 지명을 표시합니다. 그림에는 대사와 지명을 넣지 않습니다.
 
 ![마지막에 적용한 마스크는 화면과 그 위에 놓인 자막을 모두 가릴 수 있습니다.](figures/graphics.ko.svg)
 
@@ -25,7 +27,7 @@ Workshop은 반투명 픽셀과 알파 값을 유지하면서 정해진 순서�
 
 ## 글자, 오버레이, 장면 합성
 
-| 방식 | 배치 위치 | 계약 `1.4` 규칙 |
+| 방식 | 배치 위치 | 본편 규칙 |
 | --- | --- | --- |
 | 로컬 글자 | 최상위 `graphics`(`engine` `"type"`) | `preset`(`plain`, `aside`, `place`), `font` `"local-ko-01"`, 선택적 `motion`을 씁니다. 문구는 `captions`나 `titles`에 두고 `style_ref`로 연결하며, 스타일이 없으면 조립이 멈춥니다 |
 | 등록 오버레이 | 컷의 `overlays`(`source`) | `assets/`의 투명 PNG나 ProRes 4444 MOV를 `start`로 열어 `in_ms`, `out_ms`, `x`, `y`, `w`를 지정합니다. MOV 소리는 무시하고 짧은 영상은 마지막 프레임을 유지합니다 |
@@ -35,7 +37,7 @@ Workshop은 반투명 픽셀과 알파 값을 유지하면서 정해진 순서�
 
 ## 오프라인 VM에서 만든 그래픽 가져오기
 
-호스트 Workshop은 Director의 그래픽 코드를 직접 실행하지 않습니다. 카탈로그 자료를 재사용하려면 `catalog browse`나 `catalog give --detail`로 조회한 `source`를 `gfx/GRAPHIC/`에 복사해 수정하고 `materials`에 `ref`를 적습니다.
+1.5 본편의 새 그래픽은 25 fps에 맞는 오프라인 렌더러가 필요합니다. 이전 작품은 원래 속도를 유지합니다. 호스트 Workshop은 Director의 그래픽 코드를 직접 실행하지 않습니다. 카탈로그 자료를 재사용하려면 `catalog browse`나 `catalog give --detail`로 조회한 `source`를 `gfx/GRAPHIC/`에 복사해 수정하고 `materials`에 `ref`를 적습니다.
 
 ```bash
 workshop gfx export --run RUN_ID --rev r01 --request q07

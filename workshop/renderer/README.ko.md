@@ -42,7 +42,7 @@ workshop gfx accept --run RUN_ID --id j01
 
 - Remotion(`index.tsx`)은 `./kit`, `react`, `remotion`만 가져오며 `frame`, `fps`, `width`, `height`, `durationFrames`, `seed`, `props`를 받는 기본 컴포넌트 하나를 내보냅니다.
 - HyperFrames(`index.html`)는 `window.film`과 CSS 모션을 쓰며 `kit-`, `var(--ink)`, `var(--accent)` 사용 시 `film.css`를 불러옵니다.
-- 규격은 짝수 `16`–`1920x1080`, `30` fps 최대 `900`프레임, 소스 `256 KB`, `props` `16 KB`(자료형 엄격 구분)입니다. 주소, 외부 파일, 통신, 현재 시각, 난수를 금지하며 미수정 템플릿은 `materials`에 `ID@VERSION`으로 적습니다.
+- 규격은 짝수 `16`–`1920x1080`, 최대 `900`프레임, 소스 `256 KB`, `props` `16 KB`(자료형 엄격 구분)입니다. 작업에 지정된 대로 계약 1.5 본편은 `25` fps, 기존 계약은 `30` fps를 씁니다. 1.5 Pilot과 조합 시안에는 [내장 효과](../EFFECTS.ko.md)를 씁니다. 주소, 외부 파일, 통신, 현재 시각, 난수를 금지하며 미수정 템플릿은 `materials`에 `ID@VERSION`으로 적습니다.
 
 <a id="worker-옵션"></a>
 <a id="vm-준비"></a>

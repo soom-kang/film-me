@@ -8,13 +8,14 @@ import itertools
 import math
 import os
 import secrets
+import shutil
 from fractions import Fraction
 
-from . import lettering
+from . import effects, lettering
 from .core import (
     CLEAN, ENGINES, RATE, WorkshopError, cache_dir, cache_key, ffmpeg, file_digest, folder,
-    inside, legacy_only, lock, numbered, parse_json, publish, read_bytes, ready, regular, run_dir,
-    safe_name, scratch, write_json,
+    inside, legacy_only, lock, numbered, parse_json, publish, read_bytes, ready, regular,
+    run_dir, safe_name, scratch, write_json,
 )
 from .edit import acting, load_plan, scene_edges, timeline, visible
 from .library import (
@@ -103,7 +104,8 @@ def covers(layers, low, high, width, height, fps):
 
 
 def encoding(quality, fps, count):
-    return ["-frames:v", str(count), "-r", str(fps), "-c:v", "libx264", "-profile:v", "high",
+    limit = ["-frames:v", str(count)] if count is not None else []
+    return [*limit, "-r", str(fps), "-c:v", "libx264", "-profile:v", "high",
             *QUALITY[quality], "-bf", "0", "-g", str(round(fps * 2)),
             "-x264-params", "stitchable=1", "-video_track_timescale", timescale(fps),
             *CLEAN, "-an"]
@@ -141,15 +143,19 @@ def subtitles(plan, low, high, width, height, only_id=None):
         if item.id != only_id if only_id is not None else item.id in taken:
             continue
         if item.f0 < high and item.f1 > low:
-            text = item.text.replace("\\", "\\\u2060").replace("{", "\\{").replace("}", "\\}")
-            text = "\\N".join(text.splitlines())
+            text = lettering.words(item)
             place = "title" if item in plan.titles else "top" if item.top else "bottom"
-            if not item.style:
-                say(item.f0, item.f1, {"title": "Place"}.get(place, place.capitalize()), text)
+            motion, pin = getattr(item, "motion", None), getattr(item, "pin", False)
+            name = {"title": "Place"}.get(place, place.capitalize())
+            if not item.style and not (motion or pin):
+                say(item.f0, item.f1, name, text)
                 continue
-            name, _ = styled.setdefault(item.style.id, (f"Type{len(styled)}", item.style))
+            if item.style:
+                name, _ = styled.setdefault(item.style.id, (f"Type{len(styled)}", item.style))
+            if pin:
+                say(item.f0, item.f1, "Place", lettering.PIN)
             for begin, end, tags in lettering.phases(item.style, place, item.f0, item.f1, plan.fps,
-                                                     *canvas):
+                                                     *canvas, motion=motion, pin=pin):
                 if begin < high and end > low:
                     say(begin, end, name, tags + text)
     if not events:
@@ -241,10 +247,28 @@ def timescale(fps):
     return str(fps.numerator * (1 if fps.numerator >= 1000 else 1000))
 
 
+def mix_block(active, base, size, sink):
+    inputs, graph = [], []
+    for index, (clip, path) in enumerate(active):
+        skip, delay = max(0, base - clip.s0), max(0, clip.s0 - base)
+        seconds, rest = divmod(skip, RATE)
+        inputs += ["-ss", seconds, "-f", "f32le", "-ar", RATE, "-ac", 2, "-i", path]
+        wait = f",adelay={delay}S:all=1" if delay else ""
+        graph.append(f"[{index}:a]atrim=start_sample={rest}:end_sample="
+                     f"{rest + size - delay},asetpts=PTS-STARTPTS{wait}[a{index}]")
+    labels = "".join(f"[a{index}]" for index in range(len(active)))
+    graph.append(f"{labels}amix=inputs={len(active)}:normalize=0:duration=longest,"
+                 f"apad=whole_len={size},atrim=end_sample={size}[m]")
+    ffmpeg(*inputs, "-filter_complex", ";".join(graph), "-map", "[m]",
+           "-c:a", "pcm_f32le", "-f", "f32le", "pipe:1", stdout=sink)
+
+
 def mix_audio(plan, low, total, target):
-    """1분 블록으로 섞어 이어 붙인다. 블록 경계는 샘플 단위로 맞는다."""
+    """Mix one-minute blocks. Preserve sample offsets when a J/L cut or SFX tail crosses a block."""
     clips = [(c, clip_audio(plan.run, plan.paths[c.entry["id"]], c)) for c in plan.clips
              if c.s0 < low + total and c.s1 > low]
+    clips += [(c, effects.clip(plan.run, c)) for c in plan.sfx
+              if c.s0 < low + total and c.s1 > low]
     with open(target, "ab") as sink:
         for start in range(0, total, BLOCK):
             size, base = min(BLOCK, total - start), low + start
@@ -253,19 +277,25 @@ def mix_audio(plan, low, total, target):
                 sink.write(bytes(size * FRAME_BYTES))
                 sink.flush()
                 continue
-            inputs, graph = [], []
-            for index, (clip, path) in enumerate(active):
-                skip, delay = max(0, base - clip.s0), max(0, clip.s0 - base)
-                seconds, rest = divmod(skip, RATE)
-                inputs += ["-ss", seconds, "-f", "f32le", "-ar", RATE, "-ac", 2, "-i", path]
-                wait = f",adelay={delay}S:all=1" if delay else ""
-                graph.append(f"[{index}:a]atrim=start_sample={rest}:end_sample="
-                             f"{rest + size - delay},asetpts=PTS-STARTPTS{wait}[a{index}]")
-            labels = "".join(f"[a{index}]" for index in range(len(active)))
-            graph.append(f"{labels}amix=inputs={len(active)}:normalize=0:duration=longest,"
-                         f"apad=whole_len={size},atrim=end_sample={size}[m]")
-            ffmpeg(*inputs, "-filter_complex", ";".join(graph), "-map", "[m]",
-                   "-c:a", "pcm_f32le", "-f", "f32le", "pipe:1", stdout=sink)
+            if not plan.balanced:
+                mix_block(active, base, size, sink)
+                continue
+            # Each clip key already covers source revision, sample selection, mutes, gain and fades.
+            deps = [(p.name, c.s0 - base, c.s1 - base) for c, p in active]
+            key = cache_key(plan.run, "mix", size, deps)
+            cached = cache_dir(plan.run, "mix") / f"{key}.f32"
+            if not ready(cached):
+                with scratch(plan.run) as room:
+                    made = room / "block.f32"
+                    with open(made, "xb") as block:
+                        mix_block(active, base, size, block)
+                    if made.stat().st_size != size * FRAME_BYTES:
+                        raise WorkshopError("믹스 블록의 샘플 수가 다릅니다.")
+                    os.replace(made, cached)
+            if cached.stat().st_size != size * FRAME_BYTES:
+                raise WorkshopError("보관한 믹스 블록의 샘플 수가 다릅니다.")
+            with open(cached, "rb") as block:
+                shutil.copyfileobj(block, sink)
 
 
 def frame_size(plan, quality):
@@ -276,14 +306,39 @@ def frame_size(plan, quality):
     return width, height
 
 
-def assemble(plan, low, high, quality, target, make=segment, size=None):
-    width, height = size or frame_size(plan, quality)
+def display_count(plan, low, high):
+    """A segment beginning with an odd edit frame never restarts the display phase."""
+    if plan.display_fps == plan.fps:
+        return high - low
+    if not plan.balanced or plan.display_fps != Fraction(25, 2):
+        raise WorkshopError("허용되지 않은 표시 fps입니다.")
+    return (high + 1) // 2 - (low + 1) // 2
+
+
+def prime(plan, low, high, quality, make, size):
+    """Prepare only the pieces inside this range. Never widen a snapshot's permission."""
+    width, height = size
+    if plan.balanced and (make is segment or not 0 <= low < high <= plan.frames):
+        raise WorkshopError("계약 1.5는 편집 범위 안에서 가림을 포함한 합성만 허용합니다.")
     pieces = []
     for a, b in spans(plan, low, high):
-        pieces.append(make(plan, a, b, width, height, quality))
+        if display_count(plan, a, b):
+            pieces.append(make(plan, a, b, width, height, quality))
         print(f"화면 {b - low}/{high - low} 프레임", flush=True)
+    return pieces
+
+
+def assemble(plan, low, high, quality, target, make=segment, size=None):
+    size = size or frame_size(plan, quality)
+    if plan.balanced:
+        effects.current(plan)
+        plan.display_fps = Fraction(plan.display_fps)
+        if plan.display_fps == Fraction(25, 2) and (low % 2 or high % 2):
+            plan.display_fps = plan.fps
+            print("구간 경계가 홀수 프레임이므로 25 fps를 유지합니다.", flush=True)
+    pieces = prime(plan, low, high, quality, make, size)
     first, last = round(low / plan.fps * RATE), round(high / plan.fps * RATE)
-    total, step = last - first, 1 / plan.fps
+    total, step = last - first, 1 / plan.display_fps
     order = cache_dir(plan.run, "segments") / f"list-{secrets.token_hex(8)}.txt"
     try:
         with scratch(plan.run) as room:
@@ -293,11 +348,13 @@ def assemble(plan, low, high, quality, target, make=segment, size=None):
                    "-f", "f32le", "-ar", RATE, "-ac", 2, "-i", room / "mix.f32",
                    "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-bsf:v",
                    f"setts=ts=round(N*{step}/TB):duration=round({step}/TB)",
-                   "-video_track_timescale", timescale(plan.fps),
+                   "-video_track_timescale", timescale(plan.display_fps),
                    "-af", f"alimiter=level=0:limit=0.891:latency=1,apad=whole_len={total},"
                           f"atrim=end_sample={total}",
                    "-c:a", "aac", "-b:a", "320k" if quality == "master" else "192k",
                    *CLEAN, target, lasting=None if make is segment else Fraction(total, RATE))
+            if plan.balanced:
+                effects.current(plan)
     finally:
         order.unlink(missing_ok=True)
 

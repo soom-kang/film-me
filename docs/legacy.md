@@ -1,18 +1,15 @@
 # Resuming an earlier contract
 
-**English** · [한국어](legacy.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
+**English** · [한국어](legacy.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
 
-Resume with the original Skill version, owner and workspace. Read `run.json` before opening media. Never change its version, `mode` or `owner` to upgrade a film. Contracts 1.0–1.3 apply only to existing Runs. New 1.4.1 films have no `mode`.
-
-![Decision matrix routing recorded skill versions and contracts 1.0 to 1.4.0 to their resume rules or a fresh restart.](figures/legacy.svg)
-
-[Full size](figures/legacy.svg) · [HTML source](figures/legacy.html)
+Read the original version and owner from `run.json` before opening media. Keep the original installation, sessions and workspace. Never rewrite `mode` or the contract number to open an existing film under a new version.
 
 ## Resume Decisions by Recorded Contract
 
 | Version and contract | Mode | Isolation and scope | Action |
 | --- | --- | --- | --- |
-| `1.4.0` (`v7`, `1.4`) | None | Keeps `1.4.0` owner, workspace, and state | Resume on `1.4.0`, keep `run.json` intact |
+| `1.5.0` (`v8`, `1.5`, engine `7`) | None | Keep the owner, Pilot pair, selected Director and decisions | [Restore the v8 environment](recovery.md) and resume that revision |
+| `1.4.0` or `1.4.1` (`v7`, `1.4`, engine `6`) | None | Keep 30 fps, original Pilot rules and the single output path | Use the [1.4 contract](../workshop/README.md#version-14) on the original installation |
 | `1.3.0` (`v7`, `1.3`, engine `5`) | Keep `protected` or `personal` | `protected` enforces isolation and boundary record, `personal` stays inside approved allowlists and slots | Resume with `1.3.0`, edit contract `"1.3"`, earlier Workshop rules |
 | `1.2.0` (`v7`, `1.2`, engine `5`) | Omit `mode` and Personal | Enforced isolation, boundary record, `"1.2"` in `boundary.json` and `edit.json` | Resume with `1.2.0` and packet rules |
 | `1.1.0` (`v7`, `1.1`, engine `4`) | Omit `mode` and Personal | Enforced isolation, no `boundary.json` or `contract.json`, no `gfx`, `catalog`, `graphics`, `composites`, overlays, or `id`/`style_ref` | Resume with `1.1.0`, edit `"1.1"`, keep registered PNG and MOV |
@@ -25,7 +22,7 @@ Never convert `protected` to `personal` or revive permissions closed by revocati
 
 ## Example Resume Path
 
-Suppose `run.json` lists `1.3.0`, `v7`, `1.3`, engine `5`, and `protected` for the original owner. To finish that revision, the operator verifies tool-enforced isolation and the boundary record, then follows Workshop's resume-only rules for `1.3`. If the user asks in chat to remake the film on `1.4.1`, check open tasks and outputs, leave the `1.3.0` Run intact, and start a new Run ID with `--restart`, copying only source paths and brief notes without prior edits, approvals, or permissions.
+A protected 1.3 Run needs its original isolation and permission records. If the user requests a remake, wait for the previous request to finish or be cancelled. In the v8 environment use a new ID, `start --workflow v8 --restart OLD` and explicit allowed paths. Carry over no edit, approvals or transfer permissions.
 
 ## When to Stop and Next Step
 

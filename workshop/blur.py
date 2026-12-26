@@ -1,6 +1,7 @@
 """요청받은 사람의 얼굴을 요청받은 시간에만 가린다.
 
-계약 1.4의 컷에 face_blur가 있을 때만 쓴다. 그 컷의 그 구간만 FilmVision으로 보고, 다른 원본이나 구간은
+계약 1.5는 face_tracks가 등장 근거와 마스크를 대조한다. 그 동결본은 회전 후의 타원 좌표다.
+계약 1.4는 컷에 face_blur가 있을 때만 쓴다. 그 컷의 그 구간만 FilmVision으로 보고, 다른 원본이나 구간은
 살피지 않는다. 찾은 사람을 번호나 허락으로 남기지 않는다. 자리는 미리보기에서 한 번만 정해 동결하므로 Master는
 사람을 다시 찾지 않는다.
 
@@ -39,6 +40,12 @@ class Unclear(WorkshopError):
 
 def settle(plan, low, high):
     """출력 [low, high)에 걸친 가림의 자리를 프레임마다 정한다."""
+    if getattr(plan, "balanced", False):
+        # 효과가 없는 컷도 face_tracks의 등장 대조를 끝낸 판이어야 한다.
+        binding = getattr(plan, "face_binding", {})
+        if binding.get("edit") != plan.digest:
+            raise WorkshopError("편집에 맞는 얼굴 분석 또는 동결본이 필요합니다.")
+        return
     for cut in plan.cuts:
         for item in cut.blurs:
             if item.spots is None and item.f0 < high and item.f1 > low:
@@ -52,7 +59,12 @@ def circles(cut, n):
         if item.f0 <= n < item.f1:
             if item.spots is None:
                 raise WorkshopError(f"{cut.id}: {item.target}을 가릴 자리를 정하지 않았습니다.")
-            found += item.spots[n - item.f0]
+            spots = item.spots[n - item.f0]
+            if hasattr(item, "selection"):
+                found.extend({"ellipse": orientation.ellipse_to_stored(
+                    cut.entry["video"], item.rotate, spot)} for spot in spots)
+            else:
+                found += spots
     return found
 
 
@@ -212,12 +224,24 @@ def steady(path):
 # 동결
 
 def facts(cut, item):
-    return {"cut": cut.id, "source": label(cut.entry), "target": item.target,
-            "frames": [item.f0, item.f1]}
+    row = {"cut": cut.id, "source": label(cut.entry), "target": item.target,
+           "frames": [item.f0, item.f1]}
+    if hasattr(item, "selection"):
+        row.update(analysis=item.analysis, selection=item.selection, tracks=item.tracks,
+                   strength=item.strength, preset=item.effective, rotate=item.rotate,
+                   temporary=item.temporary is not None)
+    return row
 
 
 def record(plan):
     """동결할 가림. 좌표가 들어 있으므로 private의 동결본에만 둔다."""
+    if getattr(plan, "balanced", False):
+        settle(plan, 0, plan.frames)
+        if plan.face_binding.get("observation"):
+            raise WorkshopError("관찰용 위치는 동결할 수 없습니다.")
+        return {"faces": plan.face_binding, "blurs": [
+            facts(cut, item) | {"spots": item.spots} for cut in (*plan.cuts, *plan.overlays)
+            for item in cut.blurs]}
     return {"blurs": [facts(cut, item) | {"spots": item.spots}
                       for cut in plan.cuts for item in cut.blurs]}
 
@@ -226,15 +250,46 @@ def restore(plan, kept):
     """동결한 자리를 그대로 되돌린다. 얼굴을 다시 찾지 않으며, 편집과 다르면 만들지 않는다."""
     changed = WorkshopError("동결한 얼굴 가림이 편집과 다릅니다. 새 revision을 만드세요.")
     rows = kept.get("blurs") if isinstance(kept, dict) else None
-    items = [(cut, item) for cut in plan.cuts for item in cut.blurs]
+    balanced = getattr(plan, "balanced", False)
+    layers = plan.cuts
+    if balanced:
+        from .face_tracks import scope_of
+        binding = kept.get("faces") if isinstance(kept, dict) else None
+        if (not isinstance(binding, dict) or binding.get("edit") != plan.digest
+                or binding.get("observation") or binding.get("profile") not in
+                ("pilot", "micro", "balanced", "conform")):
+            raise changed
+        layers = [*layers, *plan.overlays]
+        scenes = {s["cut"]: s for s in binding["scenes"]}
+        if scenes or any(cut.blurs or cut.presence for cut in layers):
+            for cut in layers:
+                scope, _ = scope_of(plan, cut)
+                if any(scenes.get(cut.id, {}).get(k) != v for k, v in scope.items()):
+                    raise changed
+    items = [(cut, item) for cut in layers for item in cut.blurs]
     if not isinstance(rows, list) or len(rows) != len(items):
         raise changed
     for (cut, item), row in zip(items, rows):
+        if not isinstance(row, dict):
+            raise changed
         spots = row.get("spots")
+        if balanced:
+            item.rotate = scenes[cut.id]["rotate"]
+            item.effective = ("privacy" if item.preset == "privacy" else
+                              "natural" if binding["profile"] == "conform" else "fast")
+            if not isinstance(spots, list) or not all(isinstance(frame, list) and all(
+                    isinstance(e, list) and len(e) == 6 and all(
+                        type(v) in (int, float) and math.isfinite(v) for v in e)
+                    and 0 <= e[0] <= 1 and 0 <= e[1] <= 1 and min(e[2], e[3], e[5]) > 0
+                    for e in frame) for frame in spots):
+                raise changed
         if (row != facts(cut, item) | {"spots": spots} or not isinstance(spots, list)
-                or len(spots) != item.f1 - item.f0 or not all(spots)):
+                or len(spots) != item.f1 - item.f0
+                or ((not balanced or item.keys) and not all(spots))):
             raise changed
         item.spots = spots
+    if balanced:
+        plan.face_binding = binding
 
 
 def summary(plan, low, high):
@@ -242,6 +297,7 @@ def summary(plan, low, high):
     def milliseconds(frame):
         return nearest(Fraction(frame) * 1000 / plan.fps)
 
+    layers = [*plan.cuts, *plan.overlays] if getattr(plan, "balanced", False) else plan.cuts
     return [{"cut": cut.id, "type": FACE_BLUR, "target": item.target,
              "edit_ms": [milliseconds(max(low, item.f0)), milliseconds(min(high, item.f1))]}
-            for cut in plan.cuts for item in cut.blurs if item.f0 < high and item.f1 > low]
+            for cut in layers for item in cut.blurs if item.f0 < high and item.f1 > low]

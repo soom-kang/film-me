@@ -1,6 +1,6 @@
 # When to use an editing technique
 
-**English** · [한국어](materials.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.4.1
+**English** · [한국어](materials.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
 
 Film Me lists seven techniques (`M01`–`M07`). After looking at the footage, the Director can use one, adapt it or leave it out. You can describe the effect you want in chat without choosing each technique.
 
@@ -34,6 +34,12 @@ Consider `S001`, where someone asks "Shall we go now?" and a companion laughs a 
 <a id="in-a-new-film"></a>
 <a id="share-with-the-director"></a>
 <a id="declare-the-received-version"></a>
+
+## What both candidates can use
+
+The v8 Pilot and combination cut share the [built-in styles, pin and approved sound IDs](../workshop/EFFECTS.md). Keep this local collection, personal notes and private rights records out of both assignments. Both Directors receive the same permitted IDs, purposes, durations and settings.
+
+`music` stays empty. For a permitted sound cue, the owner lists its ID in `brief.sfx_ids` after checking authorization for model observation, previews, comparison and Master. Keep the WAV and catalog under the Run's `private/sfx/`. No recording ships here. Hold the affected output for missing rights, expired permissions, a hash mismatch or an inaudible cue. Verify the actual mix against speech and laughter. Contract 1.4 retains its location sound policy.
 
 ## Rights, Scope, and Reuse
 

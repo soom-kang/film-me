@@ -1,6 +1,6 @@
-"""단일 제작 흐름(계약 1.4)의 시작, 작업 배정, 결과 반영과 결정 기록.
+"""단일 제작 흐름(계약 1.4 및 1.5)의 시작, 작업 배정, 결과 반영과 결정 기록.
 
-1.4의 run.json은 이 모듈만 쓴다. 요청마다 그때의 원본 revision과 기준 컷의 편집 revision을 함께 적고,
+1.4와 1.5의 run.json은 이 모듈만 쓴다. 요청마다 그때의 원본 revision과 기준 컷의 편집 revision을 함께 적고,
 이어받거나 결과를 반영할 때 같은 잠금 안에서 다시 견준다. 하나라도 다르면 요청을 만료로 표시하고 늦게 온
 결과를 쓰지 않는다. 허락이나 승인을 대신 만들지 않는다. approvals에는 사용자가 채팅에서 한 말만 적는다.
 """
@@ -9,11 +9,14 @@ import contextlib
 import json
 import math
 import os
+import resource
+from datetime import datetime
 from fractions import Fraction
 
 from . import library, session
 from .core import (
-    CONTRACTS, FOUNDING, ROOT, SEAL, SINGLE, WorkshopError, file_digest, folder, inside, lock, now,
+    BALANCED, CONTRACTS, DIRECT_CONTRACTS, FOUNDING, ROOT, SEAL, WorkflowIssue, WorkshopError,
+    balanced, file_digest, folder, inside, lock, now,
     numbered, parse_json, private_dir, read_bytes, regular, run_dir, run_record, safe_name, single,
     stable_digest, verified_fields, worded, write_json,
 )
@@ -36,15 +39,111 @@ KEPT = {"tasks": list, "edits": dict, "renders": dict, "attempts": list, "approv
 BASE = "work/film-flow"
 
 
+def v8(record):
+    return record.get("workshop_contract") == BALANCED
+
+
+USAGE = ("input", "output", "cache_read", "images_delivered", "inference_ms", "model_wait_ms")
+
+
+def event(record, kind, started, **details):
+    """macOS ru_maxrss is bytes. Child and parent maxima are not additive."""
+    record["metrics"]["events"].append({
+        "kind": kind, "start": started, "end": now(), **details,
+        "process_peak_bytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        "child_peak_bytes": resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss})
+
+
+def metrics(run):
+    from . import coverage
+    with ledger(run) as record:
+        brief, measured = record["brief"] or {}, record["metrics"]
+        start = brief.get("requested_at", "unknown")
+
+        def elapsed(at):
+            if start == "unknown" or at is None:
+                return "unknown"
+            return (datetime.fromisoformat(at) - datetime.fromisoformat(start)).total_seconds()
+
+        def group(tasks):
+            models = {}
+            generated = reused = extraction = 0
+            for task in tasks:
+                actual = task.get("reported_model", "unknown")
+                bucket = models.setdefault(actual, {k: 0 for k in USAGE})
+                usage = measured["usage"].get(task["id"], {})
+                for k in bucket:
+                    value = usage.get(k, "unknown")
+                    bucket[k] = "unknown" if "unknown" in (bucket[k], value) else bucket[k] + value
+                if not task["session"]:
+                    continue
+                for path in coverage.receipts(run, task).glob("*.json"):
+                    item = parse_json(read_bytes(path, "observation"), "observation")
+                    generated += item["generated_frames"]
+                    reused += int(item["hit"])
+                    extraction += item["elapsed_ms"]
+            return {"models": models, "source_frames_generated": generated,
+                    "source_cache_hits": reused, "source_extraction_ms": extraction,
+                    "retries": sum(bool(t.get("retry_of")) for t in tasks)}
+
+        first = record.get("first_full", {})
+        pair = next(iter(record["pairs"].values()), {})
+        choice = next((a for a in record["approvals"] if a["approval"] == 1), {})
+        return {"requested_at": start, "pilot_elapsed_s": elapsed(pair.get("at")),
+                "balanced_elapsed_s": elapsed(first.get("at")), "direction_at": choice.get("at"),
+                "hash_ms": sum(h["elapsed_ms"] for h in measured["hash"]),
+                "hash_bytes": sum(h["bytes_read"] for h in measured["hash"]),
+                "pilot": group([t for t in record["tasks"] if t.get("profile") == "pilot"]),
+                "all": group(record["tasks"]), "events": measured["events"],
+                "attempts": [{k: r.get(k) for k in ("rev", "attempt", "at", "ended_at", "status")}
+                             for r in record["attempts"]]}
+
+
+def before_publication(run, plan, latest):
+    """Called while master_direct holds the Run lock."""
+    from .deliveries import approved
+    directory, record = run_record(run)
+    refresh(run, record)
+    row = approved(run, record, plan.rev)
+    if row["binding_sha256"] != latest.sealed:
+        raise WorkflowIssue("blocked", "approval_changed")
+    recheck(run, record, [library.label(e) for e in plan.sources])
+    write_json(directory / "run.json", record)
+
+
+def expire_changed(run, labels):
+    """A decoder may notice the replacement before the scheduled handoff."""
+    with contextlib.suppress(WorkshopError, OSError), ledger(run, owned=False, wait=True) as record:
+        book = library.load_book(run)
+        pending = [label for label in labels if library.current(book, label)]
+        if pending:
+            recheck(run, record, pending)
+
+
+def recheck(run, record, labels):
+    """Content check at a handoff. Persist invalidations even when the caller stops."""
+    result = library.recheck(run, library.load_book(run), sorted(set(labels)))
+    if result["reason"]:
+        # Commit the invalidation against the last saved state, not a partial decision.
+        home, saved = run_record(run)
+        refresh(run, saved)
+        saved["metrics"]["hash"].append(result)
+        write_json(home / "run.json", saved)
+        raise WorkflowIssue("blocked", result["reason"], changed=result["changed"],
+                            unreadable=result["unreadable"])
+    record["metrics"]["hash"].append(result)
+    return result
+
+
 # 기록 읽고 쓰기
 
 @contextlib.contextmanager
-def ledger(run, *, owned=True, wait=False):
+def ledger(run, *, owned=True, wait=False, publish=()):
     """Run을 잠근 채 기록을 준다. 바뀐 원본부터 반영해 저장하고, 나머지는 끝까지 마쳤을 때만 저장한다."""
     directory = run_dir(run)
     with lock(directory, wait=wait):
         if not single(run):
-            raise WorkshopError("start와 task는 v1.4 Run에서만 씁니다. 이전 Run은 원래 명령으로 이어 가세요.")
+            raise WorkshopError("start와 task는 1.4 이상에서만 씁니다. 이전 계약은 원래 명령을 쓰세요.")
         verified_fields(run)
         record = run_record(run)[1]
         if any(not isinstance(record.get(key), kind) for key, kind in KEPT.items()):
@@ -55,7 +154,19 @@ def ledger(run, *, owned=True, wait=False):
         if refresh(run, record):
             write_json(directory / "run.json", record)
         yield record
-        write_json(directory / "run.json", record)
+        moved = []
+        try:
+            for staged, target in publish:
+                if os.path.lexists(target):
+                    raise WorkflowIssue("blocked", "output_exists")
+                os.rename(staged, target)
+                moved.append((staged, target))
+            write_json(directory / "run.json", record)
+        except Exception:
+            # Return only this transaction's files to its own scratch directory.
+            for staged, target in reversed(moved):
+                os.rename(target, staged)
+            raise
 
 
 def shape(body, required, optional=()):
@@ -98,7 +209,7 @@ def told(task):
 
 
 def summary(record):
-    return {"run": record["run"], "work": record["work"], "stage": record["stage"],
+    result = {"run": record["run"], "work": record["work"], "stage": record["stage"],
             "director": record["director"], "latest_rev": record["latest_rev"],
             "tasks": [told(task) for task in record["tasks"]],
             "edits": {place: edit.get("expired") or "current"
@@ -107,6 +218,10 @@ def summary(record):
                          for row in record["attempts"]],
             "approvals": [{key: row[key] for key in ("approval", "pilot", "rev", "attempt")
                            if key in row} for row in record["approvals"]]}
+    if v8(record):
+        from . import workflow
+        result.update(workflow.summary(record))
+    return result
 
 
 # revision
@@ -123,7 +238,9 @@ def drifted(run, book, rows):
     entries = {library.label(entry): entry for entry in book["sources"]}
     for row in rows:
         entry = entries.get(row["source"])
-        if not entry or revision(run, entry) != row["revision"]:
+        if (not entry or ("sha256" in entry and (not library.current(book, row["source"])
+                                                or entry["revision"] != row["revision"]))
+                or ("sha256" not in entry and revision(run, entry) != row["revision"])):
             return f"{row['source'].split('/')[0]} 원본이 바뀌었거나 없습니다."
     return None
 
@@ -153,8 +270,10 @@ def cuts_of(run, place):
         if not all(isinstance(version, str) for version in mine.values()):
             raise WorkshopError(f"{place}: {name}이 쓰는 원본의 버전이 sources에 없습니다.")
         used |= mine
-        rows[name] = stable_digest([cut, mine, [row for row in loose if isinstance(row, dict)
-                                                and row.get("cut") == name]])
+        deps = [cut, mine, [row for row in loose if isinstance(row, dict) and row.get("cut") == name]]
+        if "sfx" in edit:
+            deps.append([s for s in edit["sfx"] if isinstance(s, dict) and s.get("cut") == name])
+        rows[name] = stable_digest(deps)
     return rows, used, edit
 
 
@@ -202,6 +321,13 @@ def remember(run, record, place, task=None):
         "cuts": cuts, "at": now(), "task": task["id"] if task else past.get("task"),
         "sources": [{"source": library.label(entry), "revision": list(entry["revision"])}
                     for entry in used]}
+    if v8(record):
+        record["edits"][place]["digest"] = file_digest(run_dir(run) / place / "edit.json")
+        if task and task["profile"] in ("pilot", "micro"):
+            record["edits"][place]["sources"] = [
+                {k: row[k] for k in ("source", "revision")} for row in task["inputs"]]
+        if task and task["edit_digest"] != record["edits"][place]["digest"]:
+            raise WorkflowIssue("blocked", "edit_changed")
     if place.startswith("revisions/"):
         record["latest_rev"] = place.partition("/")[2]
 
@@ -218,9 +344,17 @@ def retract(record, place, why):
     kind, name = place.split("/")
     rows = record["approvals"]
     if kind == "pilot":
-        if any(row["approval"] == 1 and row["pilot"] == name for row in rows):
+        if any(row["approval"] == 1 and (row["pilot"] == name or place in row.get("depends", []))
+               for row in rows):
             retire(record, rows, why)
             record["stage"] = "pilot"
+            if v8(record):
+                record["director"] = record["director_model"] = record["active_edit"] = None
+                for task in record["tasks"]:
+                    if task["output"].startswith("revisions/"):
+                        task["expired"] = why
+                        if task["output"] in record["edits"]:
+                            record["edits"][task["output"]]["expired"] = why
         return
     retire(record, [row for row in rows if row.get("rev") == name], why)
     if name == record["latest_rev"]:
@@ -252,7 +386,15 @@ def refresh(run, record):
         if why:
             task["expired"], changed = why, True
     for place, edit in record["edits"].items():
-        why = None if edit.get("expired") else drifted(run, book, edit["sources"])
+        if edit.get("expired"):
+            continue
+        why = drifted(run, book, edit["sources"])
+        if not why and v8(record):
+            try:
+                if file_digest(run_dir(run) / place / "edit.json") != edit["digest"]:
+                    why = "채택한 편집표가 바뀌었습니다."
+            except (WorkshopError, OSError):
+                why = "채택한 편집표가 사라졌습니다."
         if why:
             edit["expired"], changed = why, True
             retract(record, place, why)
@@ -281,7 +423,7 @@ def lineage(run, old):
     if old.casefold() == run.casefold():
         raise WorkshopError("다시 만들 때는 새 Run ID가 필요합니다.")
     record, key = run_record(old)[1], old
-    if record.get("workshop_contract") == SINGLE:
+    if record.get("workshop_contract") in DIRECT_CONTRACTS:
         verified_fields(old)
         key = record["work"]
     siblings_idle(run, key, old)
@@ -317,27 +459,28 @@ def create(run, lead, key, old):
     if any(not name.startswith(".") for name in names) or any(
             name != SEAL and not name.startswith(".") for name in inner):
         raise WorkshopError("이미 다른 자료가 있는 Run 폴더입니다. 새 Run ID를 쓰세요.")
-    seal = {"run": run, **CONTRACTS[SINGLE],
+    seal = {"run": run, **CONTRACTS[BALANCED],
             **dict(zip(FOUNDING, (owner, str(ROOT), key), strict=True))}
     mark = private_dir(run) / SEAL
     if not os.path.lexists(mark):
         write_json(mark, seal, new=True, mode=0o400)
     elif parse_json(read_bytes(mark, "계약 표시"), "계약 표시") != seal:
         raise WorkshopError("시작하다 멈춘 Run의 기록이 지금 요청과 다릅니다. 새 Run ID를 쓰세요.")
-    note = run_dir(old) / "brief.md" if old else None
-    if note and note.is_file() and not os.path.lexists(home / "brief.md"):
-        # 다시 만들 때는 연출 메모만 옮긴다. 승인, 배정, 동결본은 옮기지 않는다.
+    notes = (run_record(old)[1].get("brief") or {}).get("direction_notes") if old else None
+    if notes and not os.path.lexists(home / "brief.md"):
         with open(home / "brief.md", "xb") as file:
-            file.write(read_bytes(note, "brief.md"))
+            file.write(words(notes, "direction_notes").encode())
     write_json(home / "run.json", seal | {
         "restart_of": old, "started_at": now(), "noticed_at": None, "stage": "prepare",
         "director": None, "latest_rev": None, "inputs": [],
+        "brief": None, "confirmations": {}, "extracts": {}, "pairs": {}, "snapshots": {},
+        "requests": {}, "metrics": {"hash": [], "events": [], "usage": {}},
         "limits": {"sources": [], "models": [], "external": True}, "tasks": [], "edits": {},
         "renders": {}, "attempts": [], "approvals": [], "expired": []}, new=True)
 
 
-def start(run, paths, old=None):
-    """새 작품을 만들고 지정한 촬영분을 연다. 이미 만든 1.4 작품이면 다시 연결하고 아무것도 재발송하지 않는다."""
+def start(run, paths, old=None, workflow=None):
+    """새 작품을 만들고 지정한 촬영분을 연다. 기존 작품은 다시 연결하고 아무것도 재발송하지 않는다."""
     run, wanted = safe_name(run, "RUN_ID"), list(paths)
     old = safe_name(old, "RUN_ID") if old else None
     with lock(folder(BASE)):
@@ -349,20 +492,26 @@ def start(run, paths, old=None):
             verified_fields(run)
             record = run_record(run)[1]
             session.resume(record["owner"])
+            if workflow and workflow != record["workflow"]:
+                raise WorkshopError("기존 Run의 workflow와 다릅니다.")
             if old and record.get("restart_of") != old:
                 raise WorkshopError("이 Run을 시작할 때 적은 --restart와 다릅니다.")
         else:
+            if workflow != "v8":
+                raise WorkshopError("새 Run은 Film Flow 1.5.0의 start --workflow v8로 만드세요.")
             key = lineage(run, old) if old else run
             if not wanted and old:
                 past = run_record(old)[1]
-                wanted = past["inputs"] if past.get("workshop_contract") == SINGLE else []
+                wanted = past["inputs"] if past.get("workshop_contract") in DIRECT_CONTRACTS else []
             if not wanted:
                 raise WorkshopError("어느 촬영분을 쓸지 파일이나 폴더를 적으세요.")
             create(run, session.coordinator(), key, old)
     # open_inputs가 스스로 Run을 잠그므로 여기서는 잠그지 않는다.
     opened = library.open_inputs(run, wanted) if wanted else {}
-    unread = {row["path"] for row in opened.get("ask", ())}
+    unread = {row["path"] for row in opened.get("ask", ()) if "path" in row}
     with ledger(run) as record:
+        if v8(record) and "hashing" in opened:
+            record["metrics"]["hash"].append(opened["hashing"])
         record["inputs"] = list(dict.fromkeys(
             [*record["inputs"], *(path for path in wanted if path not in unread)]))
         notice = {} if record["noticed_at"] else {"notice": NOTICE}
@@ -401,7 +550,8 @@ def source_scope(rows):
 
 def pilot_basis(task):
     """관찰과 비교본 양쪽에서 대조할 배정 근거. 완성한 두 편집의 컷 선택은 서로 달라도 된다."""
-    return {"scope": source_scope(task["inputs"]),
+    extra = {key: task[key] for key in ("pair_id", "common", "brief_revision") if key in task}
+    return {**extra, "scope": source_scope(task["inputs"]),
             "revisions": {row["source"]: row["revision"] for row in task["inputs"]},
             "base": task["base"], "cuts": task["cuts"], "basis": task.get("basis")}
 
@@ -414,7 +564,8 @@ def meets(first, second):
 
 def barred(limits, entry, given):
     """사용자가 쓰지 말라고 한 원본이나 구간이 배정에 들었는지."""
-    return any(item["source"] == entry["id"] and meets(item["ranges"], given[kind])
+    return any(item["source"] == entry["id"] and item.get("track", kind) == kind
+               and meets(item["ranges"], given[kind])
                for item in limits["sources"] for kind in ("picture", "sound"))
 
 
@@ -535,6 +686,7 @@ def directed(record, place, model, worker, asked):
         return worker if asked else chosen
     # 만료한 요청과 시안은 비교에 쓸 수 없으므로 세지 않는다. 그 자리는 새 시안으로 채울 수 있다.
     others = {task["output"] for task in record["tasks"] if task["role"] == "director"
+              and (not v8(record) or task.get("profile") == "pilot")
               and task["output"] != place and not task["expired"]
               and (task["state"] in OPEN or (task["adopted"] and not record["edits"].get(
                   task["output"], {}).get("expired")))}
@@ -572,8 +724,10 @@ def free(record, place, worker, base, cuts, mine=None):
 
 def assign(run, record, body):
     """요청 하나를 적는다. 같은 요청이 이미 있으면 다시 연결만 하고 send는 거짓이다."""
+    extra = {"profile", "pair_id", "common", "base_label", "elements", "adjustments",
+             "height", "retry_of"} if v8(record) else set()
     shape(body, {"id", "role", "model", "instructions"},
-          {"session", "dispatch", "output", "base", "cuts", "sources", "user_request"})
+          {"session", "dispatch", "output", "base", "cuts", "sources", "user_request"} | extra)
     name = safe_name(body["id"], "요청 ID")
     mark = stable_digest({key: value for key, value in body.items()
                           if key not in ("action", "id", "session", "dispatch")})
@@ -596,7 +750,10 @@ def assign(run, record, body):
     staffed(record, role, model, asked)
     if role == "director":
         place = spot(body.get("output"), "pilot", "revisions")
-        worker = directed(record, place, model, worker, asked)
+        if v8(record) and any(t["state"] == "unknown" and t["role"] == role for t in record["tasks"]):
+            raise WorkflowIssue("unknown", "check_existing_dispatch")
+        if not (v8(record) and body.get("profile") in ("micro", "pilot")):
+            worker = directed(record, place, model, worker, asked)
         if os.path.lexists(run_dir(run) / "private/renders" / place):
             raise WorkshopError("이미 영상을 만든 판입니다. 고칠 내용은 새 폴더에 맡기세요.")
     else:
@@ -613,9 +770,18 @@ def assign(run, record, body):
         raise WorkshopError("맡길 sources나 base가 필요합니다.")
     if base:
         cuts, basis = grounds(run, record, base, names, inputs)
+        if v8(record) and body.get("profile") == "conform":
+            # Freeze the whole base. Only the listed mask corrections are editable.
+            _, basis = grounds(run, record, base, [], inputs)
+    attributes = {}
+    if v8(record):
+        from . import workflow
+        worker, attributes = workflow.assignment(run, record, body, place, inputs, worker)
     free(record, place, worker, base, cuts)
     folder(f"{BASE}/{run}/{place}")
-    task = {"id": name, "role": role, "model": model, "session": worker,
+    if v8(record):
+        attributes.update(reported_model="unknown", reported_effort="unknown")
+    task = {**attributes, "id": name, "role": role, "model": model, "session": worker,
             "dispatch": body.get("dispatch"), "output": place, "base": base, "cuts": cuts,
             "basis": basis, "inputs": inputs, "instructions": words(body["instructions"], "instructions"),
             "user_request": asked, "request": mark, "state": "assigned", "expired": None,
@@ -641,7 +807,8 @@ def assign(run, record, body):
     seat(record, task)
     if role == "director":
         record["stage"] = "pilot" if place.startswith("pilot/") else "edit"
-    return told(task) | {"send": True, "inputs": [
+    public = {k: v for k, v in attributes.items() if k not in ("policy", "direction")}
+    return told(task) | public | {"send": True, "inputs": [
         {key: item[key] for key in ("source", "picture", "sound")} for item in inputs]}
 
 
@@ -654,6 +821,9 @@ def connect(record, task, body):
         if not worded(value) or task[key] not in (None, value):
             raise WorkshopError(f"이 요청에 적힌 {key}과 다릅니다. 같은 요청으로 이어받지 않습니다.")
         if key == "session" and task[key] is None:
+            if v8(record):
+                from .workflow import check_session
+                check_session(record, task, value)
             free(record, task["output"], value, None, {}, mine=task)
         task[key] = value
     seat(record, task)
@@ -671,13 +841,20 @@ def audio_route(task, tool):
 
 def update(run, record, body):
     """보낸 뒤 확인한 세션과 상태. 상태를 모르면 unknown으로 두며, 그동안 다시 맡기지 않는다."""
-    shape(body, {"id"}, {"state", "session", "dispatch", "audio_tool"})
+    shape(body, {"id"}, {"state", "session", "dispatch", "audio_tool"} |
+          ({"reported_model", "reported_effort"} if v8(record) else set()))
     task, state = pick(record, body["id"]), body.get("state", "running")
     if task["state"] not in OPEN:
         return told(task)
     if state not in OPEN:
         raise WorkshopError(f"update의 state는 {', '.join(OPEN)}입니다. 끝난 요청은 result나 cancel로 적으세요.")
     connect(record, task, body)
+    if v8(record):
+        for key, expected in zip(("reported_model", "reported_effort"), task["model"].rsplit(" ", 1)):
+            if key in body:
+                task[key] = body[key] or "unknown"
+                if task[key] not in (expected, "unknown"):
+                    task["expired"] = "요청과 다른 모델 또는 effort입니다."
     if body.get("audio_tool") is not None:
         if state == "unknown" or task["expired"] or body.get("session") != task["session"]:
             raise WorkshopError("audio_tool은 진행 상태와 실제 session을 함께 확인한 요청에만 적습니다.")
@@ -696,13 +873,21 @@ def finish(task, state, adopted):
 
 def result(run, record, body):
     """끝난 요청의 결과를 반영한다. 이미 닫았거나 만료한 요청의 결과는 상태만 적고 쓰지 않는다."""
-    shape(body, {"id", "state"}, {"session", "dispatch", "outputs"})
+    shape(body, {"id", "state"}, {"session", "dispatch", "outputs"} |
+          ({"worker_done", "usage", "placements", "details"} if v8(record) else set()))
     task, outputs = pick(record, body["id"]), body.get("outputs", [])
     if task["state"] not in OPEN:
         return told(task)
     if body["state"] not in ("completed", "failed") or not isinstance(outputs, list):
         raise WorkshopError("result의 state는 completed나 failed이고 outputs는 목록이어야 합니다.")
     connect(record, task, body)
+    if v8(record):
+        usage = body.get("usage", {})
+        if not isinstance(usage, dict) or usage.keys() - set(USAGE) or any(
+                not (type(v) is int and v >= 0 or v == "unknown") for v in usage.values()):
+            raise WorkshopError("usage에는 토큰, 이미지, 처리 시간의 정수나 unknown을 적으세요.")
+        record["metrics"]["usage"][task["id"]] = {
+            k: usage.get(k, "unknown") for k in USAGE}
     # ledger가 이 잠금 안에서 원본과 기준 컷을 방금 다시 견줬다.
     if body["state"] == "failed" or task["expired"]:
         return finish(task, body["state"], False)
@@ -710,10 +895,17 @@ def result(run, record, body):
         raise WorkshopError("결과를 낸 실제 세션을 적으세요.")
     home = f"{BASE}/{run}/{task['output']}"
     files = [regular(inside(f"{home}/{name}", home), "결과") for name in outputs]
+    task["outputs"] = [path.relative_to(ROOT).as_posix() for path in files]
+    if v8(record):
+        from . import coverage, workflow
+        workflow.before_adoption(run, record, task, body)
+        coverage.seal(run, task)
     if task["role"] == "director":
         remember(run, record, task["output"], task)
-    task["outputs"] = [path.relative_to(ROOT).as_posix() for path in files]
-    return finish(task, "completed", True)
+    shown_result = finish(task, "completed", True)
+    if task.get("adoption"):
+        shown_result["basis"] = task["adoption"]
+    return shown_result
 
 
 def cancel(run, record, body):
@@ -734,13 +926,24 @@ def limit(run, record, body):
             or not isinstance(body["models"], list) or not worded(*body["models"])):
         raise WorkshopError("limits에는 sources와 models 목록, external의 true나 false를 적으세요.")
     for item in body["sources"]:
-        if (not isinstance(item, dict) or item.keys() - {"source", "ranges"}
+        allowed = {"source", "ranges", "track", "reason"} if v8(record) else {"source", "ranges"}
+        if (not isinstance(item, dict) or item.keys() - allowed
                 or not isinstance(item.get("source"), str)):
+            if v8(record):
+                raise WorkshopError("limits의 sources에는 source, reason과 선택한 track, ranges를 적으세요.")
             raise WorkshopError("limits의 sources에는 source와 ranges만 적으세요.")
-        library.find(book, item["source"])
-        rows.append({"source": item["source"],
-                     "ranges": ranges(item.get("ranges", "all"), item["source"]) or "all"})
+        span = ranges(item.get("ranges", "all"), item["source"])
+        if v8(record) and (not span or "track" in item and item["track"] not in ("picture", "sound")):
+            raise WorkshopError("제한할 track은 picture 또는 sound입니다. 빈 범위는 쓸 수 없습니다.")
+        if not (v8(record) and "track" not in item and span == "all" and any(
+                entry.get("id") == item["source"] for entry in book["failures"])):
+            library.find(book, item["source"])
+        reason = {"reason": words(item.get("reason"), "reason")} if v8(record) else {}
+        if "track" in item:
+            reason["track"] = item["track"]
+        rows.append({"source": item["source"], "ranges": span or "all", **reason})
     limits = {"sources": rows, "models": body["models"], "external": body["external"]}
+    previous = record["limits"]
     record["limits"], hit = limits, []
     for task in waiting(record):
         banned = not {task["model"], task["model"].split()[0]}.isdisjoint(limits["models"])
@@ -748,6 +951,11 @@ def limit(run, record, body):
                 barred(limits, {"id": item["source"].split("/")[0]}, item)
                 for item in [*task["inputs"], *leaned(task)]):
             hit.append(task["id"])
+            if v8(record):
+                task["expired"] = "사용자 제한 변경"
+    if v8(record) and limits != previous:
+        from .workflow import update_limits
+        update_limits(run, record)
     return {"limits": limits, "stop_and_cancel": hit}
 
 
@@ -836,6 +1044,9 @@ DECISIONS = {"direction": direction, "preview": screening, "final": acceptance}
 
 def decide(run, record, body):
     """사용자가 채팅에서 한 결정. text에는 사용자의 말을 그대로 옮긴다. 말이 없으면 적지 않는다."""
+    if v8(record):
+        from .workflow import decide as decide_v8
+        return decide_v8(run, record, body)
     shape(body, {"decision", "output", "text"})
     if body["decision"] not in tuple(DECISIONS):
         raise WorkshopError(f"decision은 {', '.join(DECISIONS)} 가운데 하나입니다.")
@@ -858,10 +1069,20 @@ def task(run, file=None):
         # 작업자가 쓰는 폴더의 파일은 요청으로 받지 않는다.
         path = inside(file, f"{BASE}/{run}/tasks")
         body = parse_json(read_bytes(path, "작업 파일"), "작업 파일")
+        if balanced(run) and body.get("action") in ("brief", "confirm", "extract", "request"):
+            from . import workflow
+            return workflow.action(run, body)
         if body.get("action") not in tuple(ACTIONS):
             raise WorkshopError(f"action은 {', '.join(ACTIONS)} 가운데 하나입니다.")
     outer = lock(folder(BASE), wait=True) if body and body["action"] == "assign" else contextlib.nullcontext()
     with outer, ledger(run) as record:
+        if v8(record) and body and body["action"] == "decide":
+            try:
+                return decide(run, record, body)
+            except WorkflowIssue:
+                raise
+            except (WorkshopError, TypeError, ValueError, KeyError, AttributeError) as exc:
+                raise WorkflowIssue("blocked", "decision_rejected", message=str(exc)) from None
         return ACTIONS[body["action"]](run, record, body) if body else summary(record)
 
 
@@ -906,7 +1127,12 @@ def deliver(run, rev, attempt, make):
             with contextlib.suppress(WorkshopError, OSError):
                 conclude(run, rev, attempt, status="failed", reason=why)
             raise
-        conclude(run, rev, attempt, status="succeeded",
+        extra = {}
+        if v8(record):
+            made["basis"] = "ma" + stable_digest([run, rev, attempt, made["master_sha256"],
+                                                  consent["binding_sha256"]])[:32]
+            extra["basis"] = made["basis"]
+        conclude(run, rev, attempt, status="succeeded", **extra,
                  result=json.loads(json.dumps(made, default=str)))
     return made
 

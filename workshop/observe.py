@@ -1,4 +1,4 @@
-"""계약 1.4의 관찰 자료. 배정과 입력을 추출 전과 발행 직전에 대조하고 요청한 자료만 함께 놓는다."""
+"""배정과 입력을 추출 전과 발행 직전에 대조하고 요청한 자료만 함께 놓는다."""
 
 import os
 import secrets
@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from . import library, production, protected, samples, session
 from .core import (
-    SINGLE, WorkshopError, digest, file_digest, inside, lock, parse_json, read_bytes, regular,
+    WorkshopError, balanced, digest, file_digest, inside, lock, parse_json, read_bytes, regular,
     run_dir, run_record, safe_name, scratch, single, verified_fields, write_json,
 )
 from .guard import subtract
@@ -40,6 +40,24 @@ def pilot(record, task):
     """비교 시 두 유효한 시안의 입력이 같아야 한다. 단독 시안도 WAV는 받지 않는다."""
     if record["stage"] != "pilot" or record["director"] not in (None, task["session"]):
         raise WorkshopError("지금 진행 중인 시안이 아닙니다.")
+    if production.v8(record):
+        if task.get("profile") == "micro":
+            return
+        pair = task.get("pair_id")
+        peers = [row for row in record["tasks"]
+                 if row.get("profile") == "pilot" and row.get("pair_id") == pair
+                 and not row["expired"] and (row["state"] in production.OPEN
+                     or (row["adopted"] and not record["edits"].get(row["output"], {}).get("expired")))]
+        if (not pair or not task.get("common") or task not in peers or len(peers) != 2
+                or len({row["session"] for row in peers}) != 2
+                or {row["model"] for row in peers} != set(production.ROLES["director"])
+                or any(not row["session"] or row["state"] == "unknown"
+                       or production.pilot_basis(row) != production.pilot_basis(task)
+                       for row in peers)):
+            raise WorkshopError("비교 시안의 공통 자료와 유효한 배정을 확인하세요.")
+        for peer in peers:
+            production.transport(record["limits"], peer["model"], "비교할 자료를 열 수 없습니다.")
+        return
     latest = {row["output"].casefold(): row for row in record["tasks"]
               if row["role"] == "director" and row["output"].startswith("pilot/")}
     for peer in latest.values():
@@ -96,11 +114,13 @@ def assignment(args, record):
 
 
 def inputs(run, record, task, book):
-    """배정 시의 기준 컷과 원본 revision을 재구성한다. 파일 내용은 읽지 않고 변경 단서만 확인한다."""
+    """배정 시의 기준 컷과 원본 revision을 재구성한다."""
     if task["base"]:
         base = production.spot(task["base"], "pilot", "revisions")
-        if production.grounds(run, record, base, list(task["cuts"]), task["inputs"]) != (
-                task["cuts"], task["basis"]):
+        cuts, given = production.grounds(run, record, base, list(task["cuts"]), task["inputs"])
+        if task.get("mask_recovery"):
+            _, given = production.grounds(run, record, base, [], task["inputs"])
+        if (cuts, given) != (task["cuts"], task["basis"]):
             raise WorkshopError("배정 뒤 기준 판이나 맡긴 컷이 바뀌었습니다.")
     elif task["basis"] or task["cuts"]:
         raise WorkshopError("배정의 기준 판을 확인할 수 없습니다.")
@@ -112,7 +132,8 @@ def inputs(run, record, task, book):
         if row["revision"] is None and row not in task["inputs"]:
             continue
         entry = library.find(book, name)
-        if library.label(entry) != row["source"] or entry["revision"] != row["revision"]:
+        if (library.label(entry) != row["source"] or entry["revision"] != row["revision"]
+                or entry.get("superseded")):
             raise WorkshopError("배정한 원본 판이 바뀌었습니다. 최신 배정을 확인하세요.")
         used[name] = entry
     library.assert_current(run, used.values())
@@ -160,6 +181,16 @@ def preview(args, record, task, target):
     """관객에게는 최신 전체 시사본만 쓴다. 재렌더하거나 원본, 편집, 제작진 정보를 반환하지 않는다."""
     run, base = args.run, production.spot(task["base"], "revisions")
     rev = base.partition("/")[2]
+    if production.v8(record):
+        from . import deliveries
+        first = record.get("first_full")
+        if not first or first != task.get("audience") or first["place"] != base:
+            raise WorkshopError("첫 전체 프리뷰에 연결한 Audience 배정만 허용합니다.")
+        row = deliveries.rendered(run, record, base, "balanced", first["render_id"], active=False)
+        if not row["full_ready"] or row["preview_sha256"] != first["sha256"]:
+            raise WorkshopError("배정된 첫 프리뷰가 바뀌었습니다.")
+        target.path, target.render = inside(row["path"], f"{production.BASE}/{run}/private/renders"), row
+        return
     if (task["cuts"] or task["inputs"] or not task["basis"]["edit"] or rev != record["latest_rev"]
             or record["stage"] not in ("review", "master")
             or not any(row["approval"] == 1 for row in record["approvals"])
@@ -188,8 +219,9 @@ def preview(args, record, task, target):
 
 def snapshot(args):
     """Run 잠금 안에서만 호출한다. 작업, 승인, 렌더 상태를 갱신하지 않는다."""
-    if not single(args.run) or verified_fields(args.run)["workshop_contract"] != SINGLE:
-        raise WorkshopError("observe는 계약 1.4에서만 씁니다.")
+    if not single(args.run):
+        raise WorkshopError("observe는 계약 1.4와 1.5에서만 씁니다.")
+    verified_fields(args.run)
     directory, record = run_record(args.run)
     task = assignment(args, record)
     base = f"{production.BASE}/{args.run}"
@@ -222,6 +254,12 @@ def collect(args):
     run = safe_name(args.run, "RUN_ID")
     with lock(run_dir(run), wait=True):
         target = snapshot(args)
+
+    def validate():
+        with lock(run_dir(run), wait=True):
+            if snapshot(args) != target:
+                raise WorkshopError("관찰 중 배정이나 입력이 바뀌었습니다.")
+
     guard = (protected.working(run, target.task["output"].split("/")[0], target.directory)
              if args.edit else nullcontext())
     with guard, scratch(run) as room, redirect_stdout(sys.stderr):
@@ -234,13 +272,23 @@ def collect(args):
             if args.to_ms > round(plan.frames * 1000 / plan.fps):
                 raise WorkshopError("편집의 길이를 벗어납니다.")
             low, high = protected.range_frames(plan, args.from_ms, args.to_ms)
+            if plan.balanced:
+                from . import face_tracks
+                face_tracks.analyze(run, run_record(run)[1], target.task, plan,
+                                    target.task["profile"], observe=True)
             path = protected.make_range(plan, room, low, high, tools)
             offset = low * 1000 / plan.fps
         else:
             path, offset = target.path, 0
-        result = samples.extract(bundle, path, target.entry, args.from_ms, args.to_ms,
-                                 offset_ms=offset, fps=args.fps, picture=not args.no_picture,
-                                 sound=args.sound, transcribe=args.transcribe, audio=args.audio)
+        settings = {"offset_ms": offset, "fps": args.fps, "picture": not args.no_picture,
+                    "sound": args.sound, "transcribe": args.transcribe, "audio": args.audio}
+        evidence = None
+        if target.entry and balanced(run):
+            result, evidence = samples.cached(run, bundle, path, target.entry, args.from_ms,
+                                              args.to_ms, target.limits, validate, **settings)
+            result["evidence_id"] = secrets.token_hex(16)
+        else:
+            result = samples.extract(bundle, path, target.entry, args.from_ms, args.to_ms, **settings)
         result |= {"clock": "source" if target.entry else "edit", "from_ms": args.from_ms,
                    "to_ms": args.to_ms, "fps": None if args.no_picture else args.fps}
         if target.entry:
@@ -257,8 +305,17 @@ def collect(args):
             parent.mkdir(exist_ok=True, mode=0o700)
             if parent.is_symlink() or not parent.is_dir():
                 raise WorkshopError("관찰 자료 폴더를 확인하세요.")
-            output = parent / secrets.token_hex(16)
+            output = parent / (result.get("evidence_id") or secrets.token_hex(16))
             if os.path.lexists(output):
                 raise WorkshopError("이미 있는 관찰 자료입니다. 다시 요청하세요.")
-            os.rename(bundle, output)
+            receipt = None
+            if evidence is not None:
+                from . import coverage
+                receipt = coverage.register(run, target.task, result, evidence)
+            try:
+                os.rename(bundle, output)
+            except OSError:
+                if receipt is not None:
+                    receipt.unlink(missing_ok=True)
+                raise
     return {"path": output.relative_to(target.root).as_posix(), **result}

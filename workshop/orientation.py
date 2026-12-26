@@ -39,6 +39,15 @@ def box_to_stored(box, rotate):
     return [min(a[0], b[0]), min(a[1], b[1]), abs(a[0] - b[0]), abs(a[1] - b[1])]
 
 
+def ellipse_to_stored(video, rotate, ellipse):
+    """원본 좌표로 한 번만 역회전한다. 두 반축과 Gaussian σ의 단위는 저장 화면 폭이다."""
+    x, y, rx, ry, angle, sigma = ellipse
+    w, h = upright(video, rotate)
+    scale = video["width"]
+    return [*to_stored(x, y, rotate), rx * w / scale, ry * h / scale,
+            angle - math.radians(rotate), sigma * w / scale]
+
+
 def to_upright(x, y, rotate):
     return {0: (x, y), 90: (1 - y, x), 180: (1 - x, 1 - y), 270: (y, 1 - x)}[rotate]
 
