@@ -1,8 +1,8 @@
 # 첫 작품을 준비하는 법
 
-[English](getting-started.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.0
+[English](getting-started.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.1
 
-Film Me 1.5.0은 허용된 Apple silicon Mac의 별도 작업공간에 준비합니다. 새 작품을 시작하기 전에 Film Flow Skill, Orca 진입 지침, Film Me 프로젝트 지침을 맞추세요. 기존 Run은 원래 설치본에서 이어 갑니다.
+Film Me 1.5.1은 허용된 Apple silicon Mac의 별도 작업공간에 준비합니다. 새 작품을 시작하기 전에 Film Flow Skill, Orca 진입 지침, Film Me 프로젝트 지침을 맞추세요. 기존 Run은 원래 설치본에서 이어 갑니다.
 
 [관리자가 준비할 도구](#관리자가-준비할-도구) · [Python 준비](#python-준비) · [촬영 폴더를 지정하고 작품 요청하기](#촬영-폴더를-지정하고-작품-요청하기) · [첫 응답과 중단 조건](#첫-응답과-중단-조건) · [편집 전 참고 기록](#편집-전-참고-기록)
 
@@ -26,11 +26,11 @@ Film Me 1.5.0은 허용된 Apple silicon Mac의 별도 작업공간에 준비합
 | 구분 | 준비 항목 |
 | --- | --- |
 | 기본 호스트 | Apple silicon macOS, Python 3.12.x, `uv`, `ffmpeg-full`, `ffplay` (`libass`, `zimg`, `libx264`), Swift 도구 |
-| 워크플로 | Film Flow 1.5.0 (workflow `v8`, 계약 `1.5`, 엔진 `7`, `mode` 없음), Orca (`orca-cli`, `orchestration`) |
+| 워크플로 | Film Flow 1.5.1 (workflow `v8`, 계약 `1.5`, 엔진 `7`, `mode` 없음), Orca (`orca-cli`, `orchestration`) |
 | 모델 | Coordinator `gpt-6.3-astra xhigh`, 독립된 두 Director (`gpt-6.3-astra xhigh`와 `claude-opus-5-6 xhigh`) |
 | 선택 항목 | `mlx_whisper`와 `mlx-community/whisper-large-v3-mlx`, 오프라인 렌더 VM (새 TSX·HTML용), `private/gazetteer.tsv`, `style/`, `research/`, `workshop/materials/` |
 
-자동 얼굴 추적에는 `opencv-python-headless==4.13.0.92`와 [승인된 YuNet 모델](../workshop/FACES.ko.md)을 씁니다. 별도로 준비한 ONNX 파일, 라이선스와 승인 기록은 `cache/models/`에 보관합니다. 자동 추적을 쓸 수 없으면 수동으로 위치를 정해 해당 구간을 확인합니다. 가림 합성은 FilmVision이 맡습니다. [효과음](../workshop/EFFECTS.ko.md)이 필요한 작품에는 사용 조건을 확인한 WAV와 해당 작품의 허용 목록이 필요합니다.
+자동 얼굴 추적에는 `opencv-python-headless==4.13.0.92`와 [승인된 YuNet 모델](../workshop/FACES.ko.md)을 씁니다. 별도로 준비한 ONNX 파일, 라이선스와 승인 기록은 `cache/models/`에 보관합니다. 자동 추적을 쓸 수 없으면 수동으로 위치를 정해 해당 구간을 확인합니다. 가림 합성은 FilmVision이 맡습니다. [효과음 모음](../workshop/EFFECTS.ko.md#브이로그-효과음-준비)은 Git에 포함되지 않습니다. 새 Mac에는 사용 조건을 확인한 `media/sfx/vlog/` 전체를 옮깁니다. Workshop이 작품별 사본을 준비합니다.
 
 <a id="환경-만들기"></a>
 
@@ -58,9 +58,9 @@ uv sync --offline --frozen
 
 ## 촬영 폴더를 지정하고 작품 요청하기
 
-명령 실행과 파일 등록은 Coordinator에게 맡기세요. 읽기 전용 촬영분을 `input/` 아래(예 `input/jeju`)에 두고, Orca에서 `gpt-6.3-astra xhigh` Coordinator로 Film Me 프로젝트를 연 뒤 연출과 제한 사항을 함께 요청합니다.
+읽기 전용 촬영분을 `input/` 아래에 두고 Orca에서 `gpt-6.3-astra xhigh` Coordinator로 Film Me를 엽니다. 촬영분이 지정됐다면 `$film-flow`만 입력하세요. 폴더를 정하거나 제외할 범위가 있으면 그 내용만 덧붙이세요. 기본 편집과 효과음은 매번 설명할 필요가 없습니다.
 
-> `/film-flow` `input/jeju` 촬영분으로 자연스러운 대화와 반응이 사는 한국어 여행 브이로그를 만들어 주세요. `input/jeju/private` 폴더는 빼고, 시안은 두 편을 비교하고 싶어요. 부두 장면에서 지나가는 사람은 가려 주세요.
+> `$film-flow input/jeju`에서 `input/jeju/private`는 빼고 이번에는 현장음만 써 주세요.
 
 <a id="재개-전용--계약-1013"></a>
 
@@ -70,7 +70,7 @@ Coordinator는 Orca에서 `gpt-6.3-astra xhigh` 세션을 확인하고 계약 `1
 
 아래 조건에 걸리면 진행을 멈춥니다.
 
-- Orca가 `gpt-6.3-astra xhigh`를 확인하지 못하거나 Film Flow와 Film Me 버전이 `1.5.0`과 다릅니다. Brief를 보존하고 필요한 세션이나 버전을 알립니다.
+- Orca가 `gpt-6.3-astra xhigh`를 확인하지 못하거나 Film Flow와 Film Me 버전이 `1.5.1`과 다릅니다. Brief를 보존하고 필요한 세션이나 버전을 알립니다.
 - 감독 한 명이라도 쓸 수 없으면 로컬 준비를 계속하고 비교를 보류합니다. 임의로 모델을 바꾸지 않습니다.
 - 사용자 제한으로 필수 장면·효과가 막히거나 쓸 원본이 하나도 없습니다. 열리지 않는 허용 파일은 복구하거나 사용자가 명시적으로 제외할 때까지 전편 조사에서 미결로 둡니다.
 
@@ -82,7 +82,7 @@ Coordinator는 Orca에서 `gpt-6.3-astra xhigh` 세션을 확인하고 계약 `1
 
 ## 편집 전 참고 기록
 
-이 절차는 계약 `1.0`~`1.3`으로 시작한 기존 Run의 **재개 전용**입니다. 해당 Run은 `run.json`을 고치지 않고 원래 버전과 규칙으로만 이어 갑니다. 새 `1.5.0` Run에는 편집 전 참고 기록이 필요 없으며, `style/`이나 `research/` 메모가 있더라도 지정되거나 선택된 감독에게만 전달합니다.
+이 절차는 계약 `1.0`~`1.3`으로 시작한 기존 Run의 **재개 전용**입니다. 해당 Run은 `run.json`을 고치지 않고 원래 버전과 규칙으로만 이어 갑니다. 새 `1.5.1` Run에는 편집 전 참고 기록이 필요 없으며, `style/`이나 `research/` 메모가 있더라도 지정되거나 선택된 감독에게만 전달합니다.
 
 ## 함께 읽기
 

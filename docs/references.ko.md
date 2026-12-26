@@ -1,6 +1,6 @@
 # 참고작에서 얻은 아이디어를 편집에 쓰는 법
 
-[English](references.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.0
+[English](references.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.1
 
 먼저 내 촬영분을 보고 편집할 때 생긴 질문을 정리합니다. 참고 카드 한 장에는 다른 작품에서 얻은 아이디어 하나와 그 근거, 적용하지 않을 조건을 기록합니다. 새 Mac에서도 카드 없이 시안부터 최종본까지 만들 수 있습니다.
 

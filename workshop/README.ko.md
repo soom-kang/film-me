@@ -1,6 +1,6 @@
 # Workshop 명령과 편집 명세
 
-[English](README.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](../docs/README.ko.md) · 1.5.0
+[English](README.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](../docs/README.ko.md) · 1.5.1
 
 <a id="개요"></a>
 
@@ -8,7 +8,7 @@ Coordinator와 작업자가 Workshop 명령, 작업 필드, `edit.json`, 반환�
 
 ## 계약 1.5 · Balanced Preview
 
-새 작품은 허용된 작업공간에서 Film Flow와 Film Me `1.5.0`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 맞추고 Orca가 확인한 `gpt-6.3-astra xhigh` Coordinator로 시작합니다. `mode`는 없습니다. 기존 작품은 처음 쓴 버전, owner, 세션, 작업공간을 유지합니다.
+새 작품은 허용된 작업공간에서 Film Flow와 Film Me `1.5.1`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 맞추고 Orca가 확인한 `gpt-6.3-astra xhigh` Coordinator로 시작합니다. `mode`는 없습니다. 기존 작품은 처음 쓴 버전, owner, 세션, 작업공간을 유지합니다.
 
 아래 네 장은 v8 명령과 필드를 정의하는 Workshop 명세입니다. 이전 예시와 다르면 이 명세를 따릅니다.
 

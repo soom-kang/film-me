@@ -1,6 +1,6 @@
 # How long should the cut hold?
 
-**English** · [한국어](creative-direction.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
+**English** · [한국어](creative-direction.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.1
 
 In v8, two Directors cut the same observed event independently. Choose the base pacing and any details from the other edit. One Director continues the film in that same session.
 
@@ -39,9 +39,9 @@ Inspect events at 1–2 fps, reactions at 5–12 fps, and fast cuts briefly up t
 
 ## When to Omit Effects
 
-Keep the recorded dialogue and location sound. Contract 1.5 permits [cleared sound effects](materials.md) only. Add no music or skin retouching. Keep all required effects and omit optional ones when they distract. Existing 1.4 edits retain their original sound rules.
+Both Pilots normally show caption emphasis, kinetic type, [cleared local cues](materials.md), zoom, a cutaway or transition, and a location pin on the same event. Each Director chooses timing and intensity. Spread accents across the scene and leave dialogue and ambience clear. “Location sound only” disables cues. Use no added music or skin retouching. Existing 1.4 edits retain their original rules.
 
-Skip optional graphics when expressions read clearly, as on `S001`. Keep Korean captions faithful to the speaker's voice without telling viewers how to feel, and exclude dialogue, place names, and realistic likenesses from graphics. Apply face blur only to user-requested subjects and ranges, preferring an alternate shot if tracking slips and never calling output blur model anonymization.
+Skip optional graphics when expressions read clearly, as on `S001`. Keep Korean captions faithful to the speaker's voice without telling viewers how to feel, and exclude dialogue, place names, and realistic likenesses from graphics. Apply face blur only to the subjects and ranges in the Brief, preferring an alternate shot if tracking slips and never calling output blur model anonymization.
 
 ## When to Stop and Next Step
 
@@ -53,7 +53,7 @@ Next, submit `edit.json` with sampled intervals, heard audio, gaps, and playback
 
 Join the conversation that establishes the destination to the journey. Let the door sound carry across the cut and show a pin and confirmed place name at the top left as the location comes into view. Keep the pause and expression after the question. Offset caption motion and zoom so they do not compete for attention.
 
-Keep the conversation and reactions when the Brief asks to obscure the husband’s face. Adjust [face blur](face-blur.md), then inspect both people in the final framing. For a requested one-minute highlight opening, select moments across the finished story and add a separate episode title.
+In a couple’s vlog, soften only the established male partner’s face while preserving their dialogue and reactions. Inspect both people in the final framing after adjusting [face blur](face-blur.md). The default opening uses about a minute of highlights from across the story and a separate episode title. Shorten the opening for shorter stories.
 
 ## Keep reading
 

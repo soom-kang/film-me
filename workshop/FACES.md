@@ -2,7 +2,7 @@
 
 [한국어](FACES.ko.md) · [Workshop CLI](README.md)
 
-Use this contract when the owner has set required roles in the Brief's `face_roles`. With no such request, omit both `presence` and `face_blur`. A mask affects the rendered film only. Apply production and transfer restrictions before assigning or observing material. Keep contract 1.4 edits on their original [face blur path](README.md#face-blur).
+Use this contract when the owner has set required roles in the Brief's `face_roles`. With no such roles, omit both `presence` and `face_blur`. A mask affects the rendered film only. Apply production and transfer restrictions before assigning or observing material. Keep contract 1.4 edits on their original [face blur path](README.md#face-blur).
 
 ## Director
 

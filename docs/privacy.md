@@ -1,6 +1,6 @@
 # What can leave this Mac?
 
-**English** · [한국어](privacy.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
+**English** · [한국어](privacy.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.1
 
 Local Workshop tools and scripts make no network connections, downloads, uploads, or installs, and MLX Whisper runs only with models already on your machine. Production material can leave your machine only through an assigned model session, which receives bounded samples scoped to its task.
 

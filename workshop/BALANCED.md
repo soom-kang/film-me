@@ -1,12 +1,12 @@
 # Workshop 1.5 · Balanced Preview
 
-**English** · [한국어](BALANCED.ko.md) · [Workshop contract](README.md) · 1.5.0
+**English** · [한국어](BALANCED.ko.md) · [Workshop contract](README.md) · 1.5.1
 
 Only the original Coordinator session (owner) issues production commands and records decisions. The Director writes the assigned edit and requests analysis. The user works in chat. In this chapter `workshop` means `.venv/bin/python -m workshop` from the Film Me root. Replace example IDs and paths with actual records. Wait for each handoff.
 
 ## Start and resume
 
-Use matching Film Flow and Film Me `1.5.0`, workflow `v8`, contract `1.5`, engine `7`, no `mode`. Check the installed package, project and Orca instructions and the live `gpt-6.3-astra xhigh` Coordinator before starting. Hold new starts on any mismatch. Keep older Runs on their original installation, sessions and workspace. Do not edit seals or move approvals.
+Use matching Film Flow and Film Me `1.5.1`, workflow `v8`, contract `1.5`, engine `7`, no `mode`. Check the installed package, project and Orca instructions and the live `gpt-6.3-astra xhigh` Coordinator before starting. Hold new starts on any mismatch. Keep older Runs on their original installation, sessions and workspace. Do not edit seals or move approvals.
 
 | Owner command | Purpose |
 | --- | --- |
@@ -21,7 +21,8 @@ Use matching Film Flow and Film Me `1.5.0`, workflow `v8`, contract `1.5`, engin
 
 1. Record the initial request time and source, restrictions, required moments and effects in `brief.md`. Apply transfer, source, track and model limits before observing or assigning. Use `action=limits` with the complete `sources`, `models` and `external` replacement. Use `source` and `reason` per exclusion, with optional `track` (`picture` or `sound`, both when omitted) and `ranges`. Exclude a failed item only as a whole. See [source registration and exclusions](COVERAGE.md#sources). Keep an unreadable allowed item pending until repaired or explicitly excluded. Stop affected dispatches in `stop_and_cancel`.
 2. Submit `action=brief` with `requested_at` (ISO timestamp with offset or `"unknown"`), new `brief_revision` and nonempty `requirements`. Each requirement has a unique `id`, applicable `profiles` from `pilot`, `micro`, `balanced`, `conform`, and nonempty `target` and `evidence` text. Include full-film obligations on both full profiles where applicable. Use separate IDs for required demonstrations. For a specific effect include `requirements[].effect` as `caption` (emphasis), `kinetic`, `sfx`, `zoom`, `transition` (including cutaways), `location` (pin) or `title` (without a pin). Omit it for a story judgment. Give candidates a neutral description.
-3. Optional Brief fields are `source`, `direction_notes`, permitted `sfx_ids`, required `face_roles` and `privacy`. Lists default to empty. Each explicit stronger mask exception needs `role, source_revision, time_base, start_pts, end_pts`. Confirm the [local sound catalog](EFFECTS.md) first. Pass only the returned `presets` and `sfx` choices to candidates. Use a new Brief revision for changes.
+3. Optional fields are `source`, `direction_notes`, `sfx_ids`, `face_roles` and `privacy`. Omit `sfx_ids` for the [local vlog shortlist](EFFECTS.md#preparing-vlog-sounds) on a new film’s first Brief. Provide specific allowed IDs to replace it, or `[]` and no SFX obligation to disable cues. Pass only the returned `presets` and `sfx` choices to candidates. `face_roles` and `privacy` default to empty. In a couple’s vlog, add the established male partner’s role to `face_roles` for standard face-only masking. Each explicit stronger mask exception needs `role, source_revision, time_base, start_pts, end_pts`. Use a new Brief revision for changes.
+4. For the default `$film-flow` direction the Coordinator includes separate requirements for the six treatments above on `pilot`, `balanced` and `conform`. Add the highlight opening and `title` separately on the two full profiles only. Scope `micro` to the combination under discussion. Apply explicit requests and limits first. Never record defaults as user quotes or approvals.
 
 ## Assign and adopt
 

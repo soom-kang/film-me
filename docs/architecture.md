@@ -1,8 +1,8 @@
 # Inside Workshop
 
-**English** · [한국어](architecture.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.5.0
+**English** · [한국어](architecture.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.5.1
 
-Film Flow assigns the work and directs the film. Workshop reads sources and composites the edit on the Mac. Film Me 1.5.0 pairs workflow `v8` with Workshop contract `1.5` and engine `7`.
+Film Flow assigns the work and directs the film. Workshop reads sources and composites the edit on the Mac. Film Me 1.5.1 pairs workflow `v8` with Workshop contract `1.5` and engine `7`.
 
 <a id="how-film-flow-connects-to-film-me"></a>
 <a id="local-tools"></a>

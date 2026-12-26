@@ -1,5 +1,6 @@
 """Owner, worker and decision boundaries for Balanced Preview (Workshop 1.5)."""
 
+from contextlib import ExitStack
 from datetime import datetime
 from fractions import Fraction
 from types import SimpleNamespace
@@ -70,14 +71,15 @@ def stamp(value):
     return parsed
 
 
-def brief(run, record, body):
+def brief(run, record, body, stack, publish):
     p.shape(body, {"requested_at", "brief_revision", "requirements"},
             {"sfx_ids", "face_roles", "privacy", "direction_notes", "source"})
     rev = ident(body["brief_revision"])
     if body["requested_at"] != "unknown":
         require(stamp(body["requested_at"]) <= stamp(now()), "future_request")
     roles = ids(body.get("face_roles", []))
-    assets = ids(body.get("sfx_ids", []))
+    if "sfx_ids" in body:
+        ids(body["sfx_ids"])
     privacy = body.get("privacy", [])
     require(isinstance(privacy, list), "invalid_privacy")
     for rule in privacy:
@@ -96,8 +98,11 @@ def brief(run, record, body):
         require(ids(item["profiles"]) and set(item["profiles"]) <= set(PROFILES)
                 and worded(item["target"], item["evidence"]), "invalid_requirement")
     notes = p.words(body["direction_notes"], "direction_notes") if "direction_notes" in body else ""
+    assets, palette = effects.brief_palette(run, record, body, stack, publish)
+    if record.get("sfx_default") == "vlog" and not assets:
+        require(not any(item.get("effect") == "sfx" for item in items), "sfx_required")
     saved = {**body, "face_roles": roles, "privacy": privacy, "sfx_ids": assets,
-             "direction_notes": notes, "palette": effects.palette(run, assets)["sha256"]}
+             "direction_notes": notes, "palette": palette["sha256"]}
     if record["brief"] != saved:
         old = record["brief"]
         require(not old or (old["brief_revision"] != rev and old["requested_at"] == saved["requested_at"]
@@ -111,7 +116,6 @@ def brief(run, record, body):
                     invalidate(record, task, "brief_changed")
             record.setdefault("brief_history", []).append(old)
         record["brief"] = saved
-    palette = effects.palette(run, assets)
     return {"brief_revision": rev, "presets": palette["presets"],
             "sfx": [{k: v for k, v in s.items() if k != "sha256"} for s in palette["sfx"]]}
 
@@ -398,10 +402,11 @@ def action(run, body):
     try:
         if body["action"] == "extract":
             return profiles.extract(run, body)
-        with p.ledger(run, wait=True) as record:
+        publish = []
+        with ExitStack() as stack, p.ledger(run, wait=True, publish=publish) as record:
             require(record["stage"] != "done", "already_done")
             if body["action"] == "brief":
-                result = brief(run, record, body)
+                result = brief(run, record, body, stack, publish)
             elif body["action"] == "request":
                 p.shape(body, {"id", "purpose", "text"})
                 key = ident(body["id"])

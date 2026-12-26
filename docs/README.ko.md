@@ -1,6 +1,6 @@
 # Film Me 문서 찾아보기
 
-[English](README.md) · **한국어** · [Film Me](../README.ko.md) · 1.5.0
+[English](README.md) · **한국어** · [Film Me](../README.ko.md) · 1.5.1
 
 <a id="바로-찾기"></a>
 <a id="overview"></a>
@@ -9,7 +9,7 @@
 <a id="engineering"></a>
 <a id="관심별-안내"></a>
 
-[제작 단계](workflow.ko.md)에서 두 시안과 첫 전편, 승인용 묶음의 차이를 확인하세요. 이 작업판은 Film Flow 1.5.0, workflow v8, Workshop 계약 1.5, 엔진 7에 맞췄습니다.
+[제작 단계](workflow.ko.md)에서 두 시안과 첫 전편, 승인용 묶음의 차이를 확인하세요. 이 작업판은 Film Flow 1.5.1, workflow v8, Workshop 계약 1.5, 엔진 7에 맞췄습니다.
 
 | 필요한 정보 | Workshop 1.5 명세 |
 |---|---|

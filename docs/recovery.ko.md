@@ -1,6 +1,6 @@
 # 제작이 멈췄을 때 이어 가는 법
 
-[English](recovery.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.0
+[English](recovery.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.1
 
 렌더나 도구 실행이 멈추면 Film Me는 `input/`의 읽기 전용 원본, 이미 완료한 모든 편집, 시안, 시사본, 납품본과 무관한 장면을 그대로 보존합니다. 원인을 해결한 뒤 완료된 파일을 덮어쓰지 않고 영향을 받은 가장 좁은 지점에서 재개합니다.
 

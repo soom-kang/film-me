@@ -1,12 +1,12 @@
 # Workshop 1.5 · Balanced Preview
 
-[English](BALANCED.md) · **한국어** · [Workshop 명세](README.ko.md) · 1.5.0
+[English](BALANCED.md) · **한국어** · [Workshop 명세](README.ko.md) · 1.5.1
 
 작품을 시작한 Coordinator 세션(owner)이 제작 명령을 실행하고 결정을 기록합니다. 감독은 배정된 편집표를 쓰고 분석을 요청합니다. 사용자는 채팅에서 진행합니다. 이 장에서 `workshop`은 Film Me 루트의 `.venv/bin/python -m workshop`입니다. 예시 ID와 경로는 실제 기록으로 바꾸고 각 인계가 끝난 뒤 다음 명령을 실행하세요.
 
 ## 시작과 재개
 
-Film Flow와 Film Me `1.5.0`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 씁니다. `mode`는 없습니다. 시작 전에 설치된 Skill과 프로젝트·Orca 진입 지침, 실제 `gpt-6.3-astra xhigh` Coordinator를 대조하세요. 다르면 새 제작을 보류합니다. 이전 작품은 원래 설치본, 세션과 작업공간에서 이어 갑니다. 계약 표시를 고치거나 승인을 옮기지 않습니다.
+Film Flow와 Film Me `1.5.1`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 씁니다. `mode`는 없습니다. 시작 전에 설치된 Skill과 프로젝트·Orca 진입 지침, 실제 `gpt-6.3-astra xhigh` Coordinator를 대조하세요. 다르면 새 제작을 보류합니다. 이전 작품은 원래 설치본, 세션과 작업공간에서 이어 갑니다. 계약 표시를 고치거나 승인을 옮기지 않습니다.
 
 | owner 명령 | 용도 |
 | --- | --- |
@@ -21,7 +21,8 @@ Film Flow와 Film Me `1.5.0`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 
 
 1. `brief.md`에 최초 요청 시각과 출처, 제한, 필수 순간과 효과를 적습니다. 관찰과 배정 전에 전송, 원본, 트랙과 모델 제한부터 적용합니다. `action=limits`는 `sources`, `models`, `external` 전체를 교체합니다. 제외마다 `source`와 `reason`을 적고 `track`(`picture` 또는 `sound`, 생략하면 둘 다)과 `ranges`를 선택할 수 있습니다. 실패한 항목은 전체만 제외합니다. [원본 등록과 제외](COVERAGE.ko.md#sources)를 따르고, 허용됐지만 열리지 않는 항목은 복구나 사용자 제외 결정까지 미결로 둡니다. `stop_and_cancel`에 나온 배정은 중지합니다.
 2. `action=brief`에 `requested_at`(시차를 포함한 ISO 시각 또는 `"unknown"`), 새 `brief_revision`, 비어 있지 않은 `requirements`를 넣습니다. 요구마다 고유 `id`, `pilot`, `micro`, `balanced`, `conform` 중 적용할 단계 목록 `profiles`, 내용이 있는 `target`과 `evidence`를 적습니다. 두 전편 모두에 적용될 요구는 두 프로필에 넣고 필수 시연마다 ID를 나눕니다. 특정 효과 요구에는 `requirements[].effect`에 `caption`(강조), `kinetic`, `sfx`, `zoom`, `transition`(Cutaway 포함), `location`(핀), `title`(핀 없음) 중 하나를 지정합니다. 이야기 판단에는 이 필드를 생략합니다. 후보에게는 중립적으로 정리한 요구만 전합니다.
-3. 선택 필드는 `source`, `direction_notes`, 허용한 `sfx_ids`, 가릴 `face_roles`, `privacy`입니다. 목록은 기본으로 비어 있습니다. 사용자가 명시한 강한 가림 예외마다 `role, source_revision, time_base, start_pts, end_pts`가 필요합니다. [로컬 효과음 목록](EFFECTS.ko.md)을 먼저 확인하세요. 후보에게는 반환된 `presets`와 `sfx` 선택지만 줍니다. 변경할 때는 새 Brief 판을 씁니다.
+3. 선택 필드는 `source`, `direction_notes`, `sfx_ids`, `face_roles`, `privacy`입니다. 새 작품의 기본 [브이로그 효과음](EFFECTS.ko.md#브이로그-효과음-준비)을 쓰려면 첫 Brief의 `sfx_ids`를 생략합니다. 특정 목록은 허용 ID로 지정하고, 효과음을 끄려면 `[]`로 지정한 뒤 해당 요구도 뺍니다. 두 감독에게는 반환된 `presets`와 `sfx` 선택지만 줍니다. `face_roles`와 `privacy`는 기본값이 빈 목록입니다. 두 사람의 브이로그에서 남자 주인공이 확인되면 해당 역할을 `face_roles`에 넣어 얼굴만 기본 강도로 가립니다. 강한 가림을 명시한 예외마다 `role, source_revision, time_base, start_pts, end_pts`가 필요합니다. 변경할 때는 새 Brief 판을 씁니다.
+4. `$film-flow`의 기본 연출에서는 Coordinator가 위 여섯 효과를 `pilot`, `balanced`, `conform`에 각각 독립된 요구로 넣습니다. 오프닝과 `title`은 두 전편에만 따로 기록합니다. `micro`에는 비교할 조합만 요청합니다. 별도 요청과 제한을 먼저 적용하며, 기본 연출을 사용자 발언이나 승인으로 기록하지 않습니다.
 
 ## 배정과 채택
 

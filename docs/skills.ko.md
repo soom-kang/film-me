@@ -1,6 +1,6 @@
 # 프로젝트 Skill 27개를 고르는 기준
 
-[English](skills.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.0
+[English](skills.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.1
 
 [Skill 색인](../workshop/skill-index.json) 1.2.0에는 27개 항목이 있습니다. 현재 단계와 역할에 맞고 실제 작업공간에서 열 수 있는 자료만 사용합니다. 색인에 이름이 있어도 설치 상태는 다를 수 있습니다.
 

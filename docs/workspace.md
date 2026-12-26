@@ -1,6 +1,6 @@
 # Where Film Me keeps your work
 
-**English** · [한국어](workspace.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
+**English** · [한국어](workspace.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.1
 
 <a id="restore-a-changed-source"></a>
 <a id="steps-for-an-older-run"></a>
@@ -15,7 +15,7 @@ Keep originals in `input/`, film records in `work/film-flow/RUN_ID/` and deliver
 
 ## Folder structure
 
-Film Me 1.5.0 uses workflow `v8`, contract `1.5` and engine `7` without `mode`. For 1.4.0 and 1.4.1, keep the [v7 layout](../workshop/README.md#version-14).
+Film Me 1.5.1 uses workflow `v8`, contract `1.5` and engine `7` without `mode`. For 1.4.0 and 1.4.1, keep the [v7 layout](../workshop/README.md#version-14).
 
 ```text
 input/                                 Read-only originals
@@ -23,6 +23,7 @@ workshop/README.md                     Command and edit reference
 workshop/kit/                          Distributed kit and examples
 workshop/renderer/                     Offline render VM files
 workshop/materials/                    Local materials excluded from Git
+media/sfx/vlog/                        Default local WAVs for new films, sources, shortlist and listening page
 style/                                 Directing notes
 research/references/                   Optional reference cards
 cache/                                 Intermediates and separately staged local models
@@ -41,7 +42,7 @@ work/film-flow/RUN_ID/                 Per-film records and edits
   private/extracts/PLACE/PURPOSE/ID/   Internal or user-scoped extracts
   private/neutral/PAIR/                Anonymous copies and public timetable
   private/snapshots/                   Director draft bindings
-  private/sfx/                         Local permitted effects and catalog
+  private/sfx/                         Run-specific copies of permitted WAVs and catalog entries
 output/film-flow/RUN_ID/r01/a01/       Numbered master output folder
   master.mp4                           Delivered film file
 ```

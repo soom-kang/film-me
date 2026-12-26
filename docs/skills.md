@@ -1,6 +1,6 @@
 # Choosing among 27 project skills
 
-**English** · [한국어](skills.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
+**English** · [한국어](skills.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.1
 
 [Skill index](../workshop/skill-index.json) 1.2.0 lists 27 entries. Use only guidance available in this workspace for the current stage and role. An index entry alone does not establish installation.
 

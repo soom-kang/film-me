@@ -1,10 +1,10 @@
 # Film Me
 
-**English** · [한국어](README.ko.md) · [Explore the guides](docs/README.md) · 1.5.0
+**English** · [한국어](README.ko.md) · [Explore the guides](docs/README.md) · 1.5.1
 
 **Film Me makes Korean travel and everyday vlogs on your Mac.** It reads the originals without modifying them and renders the Pilot, full preview and final `master.mp4` locally.
 
-Film Me 1.5.0 pairs with Film Flow `1.5.0`, workflow `v8`, Workshop contract `1.5` and engine `7`. Keep existing films on their original versions, owner, sessions and workspace.
+Film Me 1.5.1 pairs with Film Flow `1.5.1`, workflow `v8`, Workshop contract `1.5` and engine `7`. Keep existing films on their original versions, owner, sessions and workspace.
 
 <a id="how-a-film-is-made"></a>
 <a id="set-up-a-mac"></a>
@@ -17,11 +17,13 @@ Workshop reads footage and composites `edit.json` locally. With `$film-flow` in 
 
 ## First request and example files
 
-Send a chat prompt for `input/example/` and leave terminal commands to the Coordinator.
+Once the footage is designated, start with the single line below. Otherwise add the folder, as in `$film-flow input/example/`. Include any changes or restrictions for this film.
 
 ```text
-$film-flow Keep both sides of the conversation and the reactions in input/example/. Soften my husband’s face and show a pin and place name at the top left on arrival.
+$film-flow
 ```
+
+Both Directors edit one event using caption emphasis, kinetic type, [local sound effects](workshop/EFFECTS.md#preparing-vlog-sounds), zoom, connected cuts and location pins. Preserve dialogue and ambience with no added music. “Location sound only” also disables SFX. The full film opens with highlights from across the story and an episode title. Let the story set its length.
 
 For example, keep A's timing and ask for B's captions at a smaller size. The same Director carries that choice through the film. The first full `balanced` preview is for feedback. The `conform` bundle is for approval. The edit clock stays at 25 fps throughout.
 

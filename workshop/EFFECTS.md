@@ -37,7 +37,7 @@ Check the actual line breaks, contrast, place spelling and motion at playback si
 
 ## Local sound permissions
 
-The Coordinator records permitted IDs in `brief.sfx_ids`. An empty list permits no sound effects and needs no catalog. An authorized local curator verifies the source and rights, then places the following regular, single-link files inside `work/film-flow/RUN_ID/private/sfx/`. No audio ships with the project.
+Workshop resolves `sfx_ids` at the first Brief of a new v8 film. Use only local sounds whose origin and terms the curator has confirmed. Both automatic and manually prepared selections use the following regular, single-link files in `work/film-flow/RUN_ID/private/sfx/`.
 
 | File | Required contents |
 | --- | --- |
@@ -47,6 +47,17 @@ The Coordinator records permitted IDs in `brief.sfx_ids`. An empty list permits 
 Each asset row requires a safe `asset_id`, a short public `purpose`, nonempty local `source` and `license` references, `scope:"film"`, `approved:true`, `expires` (inclusive local date `YYYY-MM-DD` or `"never"`) and the lowercase SHA-256 of the WAV in `sha256`. Use `film` only when permission covers the Run's permitted model observation, comparison, previews and Master delivery. Keep the underlying rights evidence private. Workshop checks declarations, expiry, content hashes and audio format. The curator is responsible for confirming the actual terms.
 
 Both candidates receive the IDs, purpose, available duration and settings through their assignment. Keep private records, paths and the other director's work out of it. The palette digest covers the presets, pin, approved rows and sound hashes. A changed asset, missing permission or silent cue stops the affected output. Correct the catalog and renew the assignment when its basis changes.
+
+### Preparing vlog sounds
+
+With the footage designated, invoke `$film-flow` alone. Both Directors start from the same local shortlist and choose cues for their own cuts. “No music” keeps SFX available. “Location sound only” or “no sound effects” disables them.
+
+1. New Runs record `sfx_default:"vlog"`. Omit `sfx_ids` on the first `action=brief` to use `media/sfx/vlog/pilot.json` locally. An explicit list replaces the shortlist. An explicit `sfx_ids: []` bypasses the library. If `private/sfx/` already exists, supply explicit IDs from that directory.
+2. Workshop checks the selected rows in `pack/catalog.json` and their `pack/<asset_id>.wav` files for rights, expiry, matching hashes and format. It publishes only those rows and WAVs in a new owner-only `private/sfx/` with the first Brief. Keep detailed provenance in `sources.json`. Audition MP3s and HTML never enter the edit.
+3. For the standard direction the Coordinator supplies an `effect:"sfx"` requirement for `pilot`, `balanced` and `conform`. Drop this obligation when cues are excluded. Required SFX with no permitted IDs block with `sfx_required`. Directors time actual entries in `edit.json` under `sfx`. The owner checks cue timing and dialogue on both Pilots and the full cuts.
+4. On later Brief revisions for these films, omission preserves the last selection, including an empty one. Resume and render from the Run copies only. Confirm rights and use a new Brief revision for changes. Report missing or unclear materials and hold affected work. Never overwrite prior files or download replacements during production. Older Runs keep their original rules.
+
+The local collection stays out of Git and release archives. On a different Mac, transfer the entire `media/sfx/vlog/` folder with its source records. Open `index.html` to audition sounds and copy their IDs.
 
 ## Sound placement and review
 

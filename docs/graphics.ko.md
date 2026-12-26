@@ -1,6 +1,6 @@
 # 장면에 자막과 그래픽 합성하기
 
-[English](graphics.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.0
+[English](graphics.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.1
 
 v8에서는 필수 연출을 **두 시안 모두**에서 보여 줍니다. 같은 로컬 도구로 강조 자막, 움직이는 글자, 허용한 효과음, Zoom, Cutaway·전환, 좌상단 장소 핀을 만듭니다. 두 파일의 같은 순간에서 글자와 움직임, 구도와 소리를 확인하고 사용자가 고른 방향을 본편에 반영합니다.
 

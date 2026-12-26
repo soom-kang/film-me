@@ -1,6 +1,6 @@
 # 원본 시각과 편집 시각 맞추기
 
-[English](editing.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.0
+[English](editing.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.1
 
 `edit.json`이 25 fps 시간축에서 원본 PTS 구간을 절대 편집 밀리초에 배치할 때 말과 화면이 만납니다. 원본 시각은 각 촬영본에서 꺼낼 구간을 정하고, 편집 시각은 컷 경계에서 화면, 현장음, 자막을 맞춥니다.
 

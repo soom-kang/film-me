@@ -10,9 +10,10 @@ from types import SimpleNamespace
 from . import lettering
 from .core import (
     RATE, WorkflowIssue, WorkshopError, cache_dir, cache_key, digest, inside,
-    open_regular, parse_json, ready, run_record, safe_name, scratch, stable_digest,
+    open_regular, parse_json, ready, run_record, safe_name, scratch, stable_digest, write_json,
 )
 
+VLOG = "media/sfx/vlog"
 MAX_MS = 5000
 SAMPLES_MS = RATE // 1000
 SAMPLES_FRAME = RATE // 25
@@ -20,8 +21,11 @@ PRESETS = [*lettering.PRESETS, *lettering.KINETIC, "emphasis", "pin", "zoom", "c
            "fade"]
 
 
-def stock(run, name):
-    home = f"work/film-flow/{safe_name(run, 'RUN_ID')}/private/sfx"
+def _home(run):
+    return f"work/film-flow/{safe_name(run, 'RUN_ID')}/private/sfx"
+
+
+def _stock(home, name):
     with open_regular(inside(f"{home}/{name}", home), "효과음 자료") as handle:
         data = handle.read((1 << 20) + 1)
         if len(data) > 1 << 20 or os.fstat(handle.fileno()).st_nlink != 1:
@@ -29,8 +33,7 @@ def stock(run, name):
         return data
 
 
-def samples(run, name, expected):
-    data = stock(run, f"{safe_name(name, 'asset_id')}.wav")
+def _samples(name, data, expected):
     if digest(data) != expected:
         raise WorkshopError(f"{name}: 효과음 해시가 다릅니다. 허용 목록과 판을 확인하세요.")
     try:
@@ -58,20 +61,13 @@ def permitted(row):
         return False
 
 
-def palette(run, ids=None):
-    """Only the Brief can opt assets into the common palette. Keep provenance private."""
-    brief = None
-    if ids is None:
-        brief = run_record(run)[1].get("brief")
-        if not isinstance(brief, dict):
-            raise WorkshopError("효과음 허용 여부를 판단할 Brief가 없습니다.")
-        ids = brief.get("sfx_ids", [])
+def _palette(home, ids, *, snapshot=None):
     if (not isinstance(ids, list) or not all(isinstance(i, str) and safe_name(i, "asset_id") == i
                                              for i in ids) or len(ids) != len(set(ids))):
         raise WorkshopError("Brief의 sfx_ids는 중복 없는 효과음 ID 목록이어야 합니다.")
     sounds, rights = [], []
     if ids:
-        catalog = parse_json(stock(run, "catalog.json"), "효과음 목록")
+        catalog = parse_json(_stock(home, "catalog.json"), "효과음 목록")
         assets = catalog.get("assets")
         if (type(catalog.get("version")) is not int or catalog["version"] != 1
                 or not isinstance(assets, list)):
@@ -81,16 +77,65 @@ def palette(run, ids=None):
             if len(matches) != 1 or not permitted(matches[0]):
                 raise WorkshopError(f"{name}: 출처, 사용 조건, 영화 사용 허용 여부와 기한을 확인하세요.")
             row = matches[0]
-            count = len(samples(run, name, row.get("sha256"))) // 4
+            data = _stock(home, f"{name}.wav")
+            count = len(_samples(name, data, row.get("sha256"))) // 4
             sounds.append({"asset_id": name, "duration_ms": count // SAMPLES_MS,
                            "purpose": row["purpose"], "sha256": row["sha256"]})
-            rights.append(stable_digest(row))
+            rights.append(row)
+            if snapshot is not None:
+                with (snapshot / f"{name}.wav").open("xb") as handle:
+                    os.fchmod(handle.fileno(), 0o600)
+                    handle.write(data)
+        if snapshot is not None:
+            catalog_path = snapshot / "catalog.json"
+            write_json(catalog_path, {"version": 1, "assets": rights}, new=True, mode=0o600)
+            if catalog_path.stat().st_size > 1 << 20:
+                raise WorkshopError("작품에 저장할 효과음 목록이 1 MiB를 넘습니다.")
     result = {"version": 1, "presets": PRESETS, "sfx": sounds}
-    signature = stable_digest([result, rights, lettering.PRESETS, lettering.KINETIC,
+    terms = [stable_digest(row) for row in rights]
+    signature = stable_digest([result, terms, lettering.PRESETS, lettering.KINETIC,
                                lettering.ACCENT, lettering.PIN])
-    if brief is not None and brief.get("palette") != signature:
-        raise WorkflowIssue("blocked", "palette_changed")
     return result | {"sha256": signature}
+
+
+def brief_palette(run, record, body, stack, publish):
+    """Resolve a new film's local selection once, under the owner's ledger lock."""
+    home = _home(run)
+    if record.get("sfx_default") != "vlog":
+        ids = body.get("sfx_ids", [])
+        return ids, _palette(home, ids)
+
+    old = record["brief"]
+    ids = body.get("sfx_ids", (old or {}).get("sfx_ids", []))
+    if old is not None or body.get("sfx_ids") == []:
+        return ids, _palette(home, ids)
+    target = inside(home, home)
+    if os.path.lexists(target):
+        return ids, _palette(home, ids)
+
+    if "sfx_ids" not in body:
+        if not inside(VLOG, "media").exists():
+            return [], _palette(home, [])
+        ids = parse_json(_stock(VLOG, "pilot.json"), "브이로그 추천 효과음").get("sfx_ids")
+        if not ids:
+            raise WorkshopError("media/sfx/vlog/pilot.json에 추천 효과음 ID가 없습니다.")
+
+    staged = stack.enter_context(scratch(run)) / "sfx"
+    staged.mkdir(mode=0o700)
+    result = _palette(f"{VLOG}/pack", ids, snapshot=staged)
+    publish.append((staged, target))
+    return ids, result
+
+
+def palette(run):
+    """Workers and renders only ever read the selection frozen in this Run."""
+    brief = run_record(run)[1].get("brief")
+    if not isinstance(brief, dict):
+        raise WorkshopError("효과음 허용 여부를 판단할 Brief가 없습니다.")
+    result = _palette(_home(run), brief.get("sfx_ids", []))
+    if brief.get("palette") != result["sha256"]:
+        raise WorkflowIssue("blocked", "palette_changed")
+    return result
 
 
 def bind(plan, rows):
@@ -137,7 +182,8 @@ def clip(run, event):
     key = cache_key(run, "sfx", event.sha256, count, event.gain)
     target = cache_dir(run, "audio") / f"{key}.f32"
     if not ready(target):
-        pcm = samples(run, event.asset_id, event.sha256)[:count * 4]
+        name = safe_name(event.asset_id, "asset_id")
+        pcm = _samples(name, _stock(_home(run), f"{name}.wav"), event.sha256)[:count * 4]
         gain = 10 ** (event.gain / 20) / 32768
         data = array("f", (sample * gain for sample in array("h", pcm)))
         if not any(data):

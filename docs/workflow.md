@@ -1,6 +1,6 @@
 # Files across the nine stages
 
-**English** · [한국어](workflow.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
+**English** · [한국어](workflow.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.1
 
 <a id="the-harbor-film"></a>
 <a id="one-message"></a>
@@ -19,7 +19,7 @@
 <a id="observation-and-comparison"></a>
 <a id="graphics-and-changes"></a>
 
-Film Flow and Film Me `1.5.0` use workflow `v8`, Workshop contract `1.5` and engine `7` in the selected workspace. Users give goals, limits and three decisions in chat. The original Coordinator runs [Workshop](../workshop/BALANCED.md). Originals stay read-only. Each assigned folder has one writer. Work below is relative to `work/film-flow/RUN_ID/` unless noted.
+Film Flow and Film Me `1.5.1` use workflow `v8`, Workshop contract `1.5` and engine `7` in the selected workspace. Users give goals, limits and three decisions in chat. The original Coordinator runs [Workshop](../workshop/BALANCED.md). Originals stay read-only. Each assigned folder has one writer. Work below is relative to `work/film-flow/RUN_ID/` unless noted.
 
 ## Stage inputs and outputs
 

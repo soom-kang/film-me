@@ -1,6 +1,6 @@
 # Resuming an earlier contract
 
-**English** · [한국어](legacy.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.0
+**English** · [한국어](legacy.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.1
 
 Read the original version and owner from `run.json` before opening media. Keep the original installation, sessions and workspace. Never rewrite `mode` or the contract number to open an existing film under a new version.
 
@@ -8,7 +8,7 @@ Read the original version and owner from `run.json` before opening media. Keep t
 
 | Version and contract | Mode | Isolation and scope | Action |
 | --- | --- | --- | --- |
-| `1.5.0` (`v8`, `1.5`, engine `7`) | None | Keep the owner, Pilot pair, selected Director and decisions | [Restore the v8 environment](recovery.md) and resume that revision |
+| `1.5.0` or `1.5.1` (`v8`, `1.5`, engine `7`) | None | Keep the owner, Brief, sound selection, Pilot pair, selected Director and decisions | [Restore the original v8 installation](recovery.md) and resume that revision |
 | `1.4.0` or `1.4.1` (`v7`, `1.4`, engine `6`) | None | Keep 30 fps, original Pilot rules and the single output path | Use the [1.4 contract](../workshop/README.md#version-14) on the original installation |
 | `1.3.0` (`v7`, `1.3`, engine `5`) | Keep `protected` or `personal` | `protected` enforces isolation and boundary record, `personal` stays inside approved allowlists and slots | Resume with `1.3.0`, edit contract `"1.3"`, earlier Workshop rules |
 | `1.2.0` (`v7`, `1.2`, engine `5`) | Omit `mode` and Personal | Enforced isolation, boundary record, `"1.2"` in `boundary.json` and `edit.json` | Resume with `1.2.0` and packet rules |

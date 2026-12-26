@@ -1,6 +1,6 @@
 # 작업 파일과 기록을 보관하는 위치
 
-[English](workspace.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.0
+[English](workspace.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.1
 
 원본은 `input/`, 작품별 기록은 `work/film-flow/RUN_ID/`, 납품본은 `output/film-flow/RUN_ID/`에 둡니다. `cache/`에는 다시 만들 수 있는 중간 파일과 별도로 준비한 모델이 함께 있습니다.
 
@@ -11,7 +11,7 @@
 
 ## 폴더 구조
 
-1.5.0 Film Me는 workflow `v8`, 계약 `1.5`, 엔진 `7`을 쓰며 `mode`가 없습니다. 1.4.0과 1.4.1은 [v7 구조](../workshop/README.ko.md#v14-제작)를 유지합니다.
+Film Me 1.5.1은 workflow `v8`, 계약 `1.5`, 엔진 `7`을 쓰며 `mode`가 없습니다. 1.4.0과 1.4.1은 [v7 구조](../workshop/README.ko.md#v14-제작)를 유지합니다.
 
 ```text
 input/                                 읽기 전용 원본
@@ -19,6 +19,7 @@ workshop/README.md                     명령과 편집 형식 기준 문서
 workshop/kit/                          배포하는 제작 키트와 예시
 workshop/renderer/                     오프라인 렌더 VM용 파일
 workshop/materials/                    Git에서 제외하는 로컬 소재
+media/sfx/vlog/                        새 작품의 기본 로컬 효과음, 추천 ID, 출처와 미리듣기
 style/                                 연출 방향과 참고 메모
 research/references/                   선택용 참고 관찰 카드
 cache/                                 중간 파일과 별도로 준비한 로컬 모델
@@ -37,7 +38,7 @@ work/film-flow/RUN_ID/                 작품별 기록과 편집
   private/extracts/PLACE/PURPOSE/ID/   내부·사용자용 구간 출력
   private/neutral/PAIR/                익명 사본과 공개 시각표
   private/snapshots/                   감독 초안 동결 기록
-  private/sfx/                         허용된 로컬 효과음과 목록
+  private/sfx/                         해당 작품에 허용한 WAV와 목록 사본
 output/film-flow/RUN_ID/r01/a01/       번호별 최종 출력 폴더
   master.mp4                           최종 납품 파일
 ```

@@ -21,15 +21,16 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path.cwd().resolve()
 ENGINES = {"1.0": "3", "1.1": "4", "1.2": "5", "1.3": "5", "1.4": "6", "1.5": "7"}
-# The v7 seal is part of historical renders. Never derive it from the newest Skill.
+# New films use the latest paired Skill. Existing seals retain their original patch version.
 SINGLE = "1.4"
 BALANCED = "1.5"
 DIRECT_CONTRACTS = (SINGLE, BALANCED)
 SINGLE_SKILLS = ("1.4.0", "1.4.1")
+BALANCED_SKILLS = ("1.5.0", "1.5.1")
 CONTRACTS = {number: {"skill_version": SINGLE_SKILLS[-1] if number == SINGLE else f"{number}.0",
                       "workflow": "v7", "workshop_contract": number, "engine": ENGINES[number]}
              for number in ("1.1", "1.2", "1.3", SINGLE)}
-CONTRACTS[BALANCED] = {"skill_version": "1.5.0", "workflow": "v8",
+CONTRACTS[BALANCED] = {"skill_version": BALANCED_SKILLS[-1], "workflow": "v8",
                        "workshop_contract": BALANCED, "engine": ENGINES[BALANCED]}
 # v1.1 동결본에 봉인한 값. Run마다 다른 값은 contract_fields(run)로 읽는다.
 CONTRACT = CONTRACTS["1.1"]
@@ -150,7 +151,8 @@ def declared(run):
     if not isinstance(number, str) or number not in CONTRACTS:
         raise WorkshopError("run.json의 Workshop 계약이 없거나 다릅니다.")
     fields = dict(CONTRACTS[number])
-    if number == SINGLE and record.get("skill_version") in SINGLE_SKILLS:
+    if (number == SINGLE and record.get("skill_version") in SINGLE_SKILLS
+            or number == BALANCED and record.get("skill_version") in BALANCED_SKILLS):
         fields["skill_version"] = record["skill_version"]
     if number == "1.3":
         if record.get("mode") not in ("protected", "personal"):

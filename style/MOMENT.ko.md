@@ -1,6 +1,6 @@
 # 짧은 반응을 `moments.md`에 기록하는 법
 
-[English](MOMENT.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](../docs/README.ko.md) · 1.5.0
+[English](MOMENT.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](../docs/README.ko.md) · 1.5.1
 
 사건마다 원본에서 시작한 시각과 끝난 시각을 밀리초 정수로 적습니다. 시작은 포함하고 끝은 제외합니다. 직접 본 표정이나 들은 소리와 전사·음량을 나눠 쓰고, 확인하지 못한 구간과 다음 담당자를 남깁니다.
 

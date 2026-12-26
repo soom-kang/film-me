@@ -2,7 +2,7 @@
 
 [English](FACES.md) · [Workshop CLI](README.ko.md)
 
-Coordinator가 Brief의 `face_roles`에 필수 가림 대상을 기록한 작품에 적용한다. 요청이 없으면 `presence`와 `face_blur`를 모두 생략한다. 가림은 출력 영상에만 적용한다. 원본 관찰과 전달의 제한은 배정 전에 따로 적용한다. 계약 1.4로 시작한 작품은 [기존 얼굴 가림 방식](README.ko.md#얼굴-가림)을 유지한다.
+Coordinator가 Brief의 `face_roles`에 필수 가림 대상을 기록한 작품에 적용한다. 가릴 역할이 없으면 `presence`와 `face_blur`를 모두 생략한다. 가림은 출력 영상에만 적용한다. 원본 관찰과 전달의 제한은 배정 전에 따로 적용한다. 계약 1.4로 시작한 작품은 [기존 얼굴 가림 방식](README.ko.md#얼굴-가림)을 유지한다.
 
 ## 감독
 

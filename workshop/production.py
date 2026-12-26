@@ -473,7 +473,7 @@ def create(run, lead, key, old):
     write_json(home / "run.json", seal | {
         "restart_of": old, "started_at": now(), "noticed_at": None, "stage": "prepare",
         "director": None, "latest_rev": None, "inputs": [],
-        "brief": None, "confirmations": {}, "extracts": {}, "pairs": {}, "snapshots": {},
+        "brief": None, "sfx_default": "vlog", "confirmations": {}, "extracts": {}, "pairs": {}, "snapshots": {},
         "requests": {}, "metrics": {"hash": [], "events": [], "usage": {}},
         "limits": {"sources": [], "models": [], "external": True}, "tasks": [], "edits": {},
         "renders": {}, "attempts": [], "approvals": [], "expired": []}, new=True)
@@ -498,7 +498,8 @@ def start(run, paths, old=None, workflow=None):
                 raise WorkshopError("이 Run을 시작할 때 적은 --restart와 다릅니다.")
         else:
             if workflow != "v8":
-                raise WorkshopError("새 Run은 Film Flow 1.5.0의 start --workflow v8로 만드세요.")
+                version = CONTRACTS[BALANCED]["skill_version"]
+                raise WorkshopError(f"새 Run은 Film Flow {version}의 start --workflow v8로 만드세요.")
             key = lineage(run, old) if old else run
             if not wanted and old:
                 past = run_record(old)[1]

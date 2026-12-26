@@ -1,6 +1,6 @@
 # 아홉 단계에서 만드는 파일
 
-[English](workflow.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.0
+[English](workflow.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.1
 
 <a id="항구-이야기"></a>
 <a id="한-번의-요청"></a>
@@ -19,7 +19,7 @@
 <a id="관찰과-비교"></a>
 <a id="그래픽과-변경"></a>
 
-선택한 작업공간에서 Film Flow와 Film Me `1.5.0`, workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`을 함께 씁니다. 사용자는 채팅에서 목표와 제한, 세 번의 결정을 전합니다. 최초 Coordinator가 [Workshop](../workshop/BALANCED.ko.md)을 실행합니다. 원본은 읽기 전용이며 배정 폴더마다 한 명만 씁니다. 별도 표시가 없으면 `work/film-flow/RUN_ID/` 아래 경로입니다.
+선택한 작업공간에서 Film Flow와 Film Me `1.5.1`, workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`을 함께 씁니다. 사용자는 채팅에서 목표와 제한, 세 번의 결정을 전합니다. 최초 Coordinator가 [Workshop](../workshop/BALANCED.ko.md)을 실행합니다. 원본은 읽기 전용이며 배정 폴더마다 한 명만 씁니다. 별도 표시가 없으면 `work/film-flow/RUN_ID/` 아래 경로입니다.
 
 ## 단계별 입력과 결과
 
