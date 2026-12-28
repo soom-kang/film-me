@@ -13,16 +13,16 @@ Keep `output` at `{"width":1920,"height":1080,"fps":"25/1"}` and `music` at `[]`
 
 ## Text and graphics
 
-Keep the [caption timing](README.md#captions) rules and distinguish speech, diary lines, titles and places below. Caption and title times are absolute edit milliseconds. The following fragments assume that the audio cut starts at both source and edit time zero.
+Keep the [caption timing](README.md#captions) rules and distinguish speech, diary lines, titles and places below. Caption and title times are absolute edit milliseconds. This excerpt shows just the speech and fixed pin entries. Audio starts at both source and edit time zero. The preceding arrival heading clears at edit second four, when the pin appears.
 
 ```json
 {
   "captions": [
-    {"text":"지금 열어 볼까?", "emphasis":"지금", "motion":"pop",
+    {"id":"reply", "text":"지금 열어 볼까?", "emphasis":"지금", "motion":"pop",
      "in_ms":400, "out_ms":2000, "audio_cut_id":"c07",
      "speech_in_ms":400, "speech_out_ms":1700}
   ],
-  "titles": [{"text":"협재 해변", "pin":true, "in_ms":0, "out_ms":2000}]
+  "titles": [{"id":"beach", "text":"협재 해변", "pin":true, "in_ms":4000, "out_ms":6000}]
 }
 ```
 
@@ -35,20 +35,24 @@ Keep the [caption timing](README.md#captions) rules and distinguish speech, diar
 
 Check the actual line breaks, contrast, place spelling and motion at playback size. Review both sides of every overlap, including all masks. The six built-in demonstrations work locally. Additional artwork for a full edit follows the [offline VM procedure](renderer/README.md). Workshop sends 25 fps jobs for 1.5 and retains 30 fps jobs for earlier contracts. The VM renderer hash and returned stream must match. Hold the affected effect if the compatible VM is unavailable. Never run the bundle on the host.
 
+<a id="speech-and-diary-lines"></a>
 <a id="diary"></a>
+<a id="kinetic-type"></a>
 
-## Speech and diary lines
+## Moving type from the main title to a reaction
 
-| Use | Edit fields | Rendering and review |
+**The whole item moves together**, even across two lines. Give each key line a unique `id` for handoff. Use separate entries and edit intervals for sequential text. Put `text`, `in_ms`, `out_ms` and `pin:false` in each unpinned `titles[]` entry. Point `style_ref` to an `id` in top-level `graphics[]`. Set `motion` on that `engine:"type"` style. A direct `motion` field on `titles[]` is invalid. The pairings below use `font:"local-ko-01"`.
+
+| Reading order | Edit and movement | Check in the actual output |
 | --- | --- | --- |
-| Spoken line | Bind `captions[]` to `audio_cut_id` and source `speech_in_ms` and `speech_out_ms`. | Default to the bottom. Use `cue` for speech timing. Preserve meaning and keep the last word from appearing too early. |
-| Diary or reflection | Put a unique `id`, `text`, `in_ms`, `out_ms`, `pin:false` and `style_ref` in the cut's `titles[]`. | Use lighter type at upper left. Link its ID, source evidence, edit time and added context in `story.md`. Never invent speech fields. |
-| Episode title | Use `titles[]` with `pin:false` on its own title cut, styled differently from a reflection. | Confirm `effect:"title"` on this cut only. The engine also recognizes an unpinned reflection as a title candidate. Inspect the words and time. |
-| Place | Use `titles[].text` and `pin:true` for a verified, shareable name. | Fix at upper left on arrival or location change. Keep separate in time from diary lines and episode titles. |
+| Main title → subtitle | After the teaser, raise the title with `plain` and `rise-small` on a separate title shot. Clear it, then introduce a smaller subtitle with `place` and `soft` only when it adds context. | Both entries are unpinned. `place` sets the look only. Verify `effect:"title"` against the main title ID, words and time. Subtitles, headings and diary lines also qualify as title candidates. |
+| Scene or arrival heading → place | Cue a short `plain` heading with `rise-small` or `pop` on a transition action. Clear the arrival heading, then put the verified, shareable place name and `pin:true` on a separate entry. | Check `location` against the fixed upper-left pin and name. Let the viewer read the name once. Keep motion styles off the pin. |
+| Speech → listener’s expression | Bind lower `captions[]` to `audio_cut_id` and source `speech_in_ms` and `speech_out_ms`. Time with `cue`. Use `emphasis` to color the phrase and a motion such as `pop` to animate the whole caption. | Check `caption` for the phrase accent and `kinetic` for spoken caption movement separately. Motion in `titles[]` counts toward neither. Check the end of the line and the reaction. |
+| View → diary line → view | For a grounded reflection use light `aside` type at upper left with `soft` or `none`. Omit speech fields. | Link its ID and edit time to source evidence and the context added in `story.md`. Leave time on the same view after the line clears. |
 
-The diary's `style_ref` points to an `id` in top-level `graphics[]`. Start with `engine` set to `type`, `preset` to `aside`, `font` to `local-ko-01` and `motion` to `none` or `soft`. A moving diary line cannot meet the emphasis or kinetic speech requirement.
+Keep **all `titles[]` intervals separate across the entire edit**. Each entry allows two lines and 80 characters. Clear it at `out_ms`. The next entry can start at that boundary. Preserve [speech timing](README.md#captions) and move headings or diary lines if they compete with dialogue.
 
-`titles` cannot overlap anywhere in the edit. Each is limited to two lines and 80 characters. Write one thought at a time. Separate competing speech and diary lines in time. If text draws the eye away from a reaction, shorten it or extend the picture. At display size inspect the view before the line, the settled text and the clear tail. Follow the [diary voice and evidence guide](../docs/creative-direction.md#diary).
+At 25 fps, allowing 400 ms after the last motion requires at least 15 frames from entry for `soft`, 16 for `rise-small` and 17 for `pop`. A fixed pin and name need at least 20 frames (800 ms). Shorten the wording or extend the view if reading still feels rushed. See [wording for each scene](../docs/creative-direction.md#kinetic-type) and [evidence for a diary line](../docs/creative-direction.md#diary).
 
 <a id="timing"></a>
 

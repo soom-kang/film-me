@@ -1,6 +1,6 @@
 # Source time and edit time
 
-**English** · [한국어](editing.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.4
+**English** · [한국어](editing.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.5
 
 Speech and picture meet when `edit.json` maps source PTS ranges onto absolute edit milliseconds at 25 fps. Source timing slices each recording, and edit timing aligns picture, sound, and captions.
 
@@ -15,7 +15,7 @@ In commands below, `workshop` stands for `.venv/bin/python -m workshop` at the F
 Set `contract` to `"1.5"`, `output` to `{"width":1920,"height":1080,"fps":"25/1"}` and `music` to `[]`. Keep 30 fps only for existing 1.4 edits. Each cut needs `id`, `source`, and `video` or `audio`. Use half-open intervals (`[start,end)`) and the [1.5 face fields](../workshop/FACES.md) when applicable.
 
 - Source time selects video and audio using `in_pts`, `out_pts`, and `time_base`, never average fps. Speech anchors (`speech_in_ms`, `speech_out_ms`) use source milliseconds.
-- Edit time sets `place_ms` for video, audio, and stills (`duration_ms`), plus `in_ms` and `out_ms` for captions, titles, overlays, and protection.
+- Edit time sets `place_ms` for video, audio, and stills (`duration_ms`), plus `in_ms` and `out_ms` for captions, titles, subtitles, headings, diary lines, place names, overlays, and protection.
 - Omit `video` or `audio` for J-cuts and L-cuts. Later pictures sit above earlier ones, and picture overlap sets `dissolve` length.
 
 ## Mapping S001 across a cut boundary
@@ -54,7 +54,7 @@ Show the caption on the first edit frame at or after speech begins. Keep it visi
 
 Watch until the listener looks away or the laughter settles. Trim repetition and restore the preceding exchange if the reason for the laugh disappears. At a change of place, carry the last words over a wide view and a small action, or bring the new location sound in early. Give a change of feeling its original pause before deciding on a transition.
 
-Use `cue` only for speech. Place [diary lines](../workshop/EFFECTS.md#diary) in `titles[]` on the edit clock. Trim the line or extend the view until the viewer has time to look again after reading. At 12.5 fps, check that a brief accent or expression actually appears. Keep sync speech at normal speed and reactions in order when [shaping a reversal](../workshop/EFFECTS.md#timing).
+Use `cue` only for speech. Animate the [title, subtitle and arrival heading](../workshop/EFFECTS.md#kinetic-type) as separate entries. Fix the pin in place after the heading clears. Leave time on the view after a diary line. Check motion or a reaction missed at 12.5 fps in a 25 fps output of the same edit. Keep sync speech at normal speed and reactions in order when [shaping a reversal](../workshop/EFFECTS.md#timing).
 
 ## When to stop and next step
 

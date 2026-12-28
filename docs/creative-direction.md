@@ -1,6 +1,6 @@
 # A vlog that lets viewers travel with you
 
-**English** · [한국어](creative-direction.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.4
+**English** · [한국어](creative-direction.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.5
 
 Years later, the way the two people laughed and the air of the place should still come to mind. Give a newcomer time to understand the joke and look around. Use these defaults for new v8 films. Apply the user's current limits and requests first, then the chosen Pilot combination. Resume an existing film from its recorded Brief.
 
@@ -26,11 +26,23 @@ Use shooting order as the spine. Match different angles by a shared sound or mov
 
 ## What to tease and what to save
 
-Once the full story is clear, pick contrasting moments from across it. Open with a striking line or action. Allow **about 20–30 seconds from the first teaser image to the end of the highlights**, excluding the separate episode title. The comparison Pilot usually runs 45–75 seconds. Build the teaser separately.
+Once the full story is clear, pick contrasting moments from across it. Open with a striking line or action. Allow **about 20–30 seconds from the first teaser image to the end of the highlights**, excluding the main title and subtitle on their separate title shot. The comparison Pilot usually runs 45–75 seconds. Build the teaser separately.
 
 - Name the question each glimpse leaves open. Stop at the glance after an unexpected order. Showing the dish, the last line and the shared laugh would spend the surprise.
 - Check for a reveal in the background, text or an early audio entrance. Pair each question with its later payoff in `story.md` using edit times. Replace a promise the film cannot keep.
 - Carry a movement or sound over the title into the chronological start. Make the return in time clear. Avoid padding a short film. Note a story-specific reason for departing from the range.
+
+<a id="kinetic-type"></a>
+
+## When type moves and where the eye goes next
+
+As you choose shots, decide **which action brings in the words and what the viewer should see when they clear**. Use kinetic type actively for the main title, subtitle, scene headings and arrivals. Compare transitions and reactions within the same event in both Pilots. Save the full episode title for the film.
+
+- **Opening the story.** Carry the final teaser movement into a separate shot. Let the main title rise and settle. Give it time to read, clear it, then ease in a smaller subtitle. Use the subtitle to add a circumstance or point of view that matters in the first scene. Drop it if it repeats the title or gives away the answer.
+- **Changing scene or place.** Time a heading to a turn or a door opening. If the pair actually detoured to the sea on the way to lunch, let “밥 먹기 전에, 잠깐만” (“One quick stop before lunch”) rise as they leave the alley. Once the words clear and the beach comes into view, hold the verified, shareable name and pin at upper left. Show the name once. Use only a shareable broader area for sensitive locations.
+- **Moving from speech to a look.** Add color and a short movement when a line overturns expectations. Clear the text for a delayed glance. Bring diary lines in gently over a view and let quiet moments stand on their own.
+
+Space the title, subtitle, headings, pins and reflections using the [type styles and reading times](../workshop/EFFECTS.md#kinetic-type). Shorten wording first if time is tight. Keep the next transition clear of the reaction.
 
 <a id="leave-room-for-the-reaction"></a>
 <a id="choose-a-cadence"></a>
@@ -94,10 +106,10 @@ Write fresh words for the evidence in each film. A self-explanatory joke or a qu
 
 Use emphasis, kinetic type, local cues, zoom, cutaways or transitions and place pins in the Pilots and full edit by default. **Revisit every episode for missed opportunities** once the film is assembled. Recut a flat reveal or a fleeting reaction. Avoid quotas and fixed spacing.
 
-- Accent the key phrase as it lands. For a late reveal, break the caption at a natural speech boundary. Let the text settle long enough to read and clear it as attention moves to the listener. Attach a short cue to an action that leaves the line clear.
+- For a late reveal, split the caption at a natural speech boundary. Color the key phrase and let the whole caption briefly grow and settle back. Leave time to read it and respect the [hold after speech](editing.md#captions-tied-to-audible-speech) before clearing it. Time a short permitted cue to a gesture that leaves the words clear.
 - Punch in as an expression changes. Ease back to both people for the response. Replay a fleeting action briefly or slow an insert free of sync sound. Restore original speed and order if it seems to happen twice or changes the meaning. Observe the [freeze, speed and exit limits](../workshop/EFFECTS.md#timing).
 - On a flat stretch, first look for missing motivation or a cut-off response. Pair an earlier remark with the action that contradicts it. Give a changing expression time and ambient sound.
-- Separate text, zoom and a loud cue in time if they compete. Skip optional artwork when the action already reads. Keep dialogue, diary text, place names and likenesses of real people out of drawn graphics. Show a pin and verified, shareable name at upper left on arrival or a change of place.
+- Separate text, zoom and a loud cue in time if they compete. Skip optional artwork when the action already reads. Keep dialogue, diary text, place names and likenesses of real people out of drawn graphics.
 
 In a couple's vlog, once the male partner’s role is established, mask his face at standard strength while keeping the exchange and the other person’s expression. Recheck [masks](face-blur.md) and clarity after reframing. Repair a brief detection gap manually. Seek another framing or cut if coverage remains unreliable. Output masks do not anonymize pictures seen by production models. Skip skin retouching.
 

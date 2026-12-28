@@ -1,12 +1,12 @@
 # Workshop CLI and edit contract
 
-**English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.4
+**English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.5
 
 Use this reference for Workshop commands, task fields, `edit.json`, returned values and recovery. The Coordinator and assigned workers run the commands. The user requests and approves the film in chat.
 
 ## Contract 1.5 · Balanced Preview
 
-Use the paired Film Flow and Film Me `1.5.4` in an authorized workspace with workflow `v8`, Workshop contract `1.5`, engine `7` and a verified Orca `gpt-6.3-astra xhigh` Coordinator. No `mode`. For an existing film, retain its original versions, owner, sessions and workspace.
+Use the paired Film Flow and Film Me `1.5.5` in an authorized workspace with workflow `v8`, Workshop contract `1.5`, engine `7` and a verified Orca `gpt-6.3-astra xhigh` Coordinator. No `mode`. For an existing film, retain its original versions, owner, sessions and workspace.
 
 These chapters of the Workshop contract define the v8 commands and fields. They take precedence over older examples.
 
@@ -15,7 +15,7 @@ These chapters of the Workshop contract define the v8 commands and fields. They 
 - [Edit timing, titles, captions, local effects and sound](EFFECTS.md) · Set `contract` to `"1.5"`, `output` to `{"width":1920,"height":1080,"fps":"25/1"}` and `music` to `[]`. Retain the common cut and PTS fields below.
 - [Face presence, tracking and mask review](FACES.md) · Use the assignment's profile. Use [the offline renderer](renderer/README.md) for new artwork in a full edit.
 
-For v8 use the [speech, diary, title and place rules](EFFECTS.md#diary). Earlier location-only examples below serve older contracts. Bind only speech to `captions`. [Inspect the edit and the actual file](../docs/delivery.md#story-checks) for the current revision.
+For v8 use the [kinetic type and fixed pin rules](EFFECTS.md#kinetic-type). Location-only examples below serve earlier contracts. Bind only speech to `captions[]`. Animate the title, subtitle, headings and reflections through `style_ref` in `titles[]`. Use `pin:true` for the name after the arrival heading clears. [Inspect the edit and the actual file](../docs/delivery.md#story-checks) for the current revision.
 
 For v8 first passes use [`survey` or `observe --overview`](COVERAGE.md). Apply [`confirm_faces` and `reuse_faces`](FACES.md) only to individually reviewed ranges. The owner reads [`task --budget` and `task --metrics`](BALANCED.md) for elapsed time and reported usage.
 
@@ -25,7 +25,7 @@ For v8 first passes use [`survey` or `observe --overview`](COVERAGE.md). Apply [
 - `task --run ID --budget`
 - `task --run ID --metrics [--compact]`
 
-In 1.5.4 the selected balanced Director can [compare repeated material](COVERAGE.md) with `survey --compact --compare`. Use [`limits.narrow_task`](BALANCED.md#sound-tails) only for user-approved sound tail exclusions during the initial survey. `coverage --compact` reports progress. Run full `coverage` before handoff and inspect the actual output. On an earlier installation use only its documented commands.
+In 1.5.5 the selected balanced Director can [compare repeated material](COVERAGE.md) with `survey --compact --compare`. Use [`limits.narrow_task`](BALANCED.md#sound-tails) only for user-approved sound tail exclusions during the initial survey. `coverage --compact` reports progress. Run full `coverage` before handoff and inspect the actual output. On an earlier installation use only its documented commands.
 
 Use `--seen` and `--changes` only on the selected balanced Director's source picture requests, including `observe --source` with `--overview`. See [coverage](COVERAGE.md) for paging, references and edit sampling, and [handoff](BALANCED.md) for `result.handoff`, `usage.cache_write`, recovery and `shown.value.delivered_at`.
 

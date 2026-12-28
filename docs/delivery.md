@@ -1,11 +1,11 @@
 # Finding your final film file
 
-**English** · [한국어](delivery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.4
+**English** · [한국어](delivery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.5
 
-Film Me 1.5.4 delivers one `output/film-flow/RUN_ID/rNN/aNN/master.mp4` at 1080p25 by default. Captions as separate files, chapters and shorter edits are on request.
+Film Me 1.5.5 delivers one `output/film-flow/RUN_ID/rNN/aNN/master.mp4` at 1080p25 by default. Captions as separate files, chapters and shorter edits are on request.
 
 1. Compare the anonymous Pilots at matching moments. Select a base and any elements to borrow from the other cut. An optional combination can clarify that choice before Approval 1.
-2. Give feedback on the full `balanced` file. It can be 540p or 360p at 25 or 12.5 fps. If an expression drops out at 12.5 fps, ask to see that passage at 25 fps. Approval 2 applies only to the complete 720p25 `conform` screening with every agreed 1080p25 detail.
+2. Give feedback on the full `balanced` file. It can be 540p or 360p at 25 or 12.5 fps. If 12.5 fps skips a text movement or reaction, the Coordinator checks a 25 fps output of the same edit before sharing. Approval 2 applies only to the complete 720p25 `conform` screening with every agreed 1080p25 detail.
 3. Check the resulting Master and accept that exact file in chat for Approval 3. Report any issue with the file and playback time so the Coordinator can find the matching edit and original frame.
 
 The [v7 diagram](figures/delivery.svg) applies to earlier films. See [Workshop 1.5](../workshop/BALANCED.md) for owner commands and delivery records.
@@ -59,9 +59,9 @@ Stop before accepting if you still want any cut, sound, caption, or effect chang
 
 ### 1. Highlights
 
-- [ ] Does the teaser run about 20–30 seconds excluding the title? If it differs, is there a reason in this film or request?
+- [ ] Does the teaser run about 20–30 seconds excluding the separate main title and subtitle shot? If it differs, is there a reason in this film or request?
 - [ ] Does each glimpse leave a question without giving the key joke or answer away in speech, text or the background?
-- [ ] Can you locate the answer later and recognize the chronological start after the title?
+- [ ] Can you recognize the chronological start after the title and locate the eventual payoff? Does the actual main title rise, hold long enough to read and clear? If a subtitle follows, does it ease in at a smaller size and add context for the first scene?
 
 ### 2. Story and diary
 
@@ -72,7 +72,8 @@ Stop before accepting if you still want any cut, sound, caption, or effect chang
 ### 3. Effects and humor
 
 - [ ] Did a surprise, expression or recurring action pass unnoticed? Would different timing or a callback bring it out?
-- [ ] Do emphasis and kinetic entrances, holds and exits support the exchange without tipping the ending?
+- [ ] Can you see both the **colored phrase** and **whole-caption motion** on the actual spoken line? Does the surprise land on time, with the text clearing for the listener’s expression and laughter?
+- [ ] Does the scene heading enter on a visible action? After [each movement](../workshop/EFFECTS.md#kinetic-type) settles, is there at least 400 ms of hold and enough time to finish reading?
 - [ ] Are cues, zooms in and out, punch-ins, slow inserts, replays and transitions effective where needed? Do they preserve the meaning of an action? Compare requested treatments with [supported controls](../workshop/EFFECTS.md#timing).
 
 ### 4. Pace and reading time
@@ -83,16 +84,17 @@ Stop before accepting if you still want any cut, sound, caption, or effect chang
 
 ### 5. Sense of place
 
-- [ ] Do wide views, transit and small daily details convey time and atmosphere? Are public place names accurate at each arrival?
+- [ ] Do wide views, transit and small daily details convey time and atmosphere?
+- [ ] Does the arrival heading move and clear before the verified public name and pin hold still at upper left for at least 800 ms? Check for repeated names or overlap with headings or diary lines.
 - [ ] Can viewers linger through a wordless scene and see the place after the diary line clears?
 - [ ] Do views, diary, waves, wind and street sounds flow together? Distinguish music permissions and support from what was actually used. Where music is supported, can we still hear speech and the place?
 
 ### Evidence and repairs
 
-In existing notes, record **revision and file · edit time · observation · problem and fix · recheck** at relevant points. Explain inapplicable items. Never waive an agreed requirement. Keep the separate [output confirmation](../workshop/BALANCED.md).
+In existing notes, record **revision and file · edit time · observation · problem and fix · recheck** at relevant points. Explain inapplicable items. Never waive an agreed requirement. Keep the separate [output confirmation](../workshop/BALANCED.md#output-checks). Check a detail showing only a subtitle, heading or reflection against the continuity requirement mapped to that cut. Credit the main title and the fixed pin only where each appears.
 
-- **Picture.** Give ranges and cadence when sampling. Inspect both sides of text entrances, holds and exits, quick expressions and transitions more closely. Read at normal speed when possible. If reading room remains uncertain, shorten the line or extend the picture. Restore a reaction lost at 12.5 fps with a 25 fps output of the same edit before sharing. Retain [mask checks](../workshop/FACES.md) on every required frame and all detail comparisons.
-- **Sound.** Distinguish listening from transcript and level inferences. Hold if [required cue](../workshop/EFFECTS.md#sound-evidence) presence or timing, dialogue meaning or a required listening judgment is uncertain. When only mix taste remains, give the user listening times and reasons.
+- **Picture.** Follow the roles, IDs, times and cues in `story.md` to the actual text. A single image cannot establish motion. Inspect multiple frames in sequence before entry, through movement and settling, during the reading hold and after clearance into the next reaction. Report the range and cadence of samples. Read at normal speed when possible. If reading room remains uncertain, shorten the line or extend the picture. Check any movement or reaction lost at 12.5 fps in a 25 fps output of the same edit before sharing. Retain [mask checks](../workshop/FACES.md) on every required frame and all detail comparisons.
+- **Sound.** Follow the [required cue procedure](../workshop/EFFECTS.md#sound-evidence). Without direct listening, compare timed waveforms or spectra of the actual decoded output and the matching authorized source for onset, distinctive pattern and release. Transcript or level changes alone are insufficient. Once the cue and timing are identified this way, use `technical / verified` if no listening judgment remains, or `technical / listen_pending` if only mix taste remains. Give listening times and reasons in the latter case. Hold delivery if a required cue, its timing, dialogue meaning or a required listening judgment remains uncertain.
 - **Repair.** Send the time and reason to the same Director. Fix an open draft in place. For a closed Pilot follow [single-side recovery](../workshop/BALANCED.md#pilot-repair). Give an adopted full edit a new revision. For an output-only failure preserve the edit and recover at the failed output step. Revisit both joins, linked teasers and payoffs, then the whole flow on the new result. Follow existing reapproval rules for changes after freeze.
 
 <a id="master-check"></a>
@@ -105,4 +107,4 @@ In existing notes, record **revision and file · edit time · observation · pro
 
 ## Keep reading
 
-[Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/production.md) · [Workspace and records](workspace.md) · [Recovering a local job](recovery.md)
+[Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/production.md) · [Workspace and records](workspace.md) · [Recovering a local job](recovery.md)

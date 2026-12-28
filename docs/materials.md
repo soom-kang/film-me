@@ -1,6 +1,6 @@
 # When to use an editing technique
 
-**English** · [한국어](materials.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.4
+**English** · [한국어](materials.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.5
 
 The seven techniques (`M01`–`M07`) are optional. The Director can choose or adapt them after reviewing the footage. Even when none fits, check [required treatments](../workshop/BALANCED.md) and scene context. You can describe the effect you want in chat without choosing each technique.
 

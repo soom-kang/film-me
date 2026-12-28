@@ -1,6 +1,6 @@
 # 장면에 맞는 편집 기법 고르기
 
-[English](materials.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.4
+[English](materials.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.5
 
 Film Me의 일곱 가지 기법(`M01`~`M07`)은 선택 사항입니다. 감독이 촬영분을 살펴보고 기법을 고르거나 변형합니다. 이 목록을 쓰지 않는 장면에서도 [필수 연출](../workshop/BALANCED.ko.md)과 앞뒤 맥락은 따로 확인합니다. 사용자는 원하는 느낌만 채팅에 적어 주세요.
 

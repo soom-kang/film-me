@@ -1,10 +1,10 @@
 # Film Me
 
-**English** · [한국어](README.ko.md) · [Explore the guides](docs/README.md) · 1.5.4 · [v1.5.4 release notes](docs/updates-v1.5.4.md)
+**English** · [한국어](README.ko.md) · [Explore the guides](docs/README.md) · 1.5.5 · [v1.5.5 release notes](docs/updates-v1.5.5.md)
 
 **Film Me makes Korean travel and everyday vlogs on your Mac.** It reads the originals without modifying them and renders the Pilot, full preview and final `master.mp4` locally.
 
-Film Me 1.5.4 pairs with Film Flow `1.5.4`, workflow `v8`, Workshop contract `1.5` and engine `7`. Keep existing films on their original versions, owner, sessions and workspace.
+Film Me 1.5.5 pairs with Film Flow `1.5.5`, workflow `v8`, Workshop contract `1.5` and engine `7`. Keep existing films on their original versions, owner, sessions and workspace.
 
 <a id="how-a-film-is-made"></a>
 <a id="set-up-a-mac"></a>
@@ -27,9 +27,9 @@ Once the footage is designated, start with the single line below. Otherwise add 
 $film-flow
 ```
 
-Both Directors edit one event using caption emphasis, kinetic type, [local sound effects](workshop/EFFECTS.md#preparing-vlog-sounds), zoom, connected cuts and location pins. Preserve dialogue and ambience with no added music. “Location sound only” also disables SFX.
+Both Directors edit one event using caption emphasis, kinetic type, [local sound effects](workshop/EFFECTS.md#preparing-vlog-sounds), zoom and connected cuts. An animated arrival heading clears before the location pin and name hold still. Preserve dialogue and ambience with no added music. “Location sound only” also disables SFX.
 
-The full film opens with a [teaser of about 20–30 seconds](docs/creative-direction.md#opening), then a separate title. Save the reason for the laugh for the main story. Keep the expression and pause after a line. Use [first-person diary lines](docs/creative-direction.md#diary) over travel and scenery to carry the story forward. Let the story set its length. [Check the actual file](docs/delivery.md#story-checks) for missed reactions and time to take in the view.
+The full film opens with a [teaser of about 20–30 seconds](docs/creative-direction.md#opening), then a separate shot where the [main title rises and a subtitle follows when it adds context](docs/creative-direction.md#kinetic-type). Save the reason for the laugh for the main story. Keep the expression and pause after a line. Use [first-person diary lines](docs/creative-direction.md#diary) over travel and scenery to carry the story forward. Let the story set its length. [Check the actual file](docs/delivery.md#story-checks) for missed reactions and time to take in the view.
 
 For example, keep A's timing and ask for B's captions at a smaller size. The same Director carries that choice through the film. The first full `balanced` preview is for feedback. The `conform` bundle is for approval. The edit clock stays at 25 fps throughout.
 
@@ -74,4 +74,4 @@ Never create or restore validation or test code. The [same rules](AGENTS.md) app
 
 ## Film Flow
 
-[What Film Flow directs](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/architecture.md) · [Working with Film Me](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/film-me.md) · [From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/workflow.md) · [Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/models.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/observation.md) · [Operating skills](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/skills.md)
+[What Film Flow directs](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/architecture.md) · [Working with Film Me](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/film-me.md) · [From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/workflow.md) · [Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/models.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/observation.md) · [Operating skills](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/skills.md)

@@ -1,6 +1,6 @@
 # Recording events, reactions and places in `moments.md`
 
-**English** · [한국어](MOMENT.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.4
+**English** · [한국어](MOMENT.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.5
 
 Use the source clock to record each event. Write the start and end in integer milliseconds, including the start and excluding the end. Separate what you saw or heard from transcripts and levels. Name the gaps and the next owner.
 
@@ -35,7 +35,7 @@ Copy this Markdown block into `moments.md` for each observed event. Omit legacy 
 | Indirect evidence | 100 ms `rms_dbfs` levels and `--transcribe` text with status |
 | Gaps | Unobserved spans, inter-frame gaps, unverified sound qualities, skipped files |
 | Event boundaries | Trigger, action, response and source time when the reaction changes or settles. Note any missing setup or response. |
-| Place and sound | Relevant clues such as travel direction, a wide view, a small action or the extent of location sound |
+| Place and sound | Relevant clues such as a movement that could cue a heading, a view that shows arrival, a verified public place name or the span of continuous location sound |
 | Ownership | Current writer and next owner at handoff |
 ```
 

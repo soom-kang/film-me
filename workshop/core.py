@@ -27,7 +27,7 @@ SINGLE = "1.4"
 BALANCED = "1.5"
 DIRECT_CONTRACTS = (SINGLE, BALANCED)
 SINGLE_SKILLS = ("1.4.0", "1.4.1")
-BALANCED_SKILLS = ("1.5.0", "1.5.1", "1.5.2", "1.5.3", "1.5.4")
+BALANCED_SKILLS = ("1.5.0", "1.5.1", "1.5.2", "1.5.3", "1.5.4", "1.5.5")
 CONTRACTS = {number: {"skill_version": SINGLE_SKILLS[-1] if number == SINGLE else f"{number}.0",
                       "workflow": "v7", "workshop_contract": number, "engine": ENGINES[number]}
              for number in ("1.1", "1.2", "1.3", SINGLE)}

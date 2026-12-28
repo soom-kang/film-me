@@ -1,12 +1,12 @@
 # How a scene is composited
 
-**English** · [한국어](graphics.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.4
+**English** · [한국어](graphics.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.5
 
 For v8, show the required direction in **both Pilots**. A common set of local tools supports emphasized captions, animated type, cleared sound effects, Zoom, cutaways or transitions, and a top-left location pin. Check the final words, movement, framing and sound at each matching moment. Carry the user's choices into the full edit.
 
-Use [the 1.5 effect fields](../workshop/EFFECTS.md). Pilot and micro edits may use built-in type presets and named motions only for graphic styling. Reserve overlays, composites and custom graphics for the full film. Confirm place names from signs, filming records or the user. Show only a permitted broader area for sensitive locations. Set `titles[].pin` for a stationary label on first arrival, a move or a return. Keep dialogue, diary lines and place names out of artwork.
+Use [the 1.5 effect fields](../workshop/EFFECTS.md). Pilot and micro edits may use built-in type presets and named motions only for graphic styling. Reserve overlays, composites and custom graphics for the full film. Confirm place names from signs, filming records or the user. Show only a permitted broader area for sensitive locations. Animate a short heading on first arrival, a move or a return. Once it clears, fix the name and pin at upper left with `pin:true`. Keep dialogue, diary lines and place names out of artwork.
 
-Give lower speech captions and an [upper diary line](../workshop/EFFECTS.md#diary) distinct looks. Use unpinned `aside` for the diary and a separate shot and style for the episode title. Keep titles, place pins and diary lines apart in time. Move the diary if it covers eyes, hands or a sign at output size, or competes with dialogue for reading time.
+Bring in the [main title and smaller subtitle](../workshop/EFFECTS.md#kinetic-type) as separate, successive entries on the title shot. Keep speech low and grounded diary lines high in lighter `aside` type. Separate all `titles[]` in time, including pins. Check at playback size during motion and after settling. Adjust length or placement in time if text covers eyes, hands or a sign, or competes with speech.
 
 ![A final mask can cover both the picture and the captions below it.](figures/graphics.svg)
 

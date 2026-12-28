@@ -1,6 +1,6 @@
 # Files across the nine stages
 
-**English** · [한국어](workflow.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.4
+**English** · [한국어](workflow.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.5
 
 <a id="the-harbor-film"></a>
 <a id="one-message"></a>
@@ -19,7 +19,7 @@
 <a id="observation-and-comparison"></a>
 <a id="graphics-and-changes"></a>
 
-Film Flow and Film Me `1.5.4` use workflow `v8`, Workshop contract `1.5` and engine `7` in the selected workspace. Users give goals, limits and three decisions in chat. The original Coordinator runs [Workshop](../workshop/BALANCED.md). Originals stay read-only. Each assigned folder has one writer. Work below is relative to `work/film-flow/RUN_ID/` unless noted.
+Film Flow and Film Me `1.5.5` use workflow `v8`, Workshop contract `1.5` and engine `7` in the selected workspace. Users give goals, limits and three decisions in chat. The original Coordinator runs [Workshop](../workshop/BALANCED.md). Originals stay read-only. Each assigned folder has one writer. Work below is relative to `work/film-flow/RUN_ID/` unless noted.
 
 ## Stage inputs and outputs
 
@@ -62,4 +62,4 @@ Keep the [v7 stage diagram](figures/workflow.svg) with earlier Runs. Resume each
 
 ## Keep reading
 
-[From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/workflow.md) · [Opening footage](ingest.md) · [Cuts and timing](editing.md) · [Delivery and acceptance](delivery.md)
+[From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/workflow.md) · [Opening footage](ingest.md) · [Cuts and timing](editing.md) · [Delivery and acceptance](delivery.md)
