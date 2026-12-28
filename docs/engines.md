@@ -1,8 +1,8 @@
 # Engines, media tools and runtimes
 
-**English** · [한국어](engines.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.3
+**English** · [한국어](engines.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.4
 
-Film Me runs core media tools locally on Apple Silicon macOS and isolates new graphics inside an optional offline render VM. Film Me 1.5.3 downloads nothing at runtime, so a missing binary or staged model stops only its dependent operation.
+Film Me runs core media tools locally on Apple Silicon macOS and isolates new graphics inside an optional offline render VM. Film Me 1.5.4 downloads nothing at runtime, so a missing binary or staged model stops only its dependent operation.
 
 [Tools on the Mac](#tools-on-the-mac) · [Two renderers in the offline VM](#two-renderers-in-the-offline-vm) · [When a missing tool stops the edit](#when-a-missing-tool-stops-the-edit)
 
@@ -18,7 +18,7 @@ The operator prepares locked packages with `uv sync --offline --frozen` (`offlin
 | Workshop CLI | Local Run, observation, composition, export | Brief to Master | Requests, `edit.json` to samples, previews, `master.mp4` | Required. Blocks all Run steps | `.venv/bin/python -m workshop` (`workshop/__main__.py`, `workshop/core.py`, `workshop/production.py`) |
 | `ffprobe` | Local track and PTS probe | Ingest, Discover, Edit, Polish, Master | Originals to metadata, PTS | Required. Halts stream reads | `ffmpeg-full` (`workshop/library.py`, `workshop/samples.py`) |
 | FFmpeg | Local extract, convert, composite, render | Ingest, Discover, Pilot to Master | Originals, `edit.json` to frames, WAV, previews, `master.mp4` | Required. Halts media work | `ffmpeg-full` (`libass`, `zimg`, `libx264`) (`workshop/samples.py`, `workshop/compose.py`, `workshop/render.py`) |
-| `ffplay` | Local host playback | Review | Local video to host playback | Part of the documented setup. Local playback cannot establish model listening | `ffmpeg-full` (`workshop/library.py`) |
+| `ffplay` | Local host playback | Review | Local playback and [cue waveform or frequency comparison](../workshop/EFFECTS.md#sound-evidence) | Part of the documented setup. Local playback cannot establish model listening | `ffmpeg-full` (`workshop/library.py`) |
 | OpenCV and YuNet | Detect faces and landmarks, then track with IoU and EMA | Pilot, Edit, Polish | Selected intervals to scene-local tracks and positions | Automated tracking. Confirm manual positions if the model is unavailable | `opencv-python-headless==4.13.0.92`, `face_detection_yunet_2023mar.onnx`, `workshop/face_tracks.py` |
 | FilmVision | Composite feathered elliptical masks on source layers | Pilot, Edit, Polish, Master | Masks and footage to blurred frames | When masking is requested. Master reuses frozen masks | Swift, Core Image, `cache/filmvision/`, `workshop/bridge.py`, `workshop/blur.py` |
 | `mlx-whisper` | Local Korean speech timestamps | Discover, Pilot, Edit | Audio to transcript intervals | Optional. Missing cache stops transcription only, never implies silence | `mlx-whisper==0.4.3`, `mlx-community/whisper-large-v3-mlx` in Hub cache (`~/.cache/huggingface/hub` or `HF_HUB_CACHE`), `HF_HUB_OFFLINE=1` (`workshop/observe.py`, `workshop/samples.py`) |

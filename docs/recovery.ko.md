@@ -1,6 +1,6 @@
 # 제작이 멈췄을 때 이어 가는 법
 
-[English](recovery.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.3
+[English](recovery.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.4
 
 렌더나 도구 실행이 멈추면 Film Me는 `input/`의 읽기 전용 원본, 이미 완료한 모든 편집, 시안, 시사본, 납품본과 무관한 장면을 그대로 보존합니다. 원인을 해결한 뒤 완료된 파일을 덮어쓰지 않고 영향을 받은 가장 좁은 지점에서 재개합니다.
 
@@ -21,7 +21,7 @@ Film Me 루트에서 실행하는 `.venv/bin/python -m workshop`을 아래에서
 
 ## 실패 원인과 안전한 재개 지점
 
-| v1.5.3에서 멈춘 지점 | 보존할 내용 | 이어 갈 작업 |
+| v1.5.4에서 멈춘 지점 | 보존할 내용 | 이어 갈 작업 |
 |---|---|---|
 | 권한과 입력이 같은 상태에서 `survey` 중단 | `completed`, `cursor`와 첫 페이지의 `skipped` | 읽기 오류를 고친 뒤 발급 중이었다면 실패한 `offset`부터 잇습니다. `phase:page_check` 오류 또는 응답 유실은 `page_offset`부터 다시 엽니다. |
 | 발급·페이지 확인 중 원본 교체 등으로 `replan_required:true` 표시 | `completed_count`와 중단 사유 | Workshop이 이전 경로를 숨깁니다. 기존 `cursor`를 버리고 원본 판, 배정과 제한을 확인한 뒤 남은 작업을 다시 계획합니다. |
@@ -36,7 +36,8 @@ Film Me 루트에서 실행하는 `.venv/bin/python -m workshop`을 아래에서
 | 시안에 쓰인 원본 변경 | 무관한 장면과 변경되지 않은 원본 | 해당 경로로 `start`를 다시 실행한 뒤 시안부터 다시 만들어 승인 1 재확인 |
 | 본편에만 쓰인 원본 변경 | 시안 방향, 승인 1과 무관한 장면 | 해당 경로로 `start`를 다시 실행한 뒤 새 revision을 만들어 승인 2 재확인 |
 | 작품에 쓰지 않은 원본 변경 | 무관한 편집과 소리 | 전편 검토 전에 해당 조사 근거와 판단 갱신 |
-| 요청 만료, 실패, 취소 | 마지막 채택 상태와 완료된 렌더 | 늦게 도착한 결과는 제외하고 새 요청 ID 배정, 감독 편집은 새 폴더 사용 |
+| 시안 한쪽의 배정 실패 또는 채택 후 출력에서 드러난 편집 문제 | 원래 기록과 상대의 유효한 확인 | 익명 쌍 생성 전 [같은 근거로 한 번만 교체](../workshop/BALANCED.ko.md#pilot-repair)합니다. 이미 쌍을 만들었거나 한도를 썼으면 비교를 보류합니다. |
+| 그 밖의 요청 만료, 실패, 취소 | 마지막 채택 상태와 완료된 렌더 | 늦은 결과를 제외하고 필요하면 새 요청 ID와 폴더를 사용합니다. |
 | Scout, Close look, Audience 불가 | 진행 중인 Run과 로컬 파일 | 선택 역할을 생략하고 계속 진행 |
 | 필수 감독 중 한 명이라도 불가 | 로컬 준비 상태와 `brief.md` | 제약을 설명하고 모델을 바꾸지 않은 채 멈춤 |
 
@@ -48,7 +49,7 @@ Film Me 루트에서 실행하는 `.venv/bin/python -m workshop`을 아래에서
 
 `workshop task` 응답에서 `send`가 `true`일 때만 Orca로 작업을 한 번 보냅니다(`false`는 같은 요청이 이미 있음을 뜻합니다). Orca가 작업 상태를 확인하지 못하면 `update`로 `unknown`을 기록하고 재전송하지 않은 채 보류합니다. 연결된 비교 후보의 상태가 `unknown`이면 상대 후보의 시안용 관찰도 보류하며, 취소는 Orca가 중지를 확인한 뒤에만 기록합니다.
 
-전체 시안이나 시사본은 `worker_done` 성공 후 결과를 읽고 `adopted`가 `true`임을 확인해야 렌더합니다. `expired` 요청은 `adopted`가 `false`로 닫히며 늦게 온 결과는 반영하지 않습니다. `result`를 기록한 뒤 `edit.json`이 바뀌었다면 새 요청 ID와 폴더를 쓰고 수정 결과를 다시 채택합니다.
+시안이나 시사본은 실제 `worker_done` 이후 결과와 `adopted:true`를 확인하고 만료되지 않았을 때만 렌더합니다. 인계 전에 만료된 요청은 `adopted:false`로 닫힙니다. 채택 뒤 만료된 경우에도 과거 성공 기록을 다시 쓸 수 없습니다. `result` 뒤 편집을 바꾸려면 위 표에 따라 새 배정에서 수정하고 다시 채택합니다. 최신 성공 Master도 [실제 파일 검수](delivery.ko.md#master-check)를 마친 뒤에만 경로를 안내합니다.
 
 도구, 코덱, 추출, 전사 오류는 비밀값과 개인 경로를 빼고 `clip-03` 같은 별칭을 써서 정확한 단계와 함께 보고합니다. Technical recovery(`gpt-6.2-sol`, `medium`)는 기술 자문만 제공합니다. 얼굴 추적이 실패하면 필요한 구간 전체의 [가림을 복구](face-blur.ko.md)하거나 더 안정적인 구도를 씁니다.
 
@@ -58,4 +59,4 @@ Film Me 루트에서 실행하는 `.venv/bin/python -m workshop`을 아래에서
 
 ## 함께 읽기
 
-[작업 재개와 재제작](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/recovery.ko.md) · [작업공간과 기록](workspace.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md) · [이전 계약으로 재개하기](legacy.ko.md)
+[작업 재개와 재제작](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/recovery.ko.md) · [작업공간과 기록](workspace.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md) · [이전 계약으로 재개하기](legacy.ko.md)

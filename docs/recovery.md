@@ -1,6 +1,6 @@
 # Recovering after a failure
 
-**English** · [한국어](recovery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.3
+**English** · [한국어](recovery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.4
 
 When rendering or a tool call stops, Film Me preserves read-only originals in `input/`, every finished edit, Pilot, preview, and master file, and all unrelated scenes. You fix the cause and resume from the narrowest affected checkpoint without overwriting completed work.
 
@@ -21,7 +21,7 @@ Read [the v8 command reference](../workshop/BALANCED.md) and run `workshop task 
 
 ## Failure causes and safe resume points
 
-| v1.5.3 interruption | Keep | Resume |
+| v1.5.4 interruption | Keep | Resume |
 |---|---|---|
 | Interrupted `survey` with unchanged permissions and inputs | `completed`, the `cursor` and first-page `skipped` | Repair the read failure. Resume issuance at the failed `offset`. Reopen a lost page or a failed `phase:page_check` at `page_offset`. |
 | `replan_required:true`, including a source replacement during issuance or page checks | `completed_count` and the cause | Workshop withholds the paths. Discard the cursor and recheck the revision, assignment and limits before planning the remaining work. |
@@ -36,7 +36,8 @@ Follow the [survey recovery](../workshop/COVERAGE.md) and [render recovery](../w
 | Source used in Pilot changed | Unrelated scenes and untouched originals | Run `start` on that path, rebuild Pilot, and confirm approval 1 again |
 | Source used only in full edit changed | Pilot direction, approval 1, and unrelated scenes | Run `start` on that path, rebuild in a new revision, and confirm approval 2 again |
 | Unused source changed | Unrelated edits and sound | Renew affected survey evidence and decisions before full review |
-| Task expired, failed, or cancelled | Last adopted state and finished renders | Ignore late output and assign a fresh task ID and a new Director folder for an edit |
+| One Pilot assignment failed or output review revealed an editorial issue after adoption | Actual outcome and valid peer confirmation | [Replace the affected side once on the same evidence](../workshop/BALANCED.md#pilot-repair) before pairing. Hold comparison if already paired or the retry is spent. |
+| Other expired, failed or cancelled tasks | Last adopted state and finished renders | Ignore late output and use a new task ID and folder if needed |
 | Scout, Close look, or Audience unavailable | Active run and local files | Skip the optional role and continue |
 | Either required Director unavailable | Local preparation and `brief.md` | Explain the constraint and stop without swapping models |
 
@@ -48,7 +49,7 @@ Suppose revision `r01`, featuring the delayed laugh on `S001`, holds approval 2 
 
 Dispatch work in Orca once only when `workshop task` returns `send` as `true` (`false` means the request already exists). If Orca cannot confirm a task state, record `unknown` with `update` and hold without resending. When a linked comparison candidate is `unknown`, pause the other candidate's pilot observation. Cancel only after Orca confirms the stop.
 
-Render full Pilots or previews only after a successful `worker_done`, reading its output, and confirming `adopted` as `true`. An `expired` request closes with `adopted` as `false` and its late output stays excluded. If `edit.json` changes after recording `result`, use a fresh task ID and folder, then adopt the corrected result.
+Render a Pilot or preview only after actual `worker_done`, review of the result and confirmation of an unexpired `adopted:true`. A task expiring before handoff closes with `adopted:false`. Expiry after adoption also prevents reuse of the earlier success. For an edit change after `result` follow the table above, obtain a fresh assignment and adopt the replacement. Share the latest successful Master path only after [actual file review](delivery.md#master-check).
 
 Report tool, codec, extraction, or transcription errors with the exact step after removing secrets and personal paths, using aliases such as `clip-03`. Technical recovery (`gpt-6.2-sol`, `medium`) gives technical advice only. If tracking fails, [repair the mask](face-blur.md) across the required interval or choose a more reliable framing.
 
@@ -58,4 +59,4 @@ Stop when a task remains `unknown`, when a required Director or offline render V
 
 ## Keep reading
 
-[Resume or restart](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/recovery.md) · [Workspace and records](workspace.md) · [Workshop CLI and edit.json](../workshop/README.md) · [Earlier contracts](legacy.md)
+[Resume or restart](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/recovery.md) · [Workspace and records](workspace.md) · [Workshop CLI and edit.json](../workshop/README.md) · [Earlier contracts](legacy.md)

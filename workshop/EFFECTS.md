@@ -13,7 +13,7 @@ Keep `output` at `{"width":1920,"height":1080,"fps":"25/1"}` and `music` at `[]`
 
 ## Text and graphics
 
-Keep the [caption timing](README.md#captions) rules and supply confirmed locations in `titles[].text`. Caption and title times are absolute edit milliseconds. The following fragments assume that the audio cut starts at both source and edit time zero.
+Keep the [caption timing](README.md#captions) rules and distinguish speech, diary lines, titles and places below. Caption and title times are absolute edit milliseconds. The following fragments assume that the audio cut starts at both source and edit time zero.
 
 ```json
 {
@@ -29,11 +29,46 @@ Keep the [caption timing](README.md#captions) rules and supply confirmed locatio
 | Field | Allowed values and checks |
 | --- | --- |
 | `captions[].emphasis` | One nonempty phrase appearing exactly once on one line. Workshop highlights those characters. |
-| `captions[].motion` | `none`, `rise-small`, `soft` or `pop`. The caption can move while a word is highlighted. Choose motion here or on the referenced style. Allow 400 ms of reading time after motion or for static emphasis. |
+| `captions[].motion` | `none`, `rise-small`, `soft` or `pop`. The caption can move while a word is highlighted. Choose motion here or on the referenced style. The minimum hold after motion or for static emphasis is 400 ms. Assess reading time separately. |
 | `titles[].pin` | Boolean, default `false`. Draws the built-in vector pin beside a stationary upper-left title for at least 800 ms. Keep the default left alignment and top margin. Exclude this title from composites. |
 | `graphics[]` for Pilot and combination | Only `id`, `engine:"type"`, `preset` (`plain`, `aside`, `place`), `font:"local-ko-01"` and a named `motion` as above. Link by `style_ref`. Custom overrides, motion arrays, overlays, composites and graphic code are unavailable. |
 
 Check the actual line breaks, contrast, place spelling and motion at playback size. Review both sides of every overlap, including all masks. The six built-in demonstrations work locally. Additional artwork for a full edit follows the [offline VM procedure](renderer/README.md). Workshop sends 25 fps jobs for 1.5 and retains 30 fps jobs for earlier contracts. The VM renderer hash and returned stream must match. Hold the affected effect if the compatible VM is unavailable. Never run the bundle on the host.
+
+<a id="diary"></a>
+
+## Speech and diary lines
+
+| Use | Edit fields | Rendering and review |
+| --- | --- | --- |
+| Spoken line | Bind `captions[]` to `audio_cut_id` and source `speech_in_ms` and `speech_out_ms`. | Default to the bottom. Use `cue` for speech timing. Preserve meaning and keep the last word from appearing too early. |
+| Diary or reflection | Put a unique `id`, `text`, `in_ms`, `out_ms`, `pin:false` and `style_ref` in the cut's `titles[]`. | Use lighter type at upper left. Link its ID, source evidence, edit time and added context in `story.md`. Never invent speech fields. |
+| Episode title | Use `titles[]` with `pin:false` on its own title cut, styled differently from a reflection. | Confirm `effect:"title"` on this cut only. The engine also recognizes an unpinned reflection as a title candidate. Inspect the words and time. |
+| Place | Use `titles[].text` and `pin:true` for a verified, shareable name. | Fix at upper left on arrival or location change. Keep separate in time from diary lines and episode titles. |
+
+The diary's `style_ref` points to an `id` in top-level `graphics[]`. Start with `engine` set to `type`, `preset` to `aside`, `font` to `local-ko-01` and `motion` to `none` or `soft`. A moving diary line cannot meet the emphasis or kinetic speech requirement.
+
+`titles` cannot overlap anywhere in the edit. Each is limited to two lines and 80 characters. Write one thought at a time. Separate competing speech and diary lines in time. If text draws the eye away from a reaction, shorten it or extend the picture. At display size inspect the view before the line, the settled text and the clear tail. Follow the [diary voice and evidence guide](../docs/creative-direction.md#diary).
+
+<a id="timing"></a>
+
+## Timing a treatment
+
+| Cue | Supported choice | Limits and checks |
+| --- | --- | --- |
+| Unexpected word | Use `emphasis` on its spoken phrase with `pop` or `rise-small`. Clear with `out_ms` after reading. | Preserve speech sync. If the keyword comes late, divide at real spoken phrases. Emphasis is visible from the caption's first frame. |
+| A feeling unfolds | Enter with `soft` or leave still. In the full edit, `type` keys can ease position and opacity. | Minimum opacity is 0.6. Allow at least 400 ms after the last motion. There is no dedicated exit preset or complete text fade-out. |
+| Changing expression | Start `video.zoom` in the original framing. Use `ease:"cut"` on the target key for a punch-in, then `smooth` back to both people. | `at_ms` is cut-relative. Peak scale must reach 1.3 or more. Center both axes at 0.5 for a return to 1×. Recheck sharpness, the listener and mask edges. |
+| Fleeting action | Revisit the source span briefly under a distinct cut ID or use [supported slow motion](#edit-clock). | Make the replay evident. Avoid accidental double speech or cues. Check masks at the new placement. Keep conversation at real speed. |
+| A moment needs a hold or a different pace | An authorized still can hold for `video.duration_ms`. Adjust rhythm through cut lengths and transitions. | Arbitrary video freezes and variable speed ramps are unavailable. Keep an unachievable mandatory treatment on hold. |
+
+<a id="sound-direction"></a>
+
+## Ambience and music
+
+Choose the sound that opens a view and the entry of the next line. Leave space to hear wind and waves. If a score would help, note where it would enter, where to lower it and when to clear it before speech. Using music requires an authorized recording, rights, a supported music track and mix review.
+
+The current contract accepts only `music:[]`. Use ambience for an optional music passage and report the omission. Hold a mandatory music request. Never route music through cues or another input. “No music” retains permitted SFX. Requests for location sound only, no SFX or silence exclude added cues.
 
 ## Local sound permissions
 
@@ -76,4 +111,29 @@ The following top-level fragment illustrates placement. `paper_01` is an example
 
 Workshop mixes dialogue, location sound and cleared cues together. It does not render separate comparison mixes or judge audio quality automatically.
 
-Listen for each cue’s timing and tail and for the end of the line or laugh in the actual output. Lower or replace a cue that masks dialogue. Hold the interval if a required effect is uncertain. When only mix preference remains, record the listening time in the [handoff](BALANCED.md).
+<a id="sound-evidence"></a>
+
+### Confirm required cues in actual files
+
+The Coordinator checks only locally permitted files and intervals. `survey --edit` and `observe --edit` levels precede encoding. `observe --preview` belongs to the first full-film Audience. Workshop produces no report identifying cues in the final AAC.
+
+**1. Locate the expected sound and time.** Keep `basis`, `render_id` and `path` from `pilot` or `preview` together. Match `task` and `rendition.render_id` in `binding.json` beside this `preview.mp4`. Read `cut`, `asset_id`, `sha256`, `gain_db`, global `ms=[a,b)` and `samples` (48 kHz) from `timeline.json` under `sfx[]`. Match IDs, hashes and rights against `sfx` and `palette.sfx` in this render's `frozen/graphics.json` and the Run's `private/sfx/catalog.json`. Take the first `b−a` ms of `<asset_id>.wav` beside the catalog as reference. The hash identifies the approved asset. Establish its presence in the output separately.
+
+| Actual file | Time and reference |
+| --- | --- |
+| Main file and `details[].path` | Keep global time on the main file. Convert `details[].frames` as below for each detail. |
+| Both anonymous copies | Only the owner looks up each public filename's `place` and `render_id` under `members` in `receipts/neutral-map-PAIR_ID.json`. Check each copy itself against its Pilot timeline. Keep the map private. |
+| User extracts at `files[].path` | Convert each `frames` separately. For `supplement` use the bound full render's timeline. For `interim` use `sfx[]` in the edit matching `edit` in the adjacent `binding.json`, with `a = 40 × spans[cut][0] + start_ms` and `b = a + duration_ms`. Use `spans` from that binding. Hold on an uncertain match. |
+| Master | Use the Approval 2 `conform` timeline and check the returned `file` of the latest successful attempt afresh. A screening judgment cannot clear Master audio. |
+
+For a detail or excerpt with global frames `[A,B)` intersect `[a,b)` with `[40A,40B)`. From the intersection endpoints subtract `40A` for file-local ms and `a` for reference ms. The global clock remains 25 fps even on proxies. Follow tails across a cut within the permitted scope.
+
+**2. Compare the actual output interval.** Use `listening` only after hearing this file through a permitted route and checking the cue against its intended timing. For technical evidence compare **time-referenced local waveform or frequency displays** of the decoded output and corresponding reference. With the [installed ffplay](../docs/engines.md) open each file locally (`-protocol_whitelist file`), mute player output (`-volume 0`) and view `-showmode waves` or `-showmode rdft` alongside the `-stats` playback clock. Divide ms by 1,000 to compare the clock in seconds. Use `-ss` only to seek nearby. Inspect from before onset through release. Identify a distinctive attack, pulse spacing or frequency movement and decay matching the reference at the expected time and distinct from surrounding sound. A level change, player launch or approximate seek alone is insufficient.
+
+If timing is too coarse or other sounds obscure the signature, withhold technical confirmation. Rely only on displays actually inspected with authorized tools and access. Stop if the display is inaccessible or sound access prohibited. This procedure grants no `--audio` access, WAV or screen transmission to models or new media scope.
+
+**3. Act on the evidence.** Note the file identifier, cue, global and local times, observed or heard features and limits in existing notes. For [`kind=output` targets](BALANCED.md#output-checks) only, use `value.checks` with the `sfx` requirement and **global** frames inside its anchor cut overlapping the effect. Add `detail_index` for details. If a piece contains only a tail beyond its anchor cut, note the tail and confirm the piece on another item actually checked in it. Hold if none qualifies. Review copies and Master to the same standard and use notes only for that review.
+
+- Use `listening / verified` after direct hearing resolves the required judgment. Use `technical / verified` for a distinctive presence and timing match with no listening judgment due. If only mix preference remains after that match, use `technical / listen_pending` and give the user file times and reasons. Technical evidence cannot establish perceived clarity or balance.
+- A confirmed omission is `missing`. Confirmation stops at `2 review / missing_effect`. For masked dialogue or wrong timing return the interval for level or placement repair and check the new file.
+- If identity, required listening or dialogue meaning remains uncertain, record no success. Treat as `review` when another permitted check can settle it or `blocked` without such a route. Explain the reason and withhold file, path, `shown` and approval until resolved.

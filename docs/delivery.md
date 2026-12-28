@@ -1,8 +1,8 @@
 # Finding your final film file
 
-**English** · [한국어](delivery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.3
+**English** · [한국어](delivery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.4
 
-Film Me 1.5.3 delivers one `output/film-flow/RUN_ID/rNN/aNN/master.mp4` at 1080p25 by default. Captions as separate files, chapters and shorter edits are on request.
+Film Me 1.5.4 delivers one `output/film-flow/RUN_ID/rNN/aNN/master.mp4` at 1080p25 by default. Captions as separate files, chapters and shorter edits are on request.
 
 1. Compare the anonymous Pilots at matching moments. Select a base and any elements to borrow from the other cut. An optional combination can clarify that choice before Approval 1.
 2. Give feedback on the full `balanced` file. It can be 540p or 360p at 25 or 12.5 fps. If an expression drops out at 12.5 fps, ask to see that passage at 25 fps. Approval 2 applies only to the complete 720p25 `conform` screening with every agreed 1080p25 detail.
@@ -40,7 +40,7 @@ Suppose you approve full preview `r01`, where a speaker asks "Shall we go now?" 
 
 ## Checking, accepting, and keeping the file
 
-- **Check the reported path.** The Coordinator gives you the exact path of the finished `master.mp4` and tells you plainly if nobody has watched it yet. You never submit viewing proof, hashes, or terminal commands.
+- **Open the file at the reported path.** The Coordinator shares the exact path of the latest successful Master and the scope of review after the [required checks](#master-check). You never submit viewing proof, hashes or terminal commands.
 - **Accept in chat.** Your plain acceptance in chat records approval 3 against the latest successful file and completes the film. If the file is missing or changed before acceptance, hold acceptance and check the frozen inputs before another attempt.
 - **Keep project folders intact.** Archive your accepted `master.mp4` and manage backups of originals in `input/`. Earlier previews and attempts stay untouched, and keeping `work/film-flow/RUN_ID/` preserves the work record. A completed film stays closed.
 
@@ -51,10 +51,58 @@ Suppose you approve full preview `r01`, where a speaker asks "Shall we go now?" 
 
 Stop before accepting if you still want any cut, sound, caption, or effect change, and ask for a new revision (a change of overall direction returns to Pilot and approval 1). Stop before rendering if output conditions stated with the preview need to change, because the Coordinator must ask you first. Approval 3 finishes the local file only and never authorizes publishing or outside delivery without a separate explicit request. Next, open the reported `master.mp4`, watch and listen to the end, and reply in chat to accept it or request edits.
 
+<a id="story-checks"></a>
+
 ## Before delivery
 
-The owner matches each moment in the anonymous copies to the chart. On the full film and details, inspect picture and sound timing, dialogue over sound effects and the requested face masks. Rendering a file cannot establish that anyone watched or heard it. Hold delivery and report the time and reason if a required scene or sound remains uncertain.
+**Before requesting a render**, the Director follows adjacent ranges of the composition in order. Apply the questions to each episode and fix weak passages. **After rendering and before sharing**, the Coordinator follows the actual files for this revision and applies the same questions. Notes, render success and effect counts cannot establish quality. Match the shared moments in each anonymous Pilot to the chart. Check how the requested elements work together throughout a micro cut. Cover the full film from opening to end, every detail in the approval bundle and the actual 1080p Master against the freeze.
+
+### 1. Highlights
+
+- [ ] Does the teaser run about 20–30 seconds excluding the title? If it differs, is there a reason in this film or request?
+- [ ] Does each glimpse leave a question without giving the key joke or answer away in speech, text or the background?
+- [ ] Can you locate the answer later and recognize the chronological start after the title?
+
+### 2. Story and diary
+
+- [ ] Can a newcomer follow the setup, choices and outcome of each episode and orient themselves across time and place changes?
+- [ ] Do lines and late reactions, setups and callbacks, and changes of feeling still connect?
+- [ ] Do [diary lines](creative-direction.md#diary) add context or reflection that speech skips? Are their evidence and voice clear and their appearance distinct from speech, titles and pins?
+
+### 3. Effects and humor
+
+- [ ] Did a surprise, expression or recurring action pass unnoticed? Would different timing or a callback bring it out?
+- [ ] Do emphasis and kinetic entrances, holds and exits support the exchange without tipping the ending?
+- [ ] Are cues, zooms in and out, punch-ins, slow inserts, replays and transitions effective where needed? Do they preserve the meaning of an action? Compare requested treatments with [supported controls](../workshop/EFFECTS.md#timing).
+
+### 4. Pace and reading time
+
+- [ ] Can viewers understand the situation before the cut? Did a duration target cost a question, answer, laugh, quiet pause or aftermath?
+- [ ] At display size, is there time to read once and look back at the face or view? Is the line clear of faces, hands, masks and other text?
+- [ ] Is there room to rest after a busy stretch? Does a slower stretch give us a change in expression, light or sound to stay for?
+
+### 5. Sense of place
+
+- [ ] Do wide views, transit and small daily details convey time and atmosphere? Are public place names accurate at each arrival?
+- [ ] Can viewers linger through a wordless scene and see the place after the diary line clears?
+- [ ] Do views, diary, waves, wind and street sounds flow together? Distinguish music permissions and support from what was actually used. Where music is supported, can we still hear speech and the place?
+
+### Evidence and repairs
+
+In existing notes, record **revision and file · edit time · observation · problem and fix · recheck** at relevant points. Explain inapplicable items. Never waive an agreed requirement. Keep the separate [output confirmation](../workshop/BALANCED.md).
+
+- **Picture.** Give ranges and cadence when sampling. Inspect both sides of text entrances, holds and exits, quick expressions and transitions more closely. Read at normal speed when possible. If reading room remains uncertain, shorten the line or extend the picture. Restore a reaction lost at 12.5 fps with a 25 fps output of the same edit before sharing. Retain [mask checks](../workshop/FACES.md) on every required frame and all detail comparisons.
+- **Sound.** Distinguish listening from transcript and level inferences. Hold if [required cue](../workshop/EFFECTS.md#sound-evidence) presence or timing, dialogue meaning or a required listening judgment is uncertain. When only mix taste remains, give the user listening times and reasons.
+- **Repair.** Send the time and reason to the same Director. Fix an open draft in place. For a closed Pilot follow [single-side recovery](../workshop/BALANCED.md#pilot-repair). Give an adopted full edit a new revision. For an output-only failure preserve the edit and recover at the failed output step. Revisit both joins, linked teasers and payoffs, then the whole flow on the new result. Follow existing reapproval rules for changes after freeze.
+
+<a id="master-check"></a>
+
+### Before disclosing the Master path
+
+1. The Coordinator compares the **actual 1080p25 `master.mp4` from the latest successful attempt** against the bundle frozen by Approval 2. Review the film in sequence, covering all five checks above, text, transitions, dialogue sync, required effects and [encoded sound](../workshop/EFFECTS.md#sound-evidence), plus every frame and boundary requiring masking. The screening review alone cannot clear this file.
+2. If the file has not been viewed or any required evidence is missing, **withhold the file, path and link**. Report the affected range and reason, recover and recheck. Record neither `shown` nor Approval 3.
+3. Once the checks are complete, note the attempt and findings in existing notes. With the path, distinguish visual coverage, sampling cadence and continuous playback from direct listening and technical evidence. If only mix preference remains, give listening times and reasons. Master has no separate `kind=output`. Follow the [`shown` and Approval 3 procedure](../workshop/BALANCED.md#master-delivery) only after actual delivery.
 
 ## Keep reading
 
-[Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/production.md) · [Workspace and records](workspace.md) · [Recovering a local job](recovery.md)
+[Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/production.md) · [Workspace and records](workspace.md) · [Recovering a local job](recovery.md)

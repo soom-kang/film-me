@@ -1,8 +1,8 @@
 # Inside Workshop
 
-**English** · [한국어](architecture.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.5.3
+**English** · [한국어](architecture.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.5.4
 
-Film Flow assigns the work and directs the film. Workshop reads sources and composites the edit on the Mac. Film Me 1.5.3 pairs workflow `v8` with Workshop contract `1.5` and engine `7`.
+Film Flow assigns the work and directs the film. Workshop reads sources and composites the edit on the Mac. Film Me 1.5.4 pairs workflow `v8` with Workshop contract `1.5` and engine `7`.
 
 <a id="how-film-flow-connects-to-film-me"></a>
 <a id="local-tools"></a>
@@ -27,7 +27,7 @@ Film Flow assigns the work and directs the film. Workshop reads sources and comp
 2. [Face tracking](../workshop/FACES.md) distinguishes cuts carried over from an adopted base from resolved cuts reused within the same assignment. Review new appearances and changed framing.
 3. The Director checks joins and sound, then hands off the snapshot ID and placements. The Coordinator adopts that revision before rendering. Keep prior evidence distinct from what was inspected on the new output.
 
-See the [release notes](updates-v1.5.3.md) for recovery instructions and the scope of timing and usage reports.
+See the [v1.5.3 release notes](updates-v1.5.3.md) for recovery instructions and the scope of timing and usage reports.
 
 <a id="inside-a-new-run"></a>
 <a id="one-edit-from-pilot-to-final-file"></a>
@@ -62,4 +62,4 @@ See the [Workshop contract](../workshop/README.md) for commands and record forma
 
 ## Keep reading
 
-[Working with Film Me](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/film-me.md) · [Engines and dependencies](engines.md) · [Workshop CLI and edit.json](../workshop/README.md)
+[Working with Film Me](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/film-me.md) · [Engines and dependencies](engines.md) · [Workshop CLI and edit.json](../workshop/README.md)

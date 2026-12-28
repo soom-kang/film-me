@@ -1,6 +1,6 @@
 # 참고작에서 얻은 아이디어를 편집에 쓰는 법
 
-[English](references.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.3
+[English](references.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.4
 
 먼저 내 촬영분을 보고 편집할 때 생긴 질문을 정리합니다. 참고 카드 한 장에는 다른 작품에서 얻은 아이디어 하나와 그 근거, 적용하지 않을 조건을 기록합니다. 새 Mac에서도 카드 없이 시안부터 최종본까지 만들 수 있습니다.
 
@@ -31,7 +31,7 @@
 
 승인 1 뒤에 선택된 감독만 참고 카드를 봅니다. 두 시안 담당자와 Audience에게는 전달하지 않습니다. 촬영분을 먼저 살펴보고 구체적인 편집 질문이 생기면 관련 카드 1~3장을 고릅니다. 사용자 요청과 실제 장면을 우선합니다.
 
-예를 들어 질문 뒤에 한 박자 늦게 웃는다면, 대답을 기다리는 여백이 어떤 효과를 내는지 참고할 수 있습니다. 컷의 길이는 실제 표정과 현장음에 맞춥니다.
+예를 들어 질문 뒤에 한 박자 늦게 웃는다면, 대답을 기다리는 여백이 어떤 효과를 내는지 참고할 수 있습니다. 컷의 길이는 실제 표정과 현장음에 맞춥니다. 다른 작품의 예고 길이와 효과 빈도를 그대로 따르지 않습니다. 거리로 바뀌는 순간에 회고가 왜 필요했는지 살피고, 지금 촬영분에서 빠진 맥락이 있을 때만 [우리의 말투로 새로 씁니다](creative-direction.ko.md#diary).
 
 <a id="연구를-보완할-때"></a>
 
@@ -41,4 +41,4 @@
 
 ## 함께 읽기
 
-[연출을 편집에 반영하기](creative-direction.ko.md) · [편집 재료](materials.ko.md) · [시안과 감독 선택](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/directing.ko.md)
+[연출을 편집에 반영하기](creative-direction.ko.md) · [편집 재료](materials.ko.md) · [시안과 감독 선택](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/directing.ko.md)

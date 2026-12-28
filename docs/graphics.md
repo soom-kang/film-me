@@ -1,10 +1,12 @@
 # How a scene is composited
 
-**English** · [한국어](graphics.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.3
+**English** · [한국어](graphics.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.4
 
 For v8, show the required direction in **both Pilots**. A common set of local tools supports emphasized captions, animated type, cleared sound effects, Zoom, cutaways or transitions, and a top-left location pin. Check the final words, movement, framing and sound at each matching moment. Carry the user's choices into the full edit.
 
-Use [the 1.5 effect fields](../workshop/EFFECTS.md). Pilot and micro edits may use built-in type presets and named motions only for graphic styling. Reserve overlays, composites and custom graphics for the full film. Confirm place names from signs, filming records or the user. Show only a permitted broader area for sensitive locations. Set `titles[].pin` for a stationary label on first arrival, a move or a return. Never put dialogue or place names in artwork.
+Use [the 1.5 effect fields](../workshop/EFFECTS.md). Pilot and micro edits may use built-in type presets and named motions only for graphic styling. Reserve overlays, composites and custom graphics for the full film. Confirm place names from signs, filming records or the user. Show only a permitted broader area for sensitive locations. Set `titles[].pin` for a stationary label on first arrival, a move or a return. Keep dialogue, diary lines and place names out of artwork.
+
+Give lower speech captions and an [upper diary line](../workshop/EFFECTS.md#diary) distinct looks. Use unpinned `aside` for the diary and a separate shot and style for the episode title. Keep titles, place pins and diary lines apart in time. Move the diary if it covers eyes, hands or a sign at output size, or competes with dialogue for reading time.
 
 ![A final mask can cover both the picture and the captions below it.](figures/graphics.svg)
 
@@ -29,7 +31,7 @@ Workshop composites each cut in a fixed stack while leaving partial alpha untouc
 
 | Mechanism | Placement | Full edit rules |
 | --- | --- | --- |
-| Local lettering | Top-level `graphics` (`engine` `"type"`) | Needs `preset` (`plain`, `aside`, `place`), `font` `"local-ko-01"`, and optional `motion`. Words stay in `captions` or `titles` via `style_ref`. Missing styles stop assembly |
+| Local lettering | Top-level `graphics` (`engine` `"type"`) | Needs `preset` (`plain`, `aside`, `place`), `font` `"local-ko-01"`, and `motion`. Set `none` for a static style. Words stay in `captions` or `titles` via `style_ref`. Missing styles stop assembly |
 | Registered overlays | Cut `overlays` (`source`) | Open PNG or ProRes 4444 MOV from `assets/` via `start`. Set `in_ms`, `out_ms`, `x`, `y`, `w`. MOV audio is ignored and short clips hold the last frame |
 | Scene composites | Top-level `composites` | Integer `[x, y, width, height]` on `1920x1080` in edit milliseconds for `behind_person`, `follow` (30 s max), `moving_frame`, `split`, and `matte_transition` |
 
@@ -48,7 +50,7 @@ Move `bundle` to the offline VM, put `output.mov` and `receipt.json` in `return`
 
 ## When to stop and next step
 
-Stop if cuts miss part of a composite range, tracking slips, a style is missing, or no VM exists. Never extend clips or shift speech to fit. Shorten, fix, or omit optional effects. For a required effect, hold that range, explain the cause in chat, and continue other scenes.
+Stop if cuts miss part of a composite range, tracking slips, a style is missing, or no VM exists. Never extend clips or shift speech to fit an artwork file. Allow reading time for a diary line when [cutting the scene](editing.md). Shorten, fix, or omit optional effects. For a required effect, hold that range, explain the cause in chat, and continue other scenes.
 
 Next, sample the scene and surrounding speech with `observe --edit`, refine or drop optional art, and recheck joins before Coordinator adoption.
 

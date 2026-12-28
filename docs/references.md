@@ -1,6 +1,6 @@
 # Using a reference film
 
-**English** · [한국어](references.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.3
+**English** · [한국어](references.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.4
 
 A reference card records one editing idea, the evidence for it and a reason to skip it. Start with your own footage. No card is required to finish a Pilot or deliver the film, even on a new Mac.
 
@@ -31,7 +31,7 @@ Every card keeps verifiable evidence distinct from editorial judgment across fiv
 
 Only the selected Director sees reference cards after approval 1. Keep them out of the Pilot comparison and Audience sessions. Consult one to three cards only after the footage raises a specific editing question. The user’s request and the actual scene take priority.
 
-For a delayed laugh, a card can suggest leaving room for the response. Use the actual expression and location sound to decide how long to hold.
+For a delayed laugh, a card can suggest leaving room for the response. Use the actual expression and location sound to decide how long to hold. Leave the reference’s teaser length and effect frequency behind. Ask what a diary line contributed on a move to the street. If this edit needs a connection, [write it in the current narrator’s voice](creative-direction.md#diary).
 
 <a id="when-the-evidence-changes"></a>
 
@@ -41,4 +41,4 @@ A different release or recut edition can move or replace a reference shot. Suspe
 
 ## Keep reading
 
-[Putting direction into a cut](creative-direction.md) · [Editing materials](materials.md) · [Choosing a Pilot](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/directing.md)
+[Putting direction into a cut](creative-direction.md) · [Editing materials](materials.md) · [Choosing a Pilot](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/directing.md)

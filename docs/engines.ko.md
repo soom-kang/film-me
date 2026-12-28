@@ -1,8 +1,8 @@
 # 제작 엔진과 실행 환경
 
-[English](engines.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.3
+[English](engines.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.4
 
-Film Me는 핵심 미디어 처리를 로컬 Apple Silicon macOS에서 실행하고 새 그래픽 코드는 선택적인 오프라인 렌더 VM에 격리합니다. 1.5.3은 실행 중 아무것도 내려받지 않으므로 필수 도구나 준비된 모델이 없으면 해당 의존 작업만 멈춥니다.
+Film Me는 핵심 미디어 처리를 로컬 Apple Silicon macOS에서 실행하고 새 그래픽 코드는 선택적인 오프라인 렌더 VM에 격리합니다. 1.5.4는 실행 중 아무것도 내려받지 않으므로 필수 도구나 준비된 모델이 없으면 해당 의존 작업만 멈춥니다.
 
 [Mac에서 쓰는 도구](#mac에서-쓰는-도구) · [오프라인 VM에서 쓰는 두 렌더러](#오프라인-vm에서-쓰는-두-렌더러) · [예시와 멈춤 기준](#예시와-멈춤-기준)
 
@@ -18,7 +18,7 @@ Film Me는 핵심 미디어 처리를 로컬 Apple Silicon macOS에서 실행하
 | Workshop CLI | 로컬 Run, 관찰, 합성, 출력 연결 | Brief~Master | 요청과 `edit.json`에서 표본, 시사본, `master.mp4` 생성 | 필수입니다. 모든 Run 명령이 멈춥니다 | `.venv/bin/python -m workshop` (`workshop/__main__.py`, `workshop/core.py`, `workshop/production.py`) |
 | `ffprobe` | 로컬 트랙과 PTS 시각 조회 | Ingest, Discover, Edit, Polish, Master | 원본에서 메타데이터와 PTS 읽기 | 필수입니다. 스트림 조회와 시각 확인이 멈춥니다 | `ffmpeg-full` (`workshop/library.py`, `workshop/samples.py`) |
 | FFmpeg | 로컬 추출, 변환, 합성, 출력 | Ingest, Discover, Pilot~Master | 원본과 `edit.json`에서 프레임, WAV, 시사본, `master.mp4` 생성 | 필수입니다. 추출, 합성, 렌더가 멈춥니다 | `ffmpeg-full`(`libass`, `zimg`, `libx264`) (`workshop/samples.py`, `workshop/compose.py`, `workshop/render.py`) |
-| `ffplay` | 로컬 호스트 재생 확인 | Review | 로컬 영상을 화면으로 재생 | 설치 안내에 포함됩니다. 로컬 재생만으로 모델이 들었다고 판단할 수 없습니다 | `ffmpeg-full` (`workshop/library.py`) |
+| `ffplay` | 로컬 호스트 재생 확인 | Review | 로컬 재생과 [효과음 파형·주파수 대조](../workshop/EFFECTS.ko.md#sound-evidence) | 설치 안내에 포함됩니다. 로컬 재생만으로 모델이 들었다고 판단할 수 없습니다 | `ffmpeg-full` (`workshop/library.py`) |
 | OpenCV와 YuNet | 얼굴과 특징점을 찾고 IoU와 EMA로 추적 | Pilot, Edit, Polish | 선택 구간에서 장면별 트랙과 위치 생성 | 자동 추적에 필요합니다. 모델을 쓸 수 없으면 수동 위치를 확인합니다 | `opencv-python-headless==4.13.0.92`, `face_detection_yunet_2023mar.onnx`, `workshop/face_tracks.py` |
 | FilmVision | 원본 레이어에 가장자리가 부드러운 타원형 가림을 합성 | Pilot, Edit, Polish, Master | 마스크와 원본에서 가림 처리한 프레임 생성 | 가림이 필요할 때 씁니다. Master는 동결한 마스크를 재사용합니다 | Swift, Core Image, `cache/filmvision/`, `workshop/bridge.py`, `workshop/blur.py` |
 | `mlx-whisper` | 로컬 한국어 발화 시점 전사 | Discover, Pilot, Edit | 추출 음성에서 전사 구간 생성 | 선택입니다. 캐시가 없으면 전사만 멈추며 무음으로 보지 않습니다 | `mlx-whisper==0.4.3`, Hub 캐시(`~/.cache/huggingface/hub` 또는 `HF_HUB_CACHE`)의 `mlx-community/whisper-large-v3-mlx`, `HF_HUB_OFFLINE=1` (`workshop/observe.py`, `workshop/samples.py`) |

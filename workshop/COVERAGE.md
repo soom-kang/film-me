@@ -84,6 +84,8 @@ New, changed, partially covered or unindexed transcripts retain their text. The 
 
 ## Hand off the survey
 
+Even without transcribed speech, look for a wide view, direction of travel, hand movements, changing light and the onset and end of local sound. Link the lead-in and tail of a late reaction or a location cue in the [moment notes](../style/MOMENT.md). Separate observed evidence from a Director's proposed reflection. Keep the existing per-track coverage and record format.
+
 For one continuous group of inspected windows on a single source revision and track with one decision, `coverage.json` accepts an optional `reviewed` array. Each row contains a fresh `range_id`, `track` and the task's own `evidence` ID list. Full Directors may include both `decision` and `reason`. Keep `ranges` even when empty. Workshop reconciles the source and clock, combining sample windows for picture and actual `source_pts` for sound. Gaps return `disjoint_review`. Use detailed rows below for partial windows, mixed decisions, direct listening or unverified ranges.
 
 Scout and Close look each write `coverage.json` under their own `packets/NAME/`. The selected full Director can also observe gaps after approval 1. Include `coverage.json` in the completed task's `outputs`. Only the Director adds judgments in the assigned revision's `coverage.json` and includes `moments.md` in `outputs` alongside the edit. Record the same IDs and reasons there. Hand off observations after their writer has stopped. The Coordinator can give the assigned Director the relevant range IDs without opening another worker's folder.

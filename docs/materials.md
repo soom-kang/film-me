@@ -1,8 +1,8 @@
 # When to use an editing technique
 
-**English** · [한국어](materials.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.3
+**English** · [한국어](materials.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.4
 
-Film Me lists seven techniques (`M01`–`M07`). After looking at the footage, the Director can use one, adapt it or leave it out. You can describe the effect you want in chat without choosing each technique.
+The seven techniques (`M01`–`M07`) are optional. The Director can choose or adapt them after reviewing the footage. Even when none fits, check [required treatments](../workshop/BALANCED.md) and scene context. You can describe the effect you want in chat without choosing each technique.
 
 ![Decision tree from a concrete scene problem through rights and clarity checks to picking or skipping M01 through M07.](figures/materials.svg)
 
@@ -16,7 +16,7 @@ Film Me lists seven techniques (`M01`–`M07`). After looking at the footage, th
 | --- | --- | --- | --- |
 | M01 | Dialogue pair | Linking speech with a reply or reaction | One shot already shows the relationship |
 | M02 | Delayed reaction or reply | A smile or answer arrives after the words | Holding reveals nothing new |
-| M03 | A place at rest | A feeling needs space to settle | Repeated stillness slows pacing |
+| M03 | A place at rest | A feeling needs space to settle | A longer hold adds nothing to the feeling or sense of place |
 | M04 | Vertical framing | Integrating portrait footage into the cut | Faces or captions become too small |
 | M05 | Light and faces | Both facial expression and ambient mood matter | Treatment distorts skin tones or the scene |
 | M06 | J-cut or L-cut with location sound | Location sound can bridge a cut | The active speaker becomes unclear |
@@ -28,7 +28,7 @@ A J-cut brings the next shot's sound in early. An L-cut carries sound from the o
 
 ## Applying Choices to a Scene
 
-Consider `S001`, where someone asks "Shall we go now?" and a companion laughs a beat later during `[10000, 14000)`. `M01` pairs speaker and listener across separate angles, or drops out if one shot shows both faces. `M02` holds for the delayed laugh. `M03` pauses on the quiet space when the feeling needs air, while `M06` bridges the next cut with location sound. Because the reaction reads clearly on its own, `M07` stays out.
+Consider `S001`, where someone asks "Shall we go now?" and a companion laughs a beat later during `[10000, 14000)`. `M01` pairs speaker and listener across separate angles, or drops out if one shot shows both faces. `M02` holds for the delayed laugh. `M03` pauses on the quiet space when the feeling needs air, while `M06` bridges the next cut with location sound. If the mismatch is easy to miss, punch in as the expression changes or move the caption on the unexpected word. Avoid giving the answer away. `M03` keeps the motion of the actual shot. Leave out `M07` if the other treatments already draw attention to the small gesture.
 
 <a id="before-use"></a>
 <a id="in-a-new-film"></a>
@@ -39,7 +39,7 @@ Consider `S001`, where someone asks "Shall we go now?" and a companion laughs a 
 
 The v8 Pilot and combination cut share the [built-in styles, pin and approved sound IDs](../workshop/EFFECTS.md). Keep this local collection, personal notes and private rights records out of both assignments. Both Directors receive the same permitted IDs, purposes, durations and settings.
 
-New `$film-flow` projects use the [local shortlist](../workshop/EFFECTS.md#preparing-vlog-sounds) by default. Audition sounds at `media/sfx/vlog/index.html` if you want specific cues. Directors use a light touch and protect speech and laughter. Ask for “location sound only” to disable SFX.
+New `$film-flow` projects use the [local shortlist](../workshop/EFFECTS.md#preparing-vlog-sounds) by default. Audition sounds at `media/sfx/vlog/index.html` if you want specific cues. Choose a cue to mark the reversal or action and time it to that instant. Delay or lower it if it covers the end of a line or laugh. “No music” allows SFX. “Location sound only” excludes them. See [ambience and music](../workshop/EFFECTS.md#sound-direction).
 
 Keep `music` empty. Prepare material cleared for model observation, previews, comparison and Master. At the first Brief, Workshop stores only selected WAVs and rows under `private/sfx/` and records their IDs in `brief.sfx_ids`. Keep audio out of Git. Hold affected work for missing rights, expiry, a hash mismatch or a silent cue. Contract 1.4 retains its location sound policy.
 

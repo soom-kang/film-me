@@ -1,6 +1,6 @@
 # Reading an observation
 
-**English** · [한국어](observation.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.3
+**English** · [한국어](observation.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.4
 
 Start a v8 survey of explicitly assigned sources with `survey --assigned --compact`. Read sheets in time order and use `observe` to narrow down unclear dialogue or reactions. Initial owner observations, Audience and permitted WAV requests use `observe`. Contract 1.4 retains its original `observe` procedure. See [coverage](../workshop/COVERAGE.md#ranges) for linking source evidence to keep and drop decisions.
 
@@ -23,6 +23,12 @@ Intervals use half-open `[from_ms, to_ms)` integer ms (max 30 s). Picture defaul
 | `--source ID` | `source` | Owner, Scout, Close look, Director. Assigned version and separate `picture`/`sound` ranges. Photos need `"picture": "all"`, `--from-ms 0` |
 | `--edit` | `edit` | Director's `edit.json`. Media fits assigned `sources` or `base` cuts (no direct `base` source access). `range` offsets from first frame |
 | `--preview` | `edit` | Fresh Audience on the first eligible full `balanced` preview in 1.5, or latest full preview in 1.4. Use the bound `base` without `cuts` or `sources`. Read once, in order |
+
+## Where an event starts, settles or changes place
+
+When a face or place changes during an exchange, check both sides. Record the reason for a question, the listener’s reaction, a quiet wide shot or movement from a window view to the street in [moment notes](../style/MOMENT.md) on the source clock. Inspect pictures and permitted sound even when the transcript is empty. Transcripts and levels alone cannot establish that footsteps or waves were audible.
+
+Start at 1–2 fps for events, narrow to 5–12 fps for a reaction that changes meaning and use up to 24 fps briefly for a fast cut. Pilots use common pictures, permitted transcripts and levels without WAVs. Check the view before and after a diary line in the edit, then check [time to read and look again](delivery.md#story-checks) in the actual output. Keep gaps between samples explicit.
 
 ## CLI examples and 48-image split
 
@@ -61,6 +67,8 @@ Keep first-page `skipped` from `survey --assigned` even on an issuance error. Ch
 
 For edit pictures, check [`face_preview`](../workshop/FACES.md) for each window, shared across a compact page. For `snapshot`, match the ID to the current mask preview. A `draft` omits automatic masks and is for composition only. Source observations and sound-only results omit this field. Simple edit survey spans compose only selected frames. `--sound` checks the pre-encode mix. Inspect detailed joins with `observe --edit` and verify the delivery file separately.
 
+After rendering the Coordinator checks [cues in the actual file](../workshop/EFFECTS.md#sound-evidence). Distinguish technical display evidence from direct listening. Never assign `--preview` to the owner or request Pilot WAV.
+
 For source observations, keep the issued `evidence_id` and read `picture.frames[].at_pts` on the source clock. The initial owner's notes help select the event. The survey counts observations handed off by Scout, Close look or the selected full Director. Only the Director decides what to retain. Include the [range records](../workshop/COVERAGE.md#ranges) in the task's result.
 
 Both Pilot sessions need the same event and actual [source samples](../workshop/COVERAGE.md#evidence), including extra observations. Workshop rechecks permissions before publishing each copy. Send each worker only their own group. Compare reactions in consecutive intervals and preserve unanswered questions about required audio. At a mix-only decision, leave the time for user listening.
@@ -73,4 +81,4 @@ Frames never equal continuous playback, and created files never prove inspection
 
 ## Keep reading
 
-[What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/observation.md) · [Inputs each session can open](models.md) · [Moment notes](../style/MOMENT.md) · [Workshop CLI and edit.json](../workshop/README.md)
+[What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/observation.md) · [Inputs each session can open](models.md) · [Moment notes](../style/MOMENT.md) · [Workshop CLI and edit.json](../workshop/README.md)

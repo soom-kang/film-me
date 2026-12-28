@@ -1,6 +1,6 @@
 # Source time and edit time
 
-**English** · [한국어](editing.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.3
+**English** · [한국어](editing.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.4
 
 Speech and picture meet when `edit.json` maps source PTS ranges onto absolute edit milliseconds at 25 fps. Source timing slices each recording, and edit timing aligns picture, sound, and captions.
 
@@ -50,11 +50,17 @@ workshop cue --run RUN_ID --rev r01 --cut Q01-C02 --from-ms 10200 --to-ms 11400
 
 Show the caption on the first edit frame at or after speech begins. Keep it visible through speech and for another 0.2–0.5 s. The 0.2 s window starts at the end of speech. A shorter tail is allowed if the next caption at the same `position` (`bottom` or `top`) starts by that deadline or the edit ends first. Do not overlap captions at one position. Use at most two lines.
 
+## Where to cut after a line
+
+Watch until the listener looks away or the laughter settles. Trim repetition and restore the preceding exchange if the reason for the laugh disappears. At a change of place, carry the last words over a wide view and a small action, or bring the new location sound in early. Give a change of feeling its original pause before deciding on a transition.
+
+Use `cue` only for speech. Place [diary lines](../workshop/EFFECTS.md#diary) in `titles[]` on the edit clock. Trim the line or extend the view until the viewer has time to look again after reading. At 12.5 fps, check that a brief accent or expression actually appears. Keep sync speech at normal speed and reactions in order when [shaping a reversal](../workshop/EFFECTS.md#timing).
+
 ## When to stop and next step
 
 Stop and fix `edit.json` if no source frame sits within 0.1 s of `in_pts`, an unknown field fails, or `cue` reports `muted` as `true`. Exclude muted speech, its 150 ms margin, and `[확인 필요]` lines. `video.skin` and `guard` are resume only.
 
-Next, the Director checks consecutive ranges and changed joins with `observe --edit`, then the Coordinator adopts `edit.json` and renders the preview for user chat review.
+The Director reviews the edit in order with `survey --edit --compact` and uses `observe --edit` for changed joins and brief reactions. Fix issues from the [story checks](delivery.md#story-checks) before handoff. The Coordinator checks the actual file after adoption and render.
 
 ## Keep reading
 

@@ -1,6 +1,6 @@
 # 아홉 단계에서 만드는 파일
 
-[English](workflow.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.3
+[English](workflow.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.4
 
 <a id="항구-이야기"></a>
 <a id="한-번의-요청"></a>
@@ -19,21 +19,23 @@
 <a id="관찰과-비교"></a>
 <a id="그래픽과-변경"></a>
 
-선택한 작업공간에서 Film Flow와 Film Me `1.5.3`, workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`을 함께 씁니다. 사용자는 채팅에서 목표와 제한, 세 번의 결정을 전합니다. 최초 Coordinator가 [Workshop](../workshop/BALANCED.ko.md)을 실행합니다. 원본은 읽기 전용이며 배정 폴더마다 한 명만 씁니다. 별도 표시가 없으면 `work/film-flow/RUN_ID/` 아래 경로입니다.
+선택한 작업공간에서 Film Flow와 Film Me `1.5.4`, workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`을 함께 씁니다. 사용자는 채팅에서 목표와 제한, 세 번의 결정을 전합니다. 최초 Coordinator가 [Workshop](../workshop/BALANCED.ko.md)을 실행합니다. 원본은 읽기 전용이며 배정 폴더마다 한 명만 씁니다. 별도 표시가 없으면 `work/film-flow/RUN_ID/` 아래 경로입니다.
 
 ## 단계별 입력과 결과
 
 | 단계 | 입력 | 남는 파일과 결정 |
 | --- | --- | --- |
-| 1 Brief | 요청, 시각, 허용 촬영분과 제한 | `brief.md`, 전송 안내, 제한과 판별 요구사항 |
+| 1 Brief | 요청, 시각, 허용 촬영분과 제한 | `brief.md`, 전송 안내, 제한과 판별 요구사항. [예고·제목·이야기](creative-direction.ko.md#opening)와 장면별 효과를 구분 |
 | 2 Ingest | 원본 경로 | `sources.json`과 로컬에서 내용을 확인한 원본 판. 열리지 않는 허용 파일은 복구 또는 사용자 제외 결정까지 미결로 유지 |
-| 3 Discover | 배정받은 구간 | 실제 표본을 보고 `coverage.json`에 원본 근거와 공백을 기록합니다. Scout가 있으면 시안 제작과 병행하고, 없으면 승인 1 뒤 선택한 감독이 조사를 마칩니다. |
-| 4 Story | 한 사건과 순서가 있는 핵심 순간 | 두 감독에게 같은 허용 자료를 주고 비공개 취향 메모와 상대의 편집은 제외 |
+| 3 Discover | 배정받은 구간 | 계기와 늦은 반응, 이동과 무대사 장면을 살핍니다. `coverage.json`에 원본 근거와 공백을 기록합니다. Scout가 있으면 시안 제작과 병행하고, 없으면 승인 1 뒤 선택한 감독이 조사를 마칩니다. |
+| 4 Story | 한 사건과 순서가 있는 핵심 순간 | 두 감독에게 같은 허용 자료와 질문·응답·반응 시각을 줍니다. 비공개 취향 메모와 상대의 편집은 제외 |
 | 5 Pilot | `pilot/NAME/` 아래 각각의 편집표 | 각 출력을 확인하고 익명 사본 두 편과 시각표를 전달. 선택한 방향을 승인 1로 기록 |
-| 6 Edit | 선택한 방향과 전편 조사 | 선택한 감독이 `coverage.json`과 `moments.md`에 사용·제외 판단을 남기고 `revisions/r01/edit.json`에 컷 배치 |
+| 6 Edit | 선택한 방향과 전편 조사 | 선택한 감독이 `coverage.json`과 `moments.md`에 사용·제외 판단을 남기고 `revisions/r01/edit.json`에 컷을 배치합니다. `story.md`에 예고의 회수 시각, 풍경 위 독백의 근거와 효과가 필요한 지점을 연결합니다. |
 | 7 Polish | 편집, 소리와 가림 확인 | 결과 채택. 허용 촬영분을 모두 조사하고 `balanced` 전편을 확인해 피드백용으로 전달 |
 | 8 Review | 피드백과 세부 구간 | 편집이 바뀌면 새 판을 사용. 전달한 720p `conform` 전편과 필수 1080p 세부 구간을 묶어 승인 2 |
 | 9 Master | 동결한 승인 묶음 | 최신 성공 파일 `output/film-flow/RUN_ID/rNN/aNN/master.mp4`를 수락하면 승인 3 |
+
+시안부터 Master까지 [다섯 가지 검수 기준](delivery.ko.md#story-checks)을 적용합니다. 감독이 편집본을 인계하기 전에, Coordinator가 실제 파일을 보여 주기 전에 각각 확인합니다. 부족한 장면은 수정한 뒤 그 앞뒤와 관련된 회수 대목을 다시 봅니다.
 
 ## 같은 순간을 다르게 편집할 때
 
@@ -60,4 +62,4 @@ Coordinator는 [제작 시간과 사용량](../workshop/BALANCED.ko.md)에서 `t
 
 ## 함께 읽기
 
-[첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/workflow.ko.md) · [촬영분 열기](ingest.ko.md) · [편집과 시간 좌표](editing.ko.md) · [납품과 수락](delivery.ko.md)
+[첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/workflow.ko.md) · [촬영분 열기](ingest.ko.md) · [편집과 시간 좌표](editing.ko.md) · [납품과 수락](delivery.ko.md)

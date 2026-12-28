@@ -1,6 +1,6 @@
-# Recording a reaction in `moments.md`
+# Recording events, reactions and places in `moments.md`
 
-**English** · [한국어](MOMENT.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.3
+**English** · [한국어](MOMENT.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.4
 
 Use the source clock to record each event. Write the start and end in integer milliseconds, including the start and excluding the end. Separate what you saw or heard from transcripts and levels. Name the gaps and the next owner.
 
@@ -34,6 +34,8 @@ Copy this Markdown block into `moments.md` for each observed event. Omit legacy 
 | Direct evidence | Visual actions seen in frames, plus direct audio `none` or verified `audio_tool` return |
 | Indirect evidence | 100 ms `rms_dbfs` levels and `--transcribe` text with status |
 | Gaps | Unobserved spans, inter-frame gaps, unverified sound qualities, skipped files |
+| Event boundaries | Trigger, action, response and source time when the reaction changes or settles. Note any missing setup or response. |
+| Place and sound | Relevant clues such as travel direction, a wide view, a small action or the extent of location sound |
 | Ownership | Current writer and next owner at handoff |
 ```
 
@@ -56,6 +58,8 @@ Here is a note prepared by the Coordinator before assigning Pilot candidates, us
 ```
 
 ## Observation Rules and Handoff
+
+An event can happen without speech. If two walkers return to the same shop, record when they turned. Leave their reason open if it is unclear. Refer to an existing row for times already recorded. The Director uses these observations to shape [scenery and diary lines](../docs/creative-direction.md#landscape) and links edit times and text IDs in `story.md`. Keep interpretations and proposed diary lines out of the shared pilot notes.
 
 Start general discovery at 1 to 2 fps and move to 5 to 12 fps for short reactions, keeping each request within 30 seconds and 48 frames. Never treat an empty `ok` transcript as silence, and never infer vocal tone without verified direct audio. On large footage, the Scout groups notes by date and place without ranking or dropping scenes, while Close look returns a separate 5 to 12 fps note when a brief reaction could alter meaning. No source needs an orientation verdict or clearance before Pilot or edit.
 

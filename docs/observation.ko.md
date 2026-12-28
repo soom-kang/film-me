@@ -1,6 +1,6 @@
 # 관찰 결과를 읽는 법
 
-[English](observation.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.3
+[English](observation.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.4
 
 v8의 첫 조사는 명시적으로 배정된 원본을 `survey --assigned --compact`로 살피는 방식이 기본입니다. 화면 모음을 시간순으로 읽고, 대화나 표정이 모호하면 `observe`로 구간을 좁힙니다. 최초 owner 관찰과 Audience, 허용된 WAV 요청에는 `observe`를 씁니다. 계약 1.4는 원래의 `observe`를 유지합니다. [조사 명세](../workshop/COVERAGE.ko.md#ranges)에서 원본 근거와 사용·제외 판단을 연결하는 방법을 확인하세요.
 
@@ -23,6 +23,12 @@ Film Me 루트에서 실행하는 `.venv/bin/python -m workshop`을 아래에서
 | `--source ID` | `source` | owner, Scout, Close look, Director. 배정된 버전과 분리된 `picture`·`sound` 범위만 허용하며 사진은 `"picture": "all"`, `--from-ms 0` 필요 |
 | `--edit` | `edit` | Director의 `edit.json`. 배정된 `sources`나 `base` 컷 안의 미디어만 허용(`base`로 원본 직접 접근 불가). 임시 `range`는 첫 프레임 기준 오프셋 |
 | `--preview` | `edit` | 새 Audience 세션이 1.5에서는 조건을 갖춘 첫 `balanced` 전편을, 1.4에서는 최신 전체 시사본을 순서대로 한 번 봅니다. 지정된 `base`를 쓰고 `cuts`·`sources`는 생략합니다 |
+
+## 사건의 양끝과 이동 경로
+
+첫 조사에서 발화를 따라가다가 표정이나 장소가 바뀌면 앞뒤를 함께 봅니다. 질문이 나온 이유, 답을 들은 쪽의 반응, 말없이 머무는 전경, 창밖에서 거리로 이어지는 움직임을 [장면 메모](../style/MOMENT.ko.md)에 원본 시각으로 남깁니다. 전사가 비어 있어도 화면과 허용된 소리를 살핍니다. 전사와 음량만으로 발걸음이나 파도 소리가 들렸다고 쓰지 않습니다.
+
+사건은 1~2 fps로 시작하고, 의미를 바꿀 짧은 반응은 5~12 fps, 빠른 컷은 필요한 순간만 최대 24 fps로 좁혀 봅니다. 시안에서는 WAV 없이 공통 화면 표본과 허용된 전사·음량을 씁니다. 편집본에서 독백이 뜨기 전과 사라진 뒤의 구도까지 보고, 출력에서는 [자막을 읽고 풍경을 볼 시간](delivery.ko.md#story-checks)을 다시 확인합니다. 표본 사이를 연속으로 봤다고 적지 않습니다.
 
 ## 12 fps로 5초를 살피려면
 
@@ -61,6 +67,8 @@ owner가 진척만 파악할 때는 `coverage --compact`로 채택된 조사 기
 
 편집 화면 표본은 각 창의 [`face_preview`](../workshop/FACES.ko.md)를 확인합니다. `snapshot`이면 현재 가림을 적용한 판의 ID를 대조합니다. `draft`에서는 자동 가림이 빠져 있으므로 구도만 확인합니다. 이 필드는 원본 관찰과 소리만 요청한 결과에는 없습니다. 축약 응답은 `face_preview`를 페이지에서 한 번 표시합니다. 단순 구간의 편집 조사는 표본 프레임만 합성하고 `--sound`는 인코딩 전 믹스를 조사합니다. 상세 연결부는 `observe --edit`로, 전달 파일은 실제 출력으로 확인합니다.
 
+출력 후에는 Coordinator만 [실제 파일의 큐](../workshop/EFFECTS.ko.md#sound-evidence)를 확인합니다. 재생기 화면을 이용한 기술 확인과 직접 청취를 구분합니다. `--preview`를 owner에게 배정하거나 시안에 WAV를 요청하지 않습니다.
+
 원본 관찰에서 발급한 `evidence_id`를 기록하고 `picture.frames[].at_pts`를 원본 시계에서 확인합니다. owner의 초기 메모는 사건 선정에 씁니다. 전편 조사에는 Scout, Close look, 선택된 본편 감독이 인계한 관찰을 집계합니다. 채택·제외는 감독이 결정합니다. 작업 결과에 [구간별 기록](../workshop/COVERAGE.ko.md#ranges)을 넣습니다.
 
 두 시안은 추가 관찰까지 같은 사건과 실제 [원본 표본](../workshop/COVERAGE.ko.md#evidence)을 받습니다. Workshop이 사본을 발급하기 전에 권한을 다시 확인합니다. 작업자에게는 자기 묶음만 보냅니다. 반응은 인접한 구간을 연속으로 대조하고, 의미 판단에 필요한 소리를 듣지 못했으면 미결로 남깁니다. 믹스 취향만 남으면 사용자가 들을 시각을 적습니다.
@@ -73,4 +81,4 @@ owner는 `workshop coverage --run jeju`로 [남은 구간](../workshop/COVERAGE.
 
 ## 함께 읽기
 
-[영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/observation.ko.md) · [세션별로 열 수 있는 자료](models.ko.md) · [장면 메모 양식](../style/MOMENT.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)
+[영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.4/docs/observation.ko.md) · [세션별로 열 수 있는 자료](models.ko.md) · [장면 메모 양식](../style/MOMENT.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)
