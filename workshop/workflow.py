@@ -7,7 +7,8 @@ from types import SimpleNamespace
 
 from . import effects, library, production as p
 from .core import (
-    Busy, ExecutionError, WorkflowIssue, WorkshopError, file_digest, now, run_dir, safe_name, stable_digest, worded,
+    Busy, ExecutionError, WorkflowIssue, WorkshopError, digest, file_digest, inside, now, parse_json,
+    read_bytes, run_dir, safe_name, stable_digest, worded,
 )
 
 PROFILES = ("pilot", "micro", "balanced", "conform")
@@ -188,6 +189,9 @@ def assignment(run, record, body, place, inputs, worker):
     require(brief and record["stage"] != "done", "brief_required")
     role, profile = body["role"], body.get("profile")
     attrs = {"brief_revision": brief["brief_revision"]}
+    if "reuse_faces" in body:
+        require(body["reuse_faces"] is True and role == "director" and profile == "balanced"
+                and brief["face_roles"] and not body.get("cuts"), "invalid_face_base")
     if role == "audience":
         first = record.get("first_full")
         require(first and body.get("base") == first["place"] and not inputs and not body.get("cuts")
@@ -268,6 +272,18 @@ def assignment(run, record, body, place, inputs, worker):
                         and body.get("cuts") and brief["face_roles"], "mask_recovery_only")
                 attrs["mask_recovery"] = base
             attrs["direction"] = stable_digest(next(a for a in record["approvals"] if a["approval"] == 1))
+            if body.get("reuse_faces"):
+                base = body.get("base")
+                require(base and base == "revisions/" + (record["latest_rev"] or "")
+                        and base in record["edits"] and not record["edits"][base].get("expired"),
+                        "invalid_face_base")
+                prior = p.pick(record, record["edits"][base]["task"])
+                require(prior["adopted"] and not prior["expired"] and prior["session"] == worker
+                        and prior["model"] == body["model"] and prior.get("snapshot")
+                        and p.matching_picture_grants(prior["inputs"], inputs)
+                        and all(prior[k] == attrs[k] for k in ("profile", "policy", "height", "direction")),
+                        "invalid_face_base")
+                attrs["face_base"] = base
     else:
         require(not profile, "director_only")
     if worker:
@@ -325,6 +341,26 @@ def effect_windows(plan, spec, cuts):
     return rows
 
 
+def director_handoff(run, record, task, body, plan):
+    """파일에서 배치와 세부 구간만 읽는다. 완료·사용량·사용자 결정은 가져오지 않는다."""
+    if "handoff" not in body:
+        return body
+    from .profiles import snapshot_data
+
+    key = ident(body["handoff"])
+    snap, _ = snapshot_data(run, record, task, key)
+    require(snap["edit"] == plan.digest and not snap["pending_ranges"], "snapshot_changed")
+    home = f"{p.BASE}/{run}/{task['output']}"
+    path = f"{home}/handoff.json"
+    require(path in task["outputs"], "handoff_required")
+    content = read_bytes(inside(path, home), "handoff.json")
+    fields = parse_json(content, "handoff.json")
+    require(isinstance(fields, dict) and set(fields) == {"snapshot", "placements", "details"}
+            and fields["snapshot"] == key, "invalid_handoff")
+    task["handoff_sha256"] = digest(content)
+    return fields
+
+
 def before_adoption(run, record, task, body):
     from . import profiles
     if task["state"] == "unknown":
@@ -346,8 +382,9 @@ def before_adoption(run, record, task, body):
     task["spans"] = {c.id: [c.f0, c.f1] for c in [*plan.cuts, *plan.overlays]}
     for clip in plan.clips:
         task["spans"].setdefault(clip.id, [clip.s0 // 1920, (clip.s1 + 1919) // 1920])
-    task["details"] = ranges(body.get("details", []), plan.frames, empty=True)
-    placements = body.get("placements", {})
+    submission = director_handoff(run, record, task, body, plan)
+    task["details"] = ranges(submission.get("details", []), plan.frames, empty=True)
+    placements = submission.get("placements", {})
     require(isinstance(placements, dict) and set(task["requirement_ids"]) <= placements.keys()
             and all(isinstance(cuts, list) and ids(cuts) and set(cuts) <= task["spans"].keys()
                     for cuts in placements.values()), "placements_required", review=True)
@@ -371,6 +408,9 @@ def before_adoption(run, record, task, body):
     p.recheck(run, record, [i["source"] for i in task["inputs"]] if profile in ("pilot", "micro")
               else [library.label(e) for e in plan.sources])
     require(file_digest(run_dir(run) / place / "edit.json") == plan.digest, "edit_changed")
+    if "handoff" in body:
+        require(file_digest(run_dir(run) / place / "handoff.json") == task["handoff_sha256"],
+                "handoff_changed")
     task["edit_digest"] = plan.digest
     task["adoption"] = "ad" + stable_digest([run, task["id"], plan.digest, task.get("snapshot"),
                                             placements, task["details"], task["policy"]])[:30]
@@ -399,6 +439,7 @@ def decide(run, record, body):
 
 def action(run, body):
     from . import deliveries, profiles
+    received_at = now()
     try:
         if body["action"] == "extract":
             return profiles.extract(run, body)
@@ -407,6 +448,8 @@ def action(run, body):
             require(record["stage"] != "done", "already_done")
             if body["action"] == "brief":
                 result = brief(run, record, body, stack, publish)
+            elif body["action"] == "confirm_faces":
+                result = deliveries.confirm_faces(run, record, body)
             elif body["action"] == "request":
                 p.shape(body, {"id", "purpose", "text"})
                 key = ident(body["id"])
@@ -416,7 +459,7 @@ def action(run, body):
                 require(prior | row == prior, "request_conflict")
                 result = {"request_id": key}
             else:
-                result = deliveries.confirm(run, record, body)
+                result = deliveries.confirm(run, record, body, received_at=received_at)
         # Commit delivery before reporting usage. Missing accounting must never hold a pair.
         if body["action"] == "confirm" and body["kind"] == "shown" and "pair_id" in body["value"]:
             try:

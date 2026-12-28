@@ -1,6 +1,6 @@
 # Source time and edit time
 
-**English** · [한국어](editing.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.1
+**English** · [한국어](editing.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.2
 
 Speech and picture meet when `edit.json` maps source PTS ranges onto absolute edit milliseconds at 25 fps. Source timing slices each recording, and edit timing aligns picture, sound, and captions.
 
@@ -37,6 +37,8 @@ For each output frame, Workshop picks the last actual source PTS at or before th
 - Keep speech at `"1/1"`. Use `video.speed` of `"1/2"` or `"5/12"` on picture-only inserts. The latter requires exact 60 fps and aligned endpoints. Sixty frames play for 2.4 s.
 - Set `video.cadence` to 25 or omit it. One frame spans 40 ms and 1,920 samples per channel at 48 kHz. The optional 12.5 fps proxy shows globally even frames. Never halve the timestamps or audio. Check [effects and sound](../workshop/EFFECTS.md) on the edit clock.
 - Overlapping audio mixes. Audio supports `gain_db` (−60 to 12), `fade_in_ms`, `fade_out_ms`, and `low_boom` (`"mild"`). Add 10–30 ms fades against clicks, leave `music` empty, and repeat cut-level `protection` `mute` wherever muted speech recurs.
+
+The Director's `snapshot` or `face-track` reply lists edit intervals with no source sound clip under `unplaced_sound_ms`. Check both sides for a deliberate pause or missing ambience. Effects can still play. Keep these intervals separate from `shortfall_pts` for missing source samples and check the [surveyed mix and actual output](observation.md) separately.
 
 ## Captions tied to audible speech
 

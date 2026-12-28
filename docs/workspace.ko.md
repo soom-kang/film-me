@@ -1,6 +1,6 @@
 # 작업 파일과 기록을 보관하는 위치
 
-[English](workspace.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.1
+[English](workspace.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.2
 
 원본은 `input/`, 작품별 기록은 `work/film-flow/RUN_ID/`, 납품본은 `output/film-flow/RUN_ID/`에 둡니다. `cache/`에는 다시 만들 수 있는 중간 파일과 별도로 준비한 모델이 함께 있습니다.
 
@@ -11,7 +11,9 @@
 
 ## 폴더 구조
 
-Film Me 1.5.1은 workflow `v8`, 계약 `1.5`, 엔진 `7`을 쓰며 `mode`가 없습니다. 1.4.0과 1.4.1은 [v7 구조](../workshop/README.ko.md#v14-제작)를 유지합니다.
+Film Me 1.5.2는 workflow `v8`, 계약 `1.5`, 엔진 `7`을 쓰며 `mode`가 없습니다. 1.4.0과 1.4.1은 [v7 구조](../workshop/README.ko.md#v14-제작)를 유지합니다.
+
+감독의 배정 폴더(`pilot/NAME/` 또는 `revisions/rNN/`)에 `observations/ID/`와 편집판 인계 파일 `handoff.json`을 둡니다. 모음 화면은 해당 관찰의 `sheet.jpg`에, 세부 시각은 `observation.json`에 있습니다. 원본과 편집의 비공개 발급 기록은 Workshop이 관리합니다. 중단한 조사를 이어 갈 때 이 기록이나 결과 폴더를 직접 바꾸지 마세요.
 
 ```text
 input/                                 읽기 전용 원본
@@ -34,6 +36,8 @@ work/film-flow/RUN_ID/                 작품별 기록과 편집
   receipts/                            가린 시안 비교 대조표
   pilot/NAME/                          각 감독의 편집표와 장면 근거
   revisions/r01/                       본편 edit.json, moments.md, coverage.json
+  private/observations/                원본 관찰 발급 기록
+  private/edit-survey/                 편집 조사 발급 기록
   private/renders/PLACE/PROFILE/ID/    시사본과 선택한 detail/ 파일
   private/extracts/PLACE/PURPOSE/ID/   내부·사용자용 구간 출력
   private/neutral/PAIR/                익명 사본과 공개 시각표

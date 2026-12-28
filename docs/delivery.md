@@ -1,8 +1,8 @@
 # Finding your final film file
 
-**English** · [한국어](delivery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.1
+**English** · [한국어](delivery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.2
 
-Film Me 1.5.1 delivers one `output/film-flow/RUN_ID/rNN/aNN/master.mp4` at 1080p25 by default. Captions as separate files, chapters and shorter edits are on request.
+Film Me 1.5.2 delivers one `output/film-flow/RUN_ID/rNN/aNN/master.mp4` at 1080p25 by default. Captions as separate files, chapters and shorter edits are on request.
 
 1. Compare the anonymous Pilots at matching moments. Select a base and any elements to borrow from the other cut. An optional combination can clarify that choice before Approval 1.
 2. Give feedback on the full `balanced` file. It can be 540p or 360p at 25 or 12.5 fps. If an expression drops out at 12.5 fps, ask to see that passage at 25 fps. Approval 2 applies only to the complete 720p25 `conform` screening with every agreed 1080p25 detail.
@@ -26,6 +26,8 @@ Every rendered folder stays fixed and is never overwritten. Film Me separates ed
 | Master output | `output/film-flow/RUN_ID/r01/a01/master.mp4` | A render retry of the same approved revision uses `a02` |
 
 You review and decide only in chat. After approval 2, the Coordinator runs `workshop master --run RUN_ID --rev r01 --attempt a01` locally with no extra model Task and no creative changes. The Master matches the approved preview in edit, effects, sound, captions, and graphics. Each attempt number works once, and Workshop records any failed attempt with its reason.
+
+On FFmpeg exit 244, Workshop splits only eligible long spans and retries them once within the same attempt. When `recovered_segments` is present, inspect picture and sound at the recorded `joins` before delivery. If recovery fails, follow the [retry procedure](recovery.md).
 
 <a id="three-decisions-in-chat"></a>
 
@@ -55,4 +57,4 @@ The owner matches each moment in the anonymous copies to the chart. On the full 
 
 ## Keep reading
 
-[Approvals and revisions](https://github.com/soom-kang/film-flow/blob/main/docs/production.md) · [Workspace and records](workspace.md) · [Recovering a local job](recovery.md)
+[Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/production.md) · [Workspace and records](workspace.md) · [Recovering a local job](recovery.md)

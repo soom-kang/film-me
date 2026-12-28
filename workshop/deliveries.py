@@ -3,12 +3,12 @@
 import os
 import secrets
 
-from . import coverage, effects, face_tracks, production as p, protected
+from . import coverage, effects, face_tracks, library, production as p, protected
 from .core import (
     CLEAN, WorkflowIssue, digest, ffmpeg, file_digest, folder, inside, lock,
     now, parse_json, private_dir, read_bytes, regular, run_dir, scratch, stable_digest, write_json,
 )
-from .workflow import LABELS, combination, ident, ids, live, policy, ranges, require, requirements
+from .workflow import LABELS, combination, ident, ids, live, policy, ranges, require, requirements, stamp
 
 
 def check_file(path, expected):
@@ -319,26 +319,26 @@ def output(run, record, task, proof):
     return {"full_ready": row["full_ready"]}
 
 
-def shown(run, record, task, proof):
+def shown(run, record, task, proof, received_at):
     value, profile = proof["value"], proof["profile"]
     ident(value.get("delivery_id"))
     require(not any(c["kind"] == "shown" and c["value"]["delivery_id"] == value["delivery_id"]
                     for c in record["confirmations"].values()), "delivery_conflict")
     places = [proof["place"]]
     if "pair_id" in value:
-        p.shape(value, {"pair_id", "delivery_id"})
+        p.shape(value, {"pair_id", "delivery_id"}, {"delivered_at"})
         row = pair_record(run, record, value["pair_id"], shown=False)
         require(profile == "pilot" and row["members"][LABELS[0]]["task"] == task["id"], "wrong_pair_task")
         places = [m["place"] for m in row["members"].values()]
         proof["map_sha256"] = row["map_sha256"]
     elif profile == "master":
-        p.shape(value, {"rev", "attempt", "delivery_id"})
+        p.shape(value, {"rev", "attempt", "delivery_id"}, {"delivered_at"})
         row = master_record(run, record, value["rev"], value["attempt"])
         require(proof["place"] == "revisions/" + value["rev"] and
                 record["edits"][proof["place"]]["task"] == task["id"], "wrong_master")
         proof["master_sha256"] = row["result"]["master_sha256"]
     elif "extract_id" in value:
-        p.shape(value, {"extract_id", "delivery_id"})
+        p.shape(value, {"extract_id", "delivery_id"}, {"delivered_at"})
         row = record["extracts"].get(value["extract_id"])
         require(row and row["reader"] == "user" and row["profile"] == profile
                 and row["task"] == task["id"] and row.get("checked"), "unchecked_extract")
@@ -346,7 +346,7 @@ def shown(run, record, task, proof):
         proof["binding_sha256"] = row["binding_sha256"]
         places = []
     else:
-        p.shape(value, {"render_id", "delivery_id"})
+        p.shape(value, {"render_id", "delivery_id"}, {"delivered_at"})
         row = rendered(run, record, proof["place"], profile, value["render_id"])
         require(profile != "pilot" and row["task"] == task["id"] and row.get("checked")
                 and (row["full_ready"] or profile == "micro"), "unchecked_render")
@@ -356,34 +356,102 @@ def shown(run, record, task, proof):
             pair.setdefault("micros", []).append({"place": row["place"], "render_id": row["render_id"],
                 "shown": proof["id"], "sha256": row["preview_sha256"]})
     require(proof["basis"] == row["basis"], "wrong_delivery_basis")
+    # Keep the receipt time separate from the cost of rechecking the delivered file.
+    ready_at = row.get("ended_at") or row.get("ready_at") or row["at"]
+    delivered = value.get("delivered_at", received_at)
+    require(stamp(ready_at) <= stamp(delivered)
+            and stamp(delivered).replace(microsecond=0) <= stamp(received_at), "invalid_delivery_time")
     p.recheck(run, record, sources(record, places) if places else row["sources"])
     row.setdefault("deliveries", []).append(proof["id"])
     row["shown"] = proof["id"]
-    record["metrics"]["events"].append({"kind": "shown", "profile": profile, "end": now(),
-                                        "delivery_id": value["delivery_id"]})
+    record["metrics"]["events"].append({
+        "kind": "shown", "profile": profile, "end": now(), "received_at": received_at,
+        "delivered_at": delivered, "clock": "delivery" if "delivered_at" in value else "receipt",
+        "delivery_id": value["delivery_id"]})
 
 
-def mask_confirmation(run, record, task, proof):
+def confirm_faces(run, record, body):
+    """같은 스냅샷에서 각각 검토한 항목을 한 번에 기록한다. 하나라도 틀리면 전부 보류한다."""
+    shared = {"task", "place", "profile", "basis", "kind"}
+    p.shape(body, shared | {"snapshot", "items"})
+    kind, items = body["kind"], body["items"]
+    require(kind in ("role", "manual") and isinstance(items, list) and 1 <= len(items) <= 256,
+            "invalid_face_batch")
+    task = p.pick(record, body["task"])
+    live(record, task)
+    require(task.get("snapshot") == ident(body["snapshot"]) and task["output"] == body["place"]
+            and task["profile"] == body["profile"], "snapshot_changed")
+    snap = record["snapshots"][body["snapshot"]]
+    path = run_dir(run) / task["output"] / "edit.json"
+    require(file_digest(path) == snap["edit"], "snapshot_changed")
+    ids([item["id"] for item in items])
+    cache = {"observed": {}, "book": library.load_book(run)}
+    if kind == "role":
+        require(body["basis"] == snap["basis"], "wrong_role")
+        cache["scenes"] = face_tracks.load_basis(run, task, snap["basis"])
+        scenes = {s["cut"]: s for s in cache["scenes"]}
+        require(len(scenes) == len(cache["scenes"]), "duplicate_cut")
+    else:
+        cache["extract"] = mask_extract(run, record, task, body["basis"])
+    accepted = reused = 0
+    for index, item in enumerate(items):
+        try:
+            if kind == "role":
+                fields = {"track", "role", "start_pts", "end_pts"}
+                require(set(item) == fields | {"id", "cut", "evidence"} and item["cut"] in scenes,
+                        "invalid_role")
+                scene = scenes[item["cut"]]
+                value = {k: scene[k] for k in ("analysis", "scene", "source_revision", "time_base")}
+                value.update({k: item[k] for k in fields})
+            else:
+                require(set(item) == {"id", "value", "evidence"}, "incorrect_mask")
+                value = item["value"]
+            entry = {k: body[k] for k in shared}
+            entry.update(action="confirm", id=item["id"], evidence=item["evidence"], value=value)
+            result = confirm(run, record, entry, cache=cache)
+            if result.get("reused"):
+                reused += 1
+            else:
+                accepted += 1
+        except WorkflowIssue as error:
+            error.fields["item_index"] = index
+            raise
+    require(file_digest(path) == snap["edit"], "snapshot_changed")
+    return {"snapshot": body["snapshot"], "accepted": accepted, "reused": reused}
+
+
+def mask_extract(run, record, task, basis):
+    row = next((x for x in record["extracts"].values() if x["basis"] == basis), None)
+    require(row and row["task"] == task["id"] and row["purpose"] == "mask_check"
+            and row["request"]["basis"] == task["snapshot"], "mask_check_required", review=True)
+    check_extract(run, record, row)
+    return row
+
+
+def mask_confirmation(run, record, task, proof, cache):
     live(record, task)
     require(task["profile"] == proof["profile"], "wrong_profile")
     value, basis = proof["value"], proof["basis"]
     snap = record["snapshots"].get(task.get("snapshot"))
-    require(snap and file_digest(run_dir(run) / task["output"] / "edit.json") == snap["edit"],
+    require(snap and (cache is not None or
+                      file_digest(run_dir(run) / task["output"] / "edit.json") == snap["edit"]),
             "snapshot_changed")
     if proof["kind"] == "role":
         # Exclude requires positive identification of the role to leave sharp too.
         require(basis == snap["basis"] and face_tracks.name(value["role"]), "wrong_role")
-        face_tracks.confirm(run, task, basis, value)
-        observations = [coverage.evidence(run, task, key) for key in proof["evidence"]]
+        cache = cache if cache is not None else {"observed": {}, "book": library.load_book(run)}
+        face_tracks.confirm(run, task, basis, value, scenes=cache.get("scenes"))
+        for key in proof["evidence"]:
+            if key not in cache["observed"]:
+                cache["observed"][key] = coverage.evidence(run, task, key, book=cache["book"],
+                                                           record=record)
+        observations = [cache["observed"][key] for key in proof["evidence"]]
         require(any(r["source"] == value["source_revision"] and r["picture"]["status"] == "ok"
                     and any(value["start_pts"] <= (f["at_pts"] or 0) < value["end_pts"]
                             for f in r["picture"]["frames"]) for r in observations),
                 "role_evidence_required", review=True)
     else:
-        row = next((x for x in record["extracts"].values() if x["basis"] == basis), None)
-        require(row and row["task"] == task["id"] and row["purpose"] == "mask_check"
-                and row["request"]["basis"] == task["snapshot"], "mask_check_required", review=True)
-        check_extract(run, record, row)
+        row = cache["extract"] if cache is not None else mask_extract(run, record, task, basis)
         p.shape(value, {"role", "cut", "from_frame", "to_frame", "mask_id"})
         temporary = proof["kind"] == "temporary"
         require(not (temporary and task["profile"] == "conform") and any(
@@ -393,7 +461,7 @@ def mask_confirmation(run, record, task, proof):
         proof["binding_sha256"] = row["binding_sha256"]
 
 
-def confirm(run, record, body):
+def confirm(run, record, body, *, cache=None, received_at=None):
     p.shape(body, {"id", "kind", "task", "place", "profile", "basis", "evidence", "value"})
     key, kind, basis = ident(body["id"]), body["kind"], ident(body["basis"])
     task = p.pick(record, body["task"])
@@ -415,7 +483,7 @@ def confirm(run, record, body):
     proof = {**body, "at": now(), "owner": record["owner"]}
     result = {}
     if kind in ("role", "manual", "temporary"):
-        mask_confirmation(run, record, task, proof)
+        mask_confirmation(run, record, task, proof, cache)
     elif kind == "details":
         value = body["value"]
         p.shape(value, {"ranges", "reason"})
@@ -434,7 +502,7 @@ def confirm(run, record, body):
     elif kind == "output":
         result = output(run, record, task, proof)
     elif kind == "shown":
-        shown(run, record, task, proof)
+        shown(run, record, task, proof, received_at or proof["at"])
     else:
         raise WorkflowIssue("blocked", "unsupported_confirmation")
     record["confirmations"][key] = proof

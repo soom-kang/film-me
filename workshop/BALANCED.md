@@ -1,17 +1,19 @@
 # Workshop 1.5 · Balanced Preview
 
-**English** · [한국어](BALANCED.ko.md) · [Workshop contract](README.md) · 1.5.1
+**English** · [한국어](BALANCED.ko.md) · [Workshop contract](README.md) · 1.5.2
 
 Only the original Coordinator session (owner) issues production commands and records decisions. The Director writes the assigned edit and requests analysis. The user works in chat. In this chapter `workshop` means `.venv/bin/python -m workshop` from the Film Me root. Replace example IDs and paths with actual records. Wait for each handoff.
 
 ## Start and resume
 
-Use matching Film Flow and Film Me `1.5.1`, workflow `v8`, contract `1.5`, engine `7`, no `mode`. Check the installed package, project and Orca instructions and the live `gpt-6.3-astra xhigh` Coordinator before starting. Hold new starts on any mismatch. Keep older Runs on their original installation, sessions and workspace. Do not edit seals or move approvals.
+Use matching Film Flow and Film Me `1.5.2`, workflow `v8`, contract `1.5`, engine `7`, no `mode`. Check the installed package, project and Orca instructions and the live `gpt-6.3-astra xhigh` Coordinator before starting. Hold new starts on any mismatch. Keep older Runs on their original installation, sessions and workspace. Do not edit seals or move approvals.
 
 | Owner command | Purpose |
 | --- | --- |
 | `workshop start --workflow v8 --run example input/event input/trip` | Start only on an explicit production request with authorized files. The Run folder may already contain `brief.md`. Give the returned transfer notice once. |
 | `workshop task --run example` | Inspect tasks, current adoptions, snapshots, renders, pairs, the first full preview, confirmations and attempts before resuming. |
+| `workshop task --run example --budget` | The owner reads open assignments, elapsed time and time to the next delivery. |
+| `workshop task --run example --metrics --compact` | Read totals for source and edit samples and reported model usage first. |
 | `workshop task --run example --metrics` | The owner reads saved timing for the first pair, source hashing, Pilot and overall usage by reported model, events and attempts. This query skips source refresh and leaves the production record unchanged. |
 | `workshop start --run example input/event` | Reopen a repaired source or register more authorized footage. Recheck affected work. |
 | `workshop start --workflow v8 --run remake --restart example input/event` | Only after the earlier work has ended and the user asks for a remake. Carry over permitted paths and direction notes alone. Rebuild the Brief and all permissions. |
@@ -23,6 +25,22 @@ Use matching Film Flow and Film Me `1.5.1`, workflow `v8`, contract `1.5`, engin
 2. Submit `action=brief` with `requested_at` (ISO timestamp with offset or `"unknown"`), new `brief_revision` and nonempty `requirements`. Each requirement has a unique `id`, applicable `profiles` from `pilot`, `micro`, `balanced`, `conform`, and nonempty `target` and `evidence` text. Include full-film obligations on both full profiles where applicable. Use separate IDs for required demonstrations. For a specific effect include `requirements[].effect` as `caption` (emphasis), `kinetic`, `sfx`, `zoom`, `transition` (including cutaways), `location` (pin) or `title` (without a pin). Omit it for a story judgment. Give candidates a neutral description.
 3. Optional fields are `source`, `direction_notes`, `sfx_ids`, `face_roles` and `privacy`. Omit `sfx_ids` for the [local vlog shortlist](EFFECTS.md#preparing-vlog-sounds) on a new film’s first Brief. Provide specific allowed IDs to replace it, or `[]` and no SFX obligation to disable cues. Pass only the returned `presets` and `sfx` choices to candidates. `face_roles` and `privacy` default to empty. In a couple’s vlog, add the established male partner’s role to `face_roles` for standard face-only masking. Each explicit stronger mask exception needs `role, source_revision, time_base, start_pts, end_pts`. Use a new Brief revision for changes.
 4. For the default `$film-flow` direction the Coordinator includes separate requirements for the six treatments above on `pilot`, `balanced` and `conform`. Add the highlight opening and `title` separately on the two full profiles only. Scope `micro` to the combination under discussion. Apply explicit requests and limits first. Never record defaults as user quotes or approvals.
+
+### Time and usage
+
+The owner's `workshop task --run ID --budget` returns the current stage, open assignments, edit length and `elapsed_s` from the original request through first Master delivery or now if pending. Include waits and retries. An unknown start yields `unknown`. `shown_elapsed_s` gives first deliveries per stage excluding extracts. In `targets_by_finished_minutes` a finished ten-minute film has 120 minutes. A one-hour film has a 240-minute goal and 300-minute ceiling. `goal_s`, `limit_s` and `remaining_s` are seconds. Remaining time becomes negative after the ceiling. Never cut the story or skip checks to meet a budget.
+
+`goal_remaining_s` measures time left to the goal. `checkpoint_remaining_s` measures time left to the next first delivery (`next_checkpoint`). Plan first Pilot, balanced and Master deliveries at cumulative minutes 15, 80 and 100 for ten minutes of film or 20, 155 and 210 for an hour. These targets reserve 20 and 30 minutes respectively for waits and repairs. If negative, check the bottleneck and work left immediately. The next checkpoint and its time left are null after first Master delivery.
+
+`--metrics` includes the same `budget` and per-assignment `tasks`. The `all` totals still cover worker assignments. `owner_source` separately counts the Coordinator's initial source observations. The command does not measure Coordinator tokens. Each task's `source` reports local observations, pictures issued, sheets, per-track cache hits and extraction time separately from model delivery. Missing historical counts yield `unknown` for `source_frames_issued` and increment `unmetered_observations`. Record only reported `usage`. Never double count cache reads or infer the percentage of a weekly allowance.
+
+Input, output, cache reads and cache writes each have a separate total per model. If any assignment lacks a value, that field stays `unknown` for that model. Other fields keep their values. Consult `tasks` in the full report for individual submissions.
+
+`--metrics --compact` returns totals without individual `tasks`, `events` and `attempts`. `referenced_frames` counts matching source pictures left off the sheets. `edit_survey` counts receipted edit survey `windows`, `pictures`, `sheets`, `segment_frames` and `mix_windows`. Reopening an identical receipt does not add another window. These counts do not describe all observations, model reads or billed tokens.
+
+Both views report `unverified_receipts` separately for source observations and `edit_survey`. Workshop checks the receipt, the observation result and their counts. It checks file identities and compares content hashes if the identities changed or were never recorded. A missing, unsafe or inconsistent result adds one to `unverified_receipts` and stays out of local totals. If Workshop cannot list the private receipts, that count is `unknown`. Other assignments and reported model usage remain available.
+
+Workshop skips a preparation when it can confirm that its folder was never published. If the output path is unsafe, even a pending receipt is unverified because the folder cannot be checked. A legacy receipt with no publication marker and no folder cannot distinguish interruption from loss. It stays out of both counts until the same content is recovered. Pilot comparison and reuse always check file contents.
 
 ## Assign and adopt
 
@@ -38,11 +56,14 @@ Use matching Film Flow and Film Me `1.5.1`, workflow `v8`, contract `1.5`, engin
 `common` contains a nonempty `event`, matching `samples` specification and ordered `moments` with unique `id`, `source_revision` such as `S001/v1`, integer `pts` and `time_base`. Workshop binds the palette. Keep directions independent of model identity. If one Pilot fails, close it and use `retry_of` with its ID once, keeping the same basis and using a fresh ID and folder. If shared inputs differ, rebuild both on a fresh pair. Never silently pick the only candidate.
 
 - Send only when `send:true`. On `action=update` give `id`, actual `session`, `dispatch`, `reported_model`, `reported_effort` and `state` (`assigned`, `running` or `unknown`). Record unavailable metadata as `unknown`. Hold mismatches. Bind `audio_tool` only as allowed by [observation rules](COVERAGE.md#evidence). Never resend an unknown task. Use `action=cancel` with `id,reason` after confirmed cancellation.
-- Inspect the assigned `edit.json` with `observe --edit`. Use the [common cut fields](README.md#editjson) with `contract:"1.5"`, `rev`, `sources`, `sequences`, `music:[]`, fixed 1080p25 `output`, optional `graphics,composites,sfx` and the [1.5 effect rules](EFFECTS.md). Resolve [face appearances and masks](FACES.md) before completion.
-- After actual worker completion, submit `action=result` with `id`, `state:"completed"`, `worker_done:true`, and `outputs` relative to the assignment. Include the Director's `edit.json` and [survey files](COVERAGE.md#ranges) where applicable. For failures use `state:"failed"`. Optional `usage` accepts nonnegative integers or `"unknown"` for tokens (`input,output,cache_read`), `images_delivered`, `inference_ms` and `model_wait_ms`.
+- Inspect the assigned `edit.json` in order with `survey --edit --compact` and use `observe --edit` for detail. Use the [common cut fields](README.md#editjson) with `contract:"1.5"`, `rev`, `sources`, `sequences`, `music:[]`, fixed 1080p25 `output`, optional `graphics,composites,sfx` and the [1.5 effect rules](EFFECTS.md). Resolve [face appearances and masks](FACES.md) before completion.
+- After actual worker completion, submit `action=result` with `id`, `state:"completed"`, `worker_done:true`, and `outputs` relative to the assignment. Include the Director's `edit.json` and [survey files](COVERAGE.md#ranges) where applicable. For failures use `state:"failed"`. Optional `usage` accepts nonnegative integers or `"unknown"` for tokens (`input,output,cache_read,cache_write`), `images_delivered`, `inference_ms` and `model_wait_ms`. Keep cache creation separate. Follow the provider's input accounting and leave unreported fields unknown.
 - Director results include `placements` mapping every applicable requirement and Pilot moment ID to a nonempty list of actual cut IDs. Include conform effect placements on the balanced edit too. Propose `details` as frame pairs for fine lettering, pins, face boundaries, quick reactions and transitions. Render only after checking `adopted:true`. Retain the returned adoption `basis`.
+- To avoid repeating the table in chat, a Director may write `handoff.json` in the assignment with exactly `snapshot`, `placements`, `details`. List it in `outputs` alongside `edit.json` and the other required files. In `action=result` use `handoff` equal to the latest ready snapshot ID and omit both inline fields. Workshop checks the snapshot, current edit and handoff bytes as well as the normal adoption rules. Use the current story note to resume at the last inspected interval and remaining decisions. The file carries no completion, usage or approval.
 
 ## Output profiles
+
+Director `snapshot` and `face-track` responses include `unplaced_sound_count` and, when nonzero, `unplaced_sound_ms` for intervals without source sound clips. Consider effects and actual levels separately. The Director checks intended pauses and decides any changes before closing the task.
 
 Once both sessions are bound, edit the two Pilots concurrently. Process each successful `worker_done` as it arrives. Render and inspect each Pilot once it has `adopted:true`. Create the anonymous pair only after both output checks.
 
@@ -64,7 +85,7 @@ Workshop copies the video and sound streams without re-encoding and removes iden
 
 ## Owner confirmations
 
-After actual delivery of both Pilots, recording `kind=shown` with `value.pair_id` returns `pilot_metrics` to the owner for that pair. Both durations start at `requested_at` and include waiting time. `pilot_elapsed_s` ends when both anonymous copies are ready. `pilot_shown_elapsed_s` ends at the first delivery record, even after a repeat delivery. Do not add these durations.
+After actual delivery of both Pilots, recording `kind=shown` with `value.pair_id` returns `pilot_metrics` to the owner for that pair. Both durations start at `requested_at` and include waiting time. `pilot_elapsed_s` ends when both anonymous copies are ready. `pilot_shown_elapsed_s` ends at the first delivery time or recorded fallback, even after a repeat delivery. Do not add these durations.
 
 `models` totals reported usage by model for the pair including retries. `retries` counts retries. Missing values remain `unknown`. Never wait for a usage screen. For more detail, read `--metrics` after delivery. Its `pilot` usage includes attempts across all pairs. The historical report cannot authorize production.
 
@@ -103,6 +124,8 @@ For example, if one pinned title is the only requirement and the bundle contains
 
 For `shown`, put `delivery_id` and the file identifiers inside `value`. Keep `profile`, `task` and `place` at the top level. For `action=decide` copy the user's actual words into `text`. Never infer acceptance from feedback or a file.
 
+When the actual time is available, include `value.delivered_at` in ISO 8601 with a time zone, from file readiness through receipt of the request. `pilot_clock` and the budget's `shown_clock` distinguish `delivery`, `receipt` (no time supplied) and `legacy_record` (earlier event end). `received_at` precedes the file recheck. The event `end` includes the recheck.
+
 | What was delivered | `shown` fields | Decision |
 | --- | --- | --- |
 | Anonymous pair | `pair_id`, profile `pilot`. Look up the task and place of public `pilot-a.mp4` in the owner summary. Never infer them from input order. | Approval 1 uses `decision:"direction"`, `pair_id`, `base_label` and optional choice fields. Omit `output`. |
@@ -125,5 +148,7 @@ The owner submits `action=extract` with unique `id`, `purpose`, `task`, `place`,
 - `supplement` uses the already shown 25/2 balanced parent's render basis and `parent_render_id`. Rebuild only those ranges at the same height and 25 fps. If a reaction disappears **before** delivery, render the full revision again with `--fps 25`. For both user extract types, check `output` and record `shown` using the extract's own returned basis.
 
 ## Errors and recovery
+
+On FFmpeg exit 244 for a plain picture segment longer than 60 frames, Workshop retries that segment once in pieces of at most 60 frames. It skips this split where a custom composition or decoration overlaps. Keep the edit and sound mix unchanged. Review `joins` in any `recovered_segments` returned by observation, extract, preview or Master against the actual output. For `segment_failed`, review the failed frame range and error while preserving successful edits and files. The full metrics include recovered joins in Master `attempts`.
 
 For v8 status commands read the JSON result and exit status together. `0 ready` is local to the command. New syntax errors exit 1. Never treat a usage message without JSON as `review`. `2 review` needs a missing judgment. `3 blocked` needs a corrected scope, input, format or decision. This includes a rejected direction choice. `4 failed` includes permanent errors. Retry a confirmed transient local fault only once after repair on a valid task. `5 unknown` forbids duplicate work. An encoding retry needs a fresh attempt and still-valid Approval 2. Never use a new attempt to bypass a changed approval. Consult [recovery](../docs/recovery.md) before changing a revision.

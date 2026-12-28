@@ -18,7 +18,7 @@ from .core import (
     WorkflowIssue, digest, inside, lock, parse_json, private_dir, read_bytes, ready,
     safe_name, scratch, stable_digest, write_json,
 )
-from .library import label, origin, source_path
+from .library import label, load_book, origin, source_path, source_reader
 from .sight import decode, moments
 
 MODEL = "cache/models/face_detection_yunet_2023mar.onnx"
@@ -235,16 +235,13 @@ def follow(samples, base):
     return tracks
 
 
-def sampled(run, cut, clock, scope, engine, preset, privacy, task, prior):
+def sampled(run, cut, clock, scope, engine, preset, privacy, access, prior):
     """검출 키에 편집 시각·구도·속도를 넣지 않는다. 같은 원본 구간의 부족한 점만 채운다."""
-    from . import production
-
     turn = scope["rotate"]
     w, h = orientation.upright(cut.entry["video"], turn)
     scale = min(1, DETECT["side"] / max(w, h))
     size = tuple(max(32, round(v * scale / 32) * 32) for v in (w, h))
     # 허용 범위를 키에 묶되, 배정 ID·세션·후보별 선택이나 역할은 넣지 않는다.
-    access = production.source_scope([*task["inputs"], *production.leaned(task)])
     picture = access.get(scope["source_revision"], {}).get("picture")
     require(picture, "picture_required")
     key = stable_digest([scope["source_revision"], scope["sha256"], scope["time_base"],
@@ -345,7 +342,7 @@ def scope_of(plan, cut):
     return scope, clock
 
 
-def check_presence(run, task, cut, scope, observed, roles):
+def check_presence(run, task, cut, scope, observed, roles, book, record):
     """역할 관찰을 원본 구간에 묶는다. 편집 관찰, 음성 또는 캐시 적중은 등장 근거가 아니다."""
     from . import coverage
     from .guard import subtract
@@ -375,7 +372,7 @@ def check_presence(run, task, cut, scope, observed, roles):
         intervals = []
         for ref in row["evidence"]:
             if ref not in observed:
-                observed[ref] = coverage.evidence(run, task, ref)
+                observed[ref] = coverage.evidence(run, task, ref, book=book, record=record)
             evidence = observed[ref]
             picture = evidence.get("picture", {})
             require(evidence["source"] == scope["source_revision"] and evidence["clock"] == "source"
@@ -407,10 +404,12 @@ def load_basis(run, task, basis):
     return data["scenes"]
 
 
-def describe(run, task, basis):
+def describe(run, task, basis, cuts=None):
     """owner가 허용된 원본 표본에 대조할 대표 좌표. 별도 썸네일은 남기지 않는다."""
     result = []
     for scene in load_basis(run, task, basis):
+        if cuts is not None and scene["cut"] not in cuts:
+            continue
         tracks = []
         for key, points in scene["tracks"].items():
             at, raw, _, ambiguous = points[len(points) // 2]
@@ -418,15 +417,18 @@ def describe(run, task, basis):
                            "box": raw[:4], "ambiguous": ambiguous})
         result.append({k: scene[k] for k in (*sorted(SPAN), "cut", "analysis", "rotate")}
                       | {"tracks": tracks})
+    require(cuts is None or {r["cut"] for r in result} == set(cuts), "unknown_analysis_cut")
     return result
 
 
-def confirm(run, task, basis, value):
+def confirm(run, task, basis, value, *, scenes=None):
     """역할 확인은 해당 배정의 실제 분석 판에서 끊기지 않은 구간만 받는다."""
     edit.need(value, SPAN | {"analysis", "track", "role"}, (), "role")
     require(name(value["role"]) and name(value["track"])
             and type(value["start_pts"]) is type(value["end_pts"]) is int, "invalid_role")
-    scene = next((s for s in load_basis(run, task, basis)
+    if scenes is None:
+        scenes = load_basis(run, task, basis)
+    scene = next((s for s in scenes
                   if s["analysis"] == value["analysis"]), None)
     require(scene and all(scene[k] == value[k] for k in ("source_revision", "scene", "time_base"))
             and value["track"] in scene["tracks"], "invalid_role_track")
@@ -507,7 +509,7 @@ def allowed(role, item, pts, roles, privacy):
 
 def composition(plan, cut, turn):
     return [label(cut.entry), cut.entry["sha256"], cut.id, cut.f0, cut.f1, cut.picks,
-            cut.crop, cut.fit, cut.zoom, turn, plan.effects,
+            cut.crop, cut.fit, cut.zoom, turn, edit.acting(plan, cut.f0, cut.f1),
             [getattr(cut, k, None) for k in ("x", "y", "w")]]
 
 
@@ -691,23 +693,56 @@ def shown(plan):
     return result
 
 
+def layouts(plan, visible, access, engine, scopes):
+    """합성에 걸친 층만 다시 살핀다. 무관한 컷은 앞뒤에 합성이 있어도 복구할 수 있다."""
+    keys, active, neighbors, fresh = {}, [], defaultdict(list), set()
+    for cut in sorted(layers(plan), key=lambda c: c.f0):
+        scope, clock = scopes[cut.id]
+        turn = edit.turn_of(plan, cut, None if clock.still else scope["start_pts"])
+        if (edit.acting(plan, cut.f0, cut.f1) or any(b.temporary for b in cut.blurs)
+                or any(isinstance(row, dict) and "outside" in row for row in cut.presence)):
+            fresh.add(cut.id)
+        filters = [[b.target, b.f0, b.f1, b.keys, b.selection, b.tracks, b.preset, b.strength,
+                    b.temporary] for b in cut.blurs]
+        keys[cut.id] = stable_digest([
+            composition(plan, cut, turn), scope, sorted(visible[cut.id]),
+            [getattr(cut, k, None) for k in ("fade_in", "fade_out", "dissolve", "grade", "masks")],
+            str(getattr(cut, "speed", None)), getattr(cut, "cadence", None), filters,
+            getattr(cut, "skin", None), cut.presence,
+            access.get(scope["source_revision"], {}).get("picture"), DETECT, LINK, MASK,
+            [engine.model, engine.version] if engine else None])
+        active = [other for other in active if other.f1 > cut.f0]
+        for other in active:
+            neighbors[cut.id].append(other.id)
+            neighbors[other.id].append(cut.id)
+        active.append(cut)
+    return {k: stable_digest([v, [keys[n] for n in neighbors[k]]])
+            for k, v in keys.items() if k not in fresh}
+
+
 def recovery(record, task, recover, policy):
     """승인된 같은 감독·구도의 복구 배정만 이전 판의 근거를 읽을 수 있다."""
     source = recover["faces"]
     owner = next((row for row in record["tasks"] if row["id"] == source["task"]), None)
-    require(task.get("mask_recovery") and task["mask_recovery"] == task["base"]
-            and task["profile"] == "conform" and source["profile"] in ("balanced", "conform")
-            and source["policy"] == policy and not source["pending"] and owner
+    require(source["policy"] == policy and not source["pending"] and owner
             and owner["session"] == task["session"] and owner["output"] == task["base"]
             and owner["adopted"] and not owner["expired"], "invalid_mask_recovery")
+    if task.get("face_base"):
+        require(task["face_base"] == task["base"] and task["profile"] == source["profile"] == "balanced"
+                and all(owner[k] == task[k] for k in ("model", "direction", "height", "policy"))
+                and task["height"] == source["height"], "invalid_face_base")
+    else:
+        require(task.get("mask_recovery") and task["mask_recovery"] == task["base"]
+                and task["profile"] == "conform" and source["profile"] in ("balanced", "conform"),
+                "invalid_mask_recovery")
     return source
 
 
-def inherit(source, old, scene, proofs):
+def inherit(source, old, scene, proofs, height, profile, roles):
     """다른 배정의 별칭은 복사하지 않는다. 지금 배정에서 새로 확인한 구간이 우선이다."""
     for prior in source["proofs"]:
         if prior["kind"] == "manual" and prior["value"]["cut"] == scene["cut"]:
-            if prior["height"] == 720 and prior["profile"] == "conform":
+            if prior["height"] == height and prior["profile"] == profile:
                 proofs.append(prior)
             continue
         if prior["kind"] != "role" or prior["value"]["analysis"] != old["analysis"]:
@@ -717,7 +752,8 @@ def inherit(source, old, scene, proofs):
         if not match:
             continue
         if any(p["kind"] == "role" and p["value"]["analysis"] == scene["analysis"]
-               and (p["value"]["track"] == match or p["value"]["role"] == value["role"])
+               and (p["value"]["track"] == match
+                    or value["role"] in roles and p["value"]["role"] == value["role"])
                and p["value"]["start_pts"] < value["end_pts"]
                and value["start_pts"] < p["value"]["end_pts"] for p in proofs):
             continue
@@ -735,6 +771,8 @@ def confirmations(record, task, profile):
 def analyze(run, record, task, plan, profile, *, height=None, frozen=None, observe=False,
             recover=None):
     """배정·원본·권한 확인 뒤에 호출한다. 공개 가능 여부는 호출자가 pending과 출력 확인으로 정한다."""
+    from . import production
+
     brief = record["brief"]
     roles, permissions = brief["face_roles"], brief.get("privacy", [])
     require(plan.balanced and plan.fps == 25 and task["role"] == "director" and not task["expired"],
@@ -777,31 +815,53 @@ def analyze(run, record, task, plan, profile, *, height=None, frozen=None, obser
         if basis and ready(basis_path(run, basis)):
             cached = {s["cut"]: s for s in load_basis(run, task, basis)}
     visible = shown(plan)
+    book = load_book(run) if observed is not None else None
+    read_source = source_reader(run)
+    access = production.source_scope([*task["inputs"], *production.leaned(task)])
+    scopes = {cut.id: scope_of(plan, cut) for cut in layers(plan)}
+    if not observe and profile == "balanced" and not previous:
+        binding["layouts"] = layouts(plan, visible, access, engine, scopes)
+    inherited_scenes = {s["cut"]: s for s in inherited["scenes"]} if inherited else {}
+    reusable_sources = set()
+    if inherited and task.get("face_base"):
+        owner = production.pick(record, inherited["task"])
+        reusable_sources = production.matching_picture_grants(owner["inputs"], task["inputs"])
+    old_scenes = {s["cut"]: s for s in previous["scenes"]} if previous else {}
+    shared, rebound = [], 0
     for cut in layers(plan):
-        scope, clock = scope_of(plan, cut)
+        scope, clock = scopes[cut.id]
         prior = None
         if inherited:
-            prior = next((s for s in inherited["scenes"] if s["cut"] == cut.id), None)
-            require(prior and all(prior[k] == v for k, v in scope.items()), "invalid_mask_recovery")
+            prior = inherited_scenes.get(cut.id)
+            same = prior and all(prior[k] == v for k, v in scope.items())
+            if task.get("face_base"):
+                layout = binding["layouts"].get(cut.id)
+                if (not same or scope["source_revision"] not in reusable_sources or not layout
+                        or inherited.get("layouts", {}).get(cut.id) != layout):
+                    prior = None
+            else:
+                require(same, "invalid_mask_recovery")
         binding["appearances"][cut.id] = stable_digest([
             {k: v for k, v in row.items() if k != "outside"} if isinstance(row, dict) else row
             for row in cut.presence])
         reuse = prior and inherited["appearances"].get(cut.id) == binding["appearances"][cut.id]
-        check_presence(run, task, cut, scope, None if reuse else observed, roles)
-        source_path(run, cut.entry)
+        if task.get("face_base") and not reuse:
+            prior = None
+        check_presence(run, task, cut, scope, None if reuse else observed, roles, book, record)
+        read_source(cut.entry)
         privacy = [p for p in permissions if p["source_revision"] == scope["source_revision"]]
         require(all(p["time_base"] == scope["time_base"] and p["role"] in roles for p in privacy),
                 "invalid_privacy")
         old = None
         if previous:
-            old = next((s for s in previous["scenes"] if s["cut"] == cut.id), None)
+            old = old_scenes.get(cut.id)
             require(old and all(old[k] == v for k, v in scope.items()), "invalid_face_binding")
         if observe:
             data = {"hash": None, "tracks": {}, "samples": []}
         elif old and profile == previous["profile"]:
             data = old
         elif engine and visible[cut.id]:
-            data = sampled(run, cut, clock, scope, engine, preset, privacy, task, cached.get(cut.id))
+            data = sampled(run, cut, clock, scope, engine, preset, privacy, access, cached.get(cut.id) or prior)
         else:
             data = {"hash": None, "tracks": {}, "samples": []}
         alias = "ft" + stable_digest([run, task["id"], scope, data["hash"]])[:22]
@@ -812,7 +872,11 @@ def analyze(run, record, task, plan, profile, *, height=None, frozen=None, obser
         scene = scope | data | {"analysis": alias, "framing": framing}
         binding["scenes"].append(scene)
         if prior:
-            inherit(inherited, prior, scene, proofs)
+            if task.get("face_base"):
+                require(prior["hash"] == scene["hash"] and prior["tracks"] == scene["tracks"]
+                        and prior.get("sample_key") == scene.get("sample_key"), "face_source_changed")
+                shared.append(cut.id)
+            inherit(inherited, prior, scene, proofs, height, profile, roles)
         links = assignments(scene, old or scene, proofs)
         binding["links"].extend(links)
         description = {k: scene[k] for k in (*sorted(SPAN), "cut", "analysis", "framing")}
@@ -830,7 +894,10 @@ def analyze(run, record, task, plan, profile, *, height=None, frozen=None, obser
                 item.spots = [[] for _ in range(item.f1 - item.f0)]
                 item.stale = False
                 if not observe:
-                    if prior and item.analysis == prior["analysis"]:
+                    ancestor = inherited_scenes.get(cut.id)
+                    if ancestor and (not prior or not task.get("face_base")) and (
+                            item.analysis == ancestor["analysis"]
+                            or item.analysis in ancestor.get("selectors", [])):
                         item.stale = True
                         result["pending"].append({"cut": cut.id, "role": "selection",
                                                   "reason": "analysis_refresh_required",
@@ -838,7 +905,16 @@ def analyze(run, record, task, plan, profile, *, height=None, frozen=None, obser
                         continue
                     if not engine and not old:
                         raise WorkflowIssue("blocked", "yunet_unavailable")
-                    require(item.analysis == (old or scene)["analysis"], "foreign_analysis")
+                    # The edit keeps its original selector. Rebind it only within this exact
+                    # checked layer. Owner decisions always use the new, task-local analysis.
+                    origin_scene = old or (prior if task.get("face_base") else None)
+                    if item.analysis != (old or scene)["analysis"]:
+                        require(origin_scene and (item.analysis == origin_scene["analysis"]
+                                or item.analysis in origin_scene.get("selectors", [])), "foreign_analysis")
+                        selectors = scene.setdefault("selectors", [])
+                        if item.analysis not in selectors:
+                            selectors.append(item.analysis)
+                        rebound += 1
                     require(all(t in (old or scene)["tracks"] for t in item.tracks), "unknown_track")
                     if old and old["tracks"] and not scene["tracks"]:
                         result["pending"].append({"cut": cut.id, "role": "selection",
@@ -850,9 +926,16 @@ def analyze(run, record, task, plan, profile, *, height=None, frozen=None, obser
                                          visible[cut.id])
             result["completed_ranges"] += completed
             result["pending"].extend(pending)
+            if pending and observed is not None and not reuse:
+                binding.setdefault("review_sources", {})[cut.id] = list(dict.fromkeys(
+                    ref for row in cut.presence for ref in row["evidence"] if ref in observed))
     if observe:
         binding["observation"] = True
         return result
+    if task.get("face_base") and inherited:
+        binding["face_base"] = {"place": task["face_base"], "edit": inherited["edit"], "cuts": shared}
+        result["reused_cuts"] = len(shared)
+        result["rebound_selectors"] = rebound
     references_used = {x["confirmation"] for x in [*binding["links"], *result["masks"]]}
     binding["proofs"] = [p for p in proofs if p["id"] in references_used]
     binding["masks"] = result["masks"]

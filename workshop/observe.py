@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 from . import library, production, protected, samples, session
 from .core import (
-    WorkshopError, balanced, digest, file_digest, inside, lock, parse_json, read_bytes, regular,
-    run_dir, run_record, safe_name, scratch, single, verified_fields, write_json,
+    WorkshopError, digest, direct_record, file_digest, inside, lock, parse_json, read_bytes, regular,
+    run_dir, run_record, safe_name, scratch, stable_digest, verified_fields, write_json,
 )
 from .guard import subtract
 
@@ -34,6 +34,24 @@ def within(allowed, entry, wanted):
         granted = given.get(kind, [])
         if spans and granted != "all" and (spans == "all" or subtract(spans, granted)):
             raise WorkshopError("배정받은 원본 판이나 화면·소리 구간을 벗어납니다.")
+
+
+def references(args, record, task):
+    """표본 참조는 선택된 감독의 원본 모음에서만 명시적으로 요청한다."""
+    from . import coverage
+
+    seen = getattr(args, "seen", None) or []
+    changes = getattr(args, "changes", False)
+    if not seen and not changes:
+        return None
+    if (not task or task.get("profile") != "balanced" or task["role"] != "director"
+            or task["session"] != record.get("director") or not args.overview or args.edit
+            or args.preview or args.no_picture or len(seen) > 48
+            or len(seen) != len(set(seen))):
+        raise WorkshopError("표본 참조는 본편 감독의 원본 화면 모음에만 사용합니다. 근거 ID는 최대 48개입니다.")
+    prior = coverage.picture_base(record, task) if changes else None
+    key = stable_digest([seen, [prior["id"], prior["coverage"]["sha256"]] if prior else None])
+    return SimpleNamespace(key=key, prior=prior, seen=seen, cache={})
 
 
 def pilot(record, task):
@@ -117,22 +135,23 @@ def inputs(run, record, task, book):
     """배정 시의 기준 컷과 원본 revision을 재구성한다."""
     if task["base"]:
         base = production.spot(task["base"], "pilot", "revisions")
-        cuts, given = production.grounds(run, record, base, list(task["cuts"]), task["inputs"])
+        cuts, given = production.grounds(run, record, base, list(task["cuts"]), task["inputs"], book=book)
         if task.get("mask_recovery"):
-            _, given = production.grounds(run, record, base, [], task["inputs"])
+            _, given = production.grounds(run, record, base, [], task["inputs"], book=book)
         if (cuts, given) != (task["cuts"], task["basis"]):
             raise WorkshopError("배정 뒤 기준 판이나 맡긴 컷이 바뀌었습니다.")
     elif task["basis"] or task["cuts"]:
         raise WorkshopError("배정의 기준 판을 확인할 수 없습니다.")
     used = {}
+    latest = {item["id"]: item for item in book["sources"]}
     for row in [*task["inputs"], *production.leaned(task)]:
         name = row["source"].partition("/")[0]
         if production.barred(record["limits"], {"id": name}, row):
             raise WorkshopError("사용자가 쓰지 말라고 한 구간이 있는 배정입니다. 요청을 중지하세요.")
         if row["revision"] is None and row not in task["inputs"]:
             continue
-        entry = library.find(book, name)
-        if (library.label(entry) != row["source"] or entry["revision"] != row["revision"]
+        entry = latest.get(name)
+        if (not entry or library.label(entry) != row["source"] or entry["revision"] != row["revision"]
                 or entry.get("superseded")):
             raise WorkshopError("배정한 원본 판이 바뀌었습니다. 최신 배정을 확인하세요.")
         used[name] = entry
@@ -218,16 +237,23 @@ def preview(args, record, task, target):
 
 
 def snapshot(args):
+    return observation_state(args)[0]
+
+
+def observation_state(args):
     """Run 잠금 안에서만 호출한다. 작업, 승인, 렌더 상태를 갱신하지 않는다."""
-    if not single(args.run):
-        raise WorkshopError("observe는 계약 1.4와 1.5에서만 씁니다.")
-    verified_fields(args.run)
-    directory, record = run_record(args.run)
+    directory, record = direct_record(args.run)
     task = assignment(args, record)
+    target, book = observation_target(args, directory, record, task)
+    return target, record, book
+
+
+def observation_target(args, directory, record, task):
+    """같은 Run 잠금 안에서 확인한 배정과 원본 목록을 한 번만 읽는다."""
     base = f"{production.BASE}/{args.run}"
     home = inside(f"{base}/{task['output']}", base) if task else directory
     target = SimpleNamespace(task=task, limits=record["limits"], owner=record["owner"], entry=None,
-                             root=home)
+                             root=home, balanced=production.v8(record))
     if not target.root.is_dir():
         raise WorkshopError("관찰 자료를 놓을 배정 폴더가 없습니다.")
     try:
@@ -246,17 +272,84 @@ def snapshot(args):
         raise
     if args.preview and args.to_ms > target.render["duration_ms"]:
         raise WorkshopError("시사본의 길이를 벗어납니다.")
-    return target
+    return target, book
 
 
-def collect(args):
+def source_notes(run, target, result, evidence):
+    """요청은 했지만 실제로 얻지 못한 소리와, 같은 감독이 비교할 수 있는 자료 지문."""
+    from .coverage import pts
+
+    sound = result["sound"]
+    start, end = result["from_ms"], result["to_ms"]
+    if target.entry["audio"] and sound["status"] != "not_requested":
+        expected = pts(target.entry, "sound", [[start, end]])
+        actual = [sound["source_pts"]] if sound["status"] == "ok" else []
+        sound["shortfall_pts"] = subtract(expected, actual)
+    task = target.task
+    if not task or task.get("profile") != "balanced":
+        return
+    # Do not expose cache hits, another worker's observations, or a prior decision.
+    scope = [run, task["session"], task["model"], task["direction"], task["policy"],
+             result["source"], library.identity(target.entry), start, end]
+    for name in ("picture", "sound"):
+        track = result[name]
+        if track["status"] == "ok":
+            files = {k: v for k, v in evidence["files"].items()
+                     if k != "sheet.jpg" and (k == "audio.wav") == (name == "sound")}
+            material = {k: v for k, v in track.items() if k not in ("references", "sheet")}
+            tag = stable_digest([scope, name, result["fps"] if name == "picture" else None,
+                                 material, files])
+            track["content_id"] = tag[:32]
+
+
+def collect(args, *, batch=None):
+    from . import coverage, edit_samples
+
     options(args)
     run = safe_name(args.run, "RUN_ID")
     with lock(run_dir(run), wait=True):
-        target = snapshot(args)
+        target, record, book = observation_state(args)
+        overview = getattr(args, "overview", False)
+        if overview and not target.balanced:
+            raise WorkshopError("관찰 모음은 계약 1.5에서만 씁니다.")
+        if batch is not None and (target.task != batch.task or target.limits != batch.limits):
+            raise WorkshopError("묶음 관찰 중 배정이나 제한이 바뀌었습니다.")
+        refs = batch.refs if batch is not None else None
+        if batch is None and (getattr(args, "seen", None) or getattr(args, "changes", False)):
+            refs = references(args, record, target.task)
+        if refs and refs.prior and coverage.picture_base(record, target.task) != refs.prior:
+            raise WorkshopError("표본을 참조한 기준 판이 달라졌습니다.")
+        repeat = None
+        if batch is not None and target.entry:
+            if target.entry != batch.entries[args.source]:
+                raise WorkshopError("묶음 관찰 중 원본 판이 바뀌었습니다.")
+            key = ["survey-v1", run, target.task["id"], target.task["session"],
+                   target.task["request"], library.label(target.entry),
+                   library.identity(target.entry), args.from_ms, args.to_ms,
+                   None if args.no_picture else args.fps, args.sound, args.transcribe]
+            if refs and not args.no_picture:
+                key.append(refs.key)
+            repeat = stable_digest(key)[:32]
+            source_receipt = coverage.receipts(run, target.task) / f"{repeat}.json"
+            receipt = samples.published_receipt(source_receipt, target.root / "observations" / repeat)
+            if receipt:
+                issued = coverage.evidence(run, target.task, repeat, book=book, record=record)
+                samples.finish_receipt(receipt)
+                return {"path": f"observations/{repeat}", **samples.summary(issued)}
 
     def validate():
         with lock(run_dir(run), wait=True):
+            # Between the two full assignment checks each private cache operation
+            # touches just this track's source. Reopen that file and its live grant.
+            # Keep the full dependency check for assignments based on another edit.
+            if overview and target.task and not target.task["base"]:
+                _, current = direct_record(run)
+                same = (assignment(args, current) == target.task and current["limits"] == target.limits
+                        and current["owner"] == target.owner)
+                if same and library.find(library.load_book(run), args.source) == target.entry:
+                    if library.source_path(run, target.entry) == target.path:
+                        return
+                raise WorkshopError("관찰 중 배정이나 입력이 바뀌었습니다.")
             if snapshot(args) != target:
                 raise WorkshopError("관찰 중 배정이나 입력이 바뀌었습니다.")
 
@@ -265,31 +358,55 @@ def collect(args):
     with guard, scratch(run) as room, redirect_stdout(sys.stderr):
         bundle = room / "samples"
         bundle.mkdir(mode=0o700)
-        face_preview = None
+        face_preview = edit_key = edit_receipt = None
         if args.edit:
             tools = protected.tools()
-            plan = protected.open_direct(run, target.directory, target.data)
-            protected.heed(plan, lambda entry, wanted: within(target.scope, entry, wanted))
+            if batch is not None and batch.plan is not None:
+                if batch.target != target or batch.tools != tools:
+                    raise WorkshopError("묶음 관찰 중 편집이나 도구가 바뀌었습니다.")
+                plan, face_preview = batch.plan, batch.face_preview
+                protected.unchanged(target.directory, plan)
+                edit_key, edit_receipt = edit_samples.receipt(batch, args.from_ms, args.to_ms)
+                receipt = samples.published_receipt(edit_receipt, target.root / "observations" / edit_key)
+                if receipt:
+                    issued = edit_samples.issued(run, target, edit_key, receipt)
+                    with lock(run_dir(run), wait=True):
+                        if snapshot(args) != target:
+                            raise WorkshopError("편집 관찰 자료를 다시 여는 중 배정이 바뀌었습니다.")
+                        protected.unchanged(target.directory, plan)
+                        samples.finish_receipt(receipt)
+                    return issued
+            else:
+                plan = protected.open_direct(run, target.directory, target.data)
+                protected.heed(plan, lambda entry, wanted: within(target.scope, entry, wanted))
             if args.to_ms > round(plan.frames * 1000 / plan.fps):
                 raise WorkshopError("편집의 길이를 벗어납니다.")
             low, high = protected.range_frames(plan, args.from_ms, args.to_ms)
             size = None
             if plan.balanced:
                 from . import profiles
-                face_preview = profiles.observe_masks(run, run_record(run)[1], target.task, plan)
+                if batch is None:
+                    face_preview = profiles.observe_masks(run, run_record(run)[1], target.task, plan)
                 height = target.task["height"]
                 size = (height * 16 // 9, height)
-            path = protected.make_range(plan, room, low, high, tools, size=size)
+            if batch is None:
+                path = protected.make_range(plan, room, low, high, tools, size=size)
             offset = low * 1000 / plan.fps
         else:
             path, offset = target.path, 0
         settings = {"offset_ms": offset, "fps": args.fps, "picture": not args.no_picture,
                     "sound": args.sound, "transcribe": args.transcribe, "audio": args.audio}
         evidence = None
-        if target.entry and balanced(run):
+        if args.edit and batch is not None:
+            result = edit_samples.extract(batch, room, bundle, args, size, low, high)
+            if result["sound"]["transcript"]["status"] == "failed":
+                edit_key = edit_receipt = None
+        elif target.entry and target.balanced:
             result, evidence = samples.cached(run, bundle, path, target.entry, args.from_ms,
-                                              args.to_ms, target.limits, validate, **settings)
-            result["evidence_id"] = secrets.token_hex(16)
+                                              args.to_ms, target.limits, validate,
+                                              overview=overview, **settings)
+            result["evidence_id"] = (repeat if repeat and result["sound"]["transcript"]["status"] != "failed"
+                                     else secrets.token_hex(16))
         else:
             result = samples.extract(bundle, path, target.entry, args.from_ms, args.to_ms, **settings)
         result |= {"clock": "source" if target.entry else "edit", "from_ms": args.from_ms,
@@ -300,27 +417,66 @@ def collect(args):
             result["rev"] = plan.rev
             if face_preview and not args.no_picture:
                 result["face_preview"] = face_preview
+            if plan.recovered_segments:
+                result["recovered_segments"] = list(plan.recovered_segments)
+                plan.recovered_segments.clear()
+        if overview:
+            if refs and not args.no_picture:
+                matches = coverage.picture_matches(
+                    run, target.task, target.entry, result, evidence["files"],
+                    seen=refs.seen, previous=refs.prior, cache=refs.cache)
+                if matches:
+                    result["picture"]["references"] = matches
+                    evidence["referenced_frames"] = sum(map(len, matches.values()))
+            sheet = samples.sheet(bundle, result)
+            if evidence is not None:
+                if sheet:
+                    evidence["files"]["sheet.jpg"] = sheet[0]
+                source_notes(run, target, result, evidence)
+            elif (args.edit and sheet and target.task.get("profile") == "balanced"
+                  and face_preview["state"] in ("snapshot", "not_requested")):
+                # Compare only the issued pictures, never infer unchanged audio or unsampled frames.
+                task = target.task
+                result["picture"]["content_id"] = stable_digest([
+                    run, task["session"], task["model"], task["direction"], task["policy"], task["height"],
+                    args.from_ms, args.to_ms, args.fps, face_preview["state"], result["picture"]["frames"],
+                    sheet[1],
+                ])[:32]
+        if evidence is not None:
+            evidence["issued_frames"] = len(result["picture"]["frames"])
+            evidence["sheets"] = int("sheet" in result["picture"])
         write_json(bundle / "observation.json", result, new=True, mode=0o400)
         with lock(run_dir(run), wait=True):
-            if snapshot(args) != target:
+            current, record, book = observation_state(args)
+            if current != target:
                 raise WorkshopError("관찰 중 배정이나 입력이 바뀌어 자료를 놓지 않았습니다.")
+            if refs and refs.prior and coverage.picture_base(record, target.task) != refs.prior:
+                raise WorkshopError("표본을 참조한 기준 판이 달라졌습니다.")
             if args.edit:
                 protected.unchanged(target.directory, plan)
             parent = target.root / "observations"
             parent.mkdir(exist_ok=True, mode=0o700)
             if parent.is_symlink() or not parent.is_dir():
                 raise WorkshopError("관찰 자료 폴더를 확인하세요.")
-            output = parent / (result.get("evidence_id") or secrets.token_hex(16))
+            output = parent / (result.get("evidence_id") or edit_key or secrets.token_hex(16))
             if os.path.lexists(output):
+                if repeat and repeat == result.get("evidence_id"):
+                    # An identical request may have finished while this one waited for the cache.
+                    receipt = samples.published_receipt(source_receipt, output)
+                    issued = coverage.evidence(run, target.task, repeat, book=book, record=record)
+                    if receipt and issued == result:
+                        samples.finish_receipt(receipt)
+                        return {"path": f"observations/{repeat}", **samples.summary(issued)}
+                if edit_receipt is not None and (receipt := samples.published_receipt(edit_receipt, output)):
+                    issued = edit_samples.issued(run, target, edit_key, receipt)
+                    samples.finish_receipt(receipt)
+                    return issued
                 raise WorkshopError("이미 있는 관찰 자료입니다. 다시 요청하세요.")
-            receipt = None
             if evidence is not None:
-                from . import coverage
-                receipt = coverage.register(run, target.task, result, evidence)
-            try:
+                coverage.register(run, target.task, result, evidence, bundle, output)
+            elif edit_receipt is not None:
+                edit_samples.register(edit_receipt, bundle, result, output)
+            else:
                 os.rename(bundle, output)
-            except OSError:
-                if receipt is not None:
-                    receipt.unlink(missing_ok=True)
-                raise
-    return {"path": output.relative_to(target.root).as_posix(), **result}
+    value = samples.summary(result) if overview else result
+    return {"path": output.relative_to(target.root).as_posix(), **value}

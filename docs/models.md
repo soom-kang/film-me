@@ -1,6 +1,6 @@
 # What each session can open
 
-**English** · [한국어](models.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.1
+**English** · [한국어](models.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.2
 
 Report only what an authorized tool actually returned to this session. A saved file, a path in an Orca request or a player on the Mac tells you nothing about what the model saw or heard. Do not probe access with a trial call.
 
@@ -12,7 +12,9 @@ Report only what an authorized tool actually returned to this session. A saved f
 
 ## Generation, Return, and Verification
 
-Workshop enforces contract 1.5 in three steps. First, `observe` (`--source`, `--edit`, or `--preview`) checks the Orca session ID, separate picture and sound limits, and input hashes, extracting `[start, end)` in integer milliseconds up to 30 seconds at 1 to 24 fps (default 1 fps, up to 48 frames where `ceil(duration_ms * fps / 1000) <= 48`). It writes files under `observations/` and returns JSON with `path` and `observation.json`. Second, the session opens only those named files with its permitted tools. Third, it logs confirmed inspection separately from generated files. Discrete frames never count as continuous playback.
+1. Workshop checks the actual Orca session, separate picture and sound grants and input hashes. `survey` covers up to 12 windows per page. `observe` covers one. Each window spans up to 30 seconds in integer milliseconds `[start, end)` and up to 48 pictures at 1–24 whole fps, default 1 fps.
+2. Sessions open authorized files in their own `observations/` folder. Review `sheet.jpg` in order when available. Open individual pictures listed by `observation.json` for uncertain moments.
+3. Record pictures actually inspected and sound heard. Track issuance, delivery to the model and viewing separately. Sampling cannot establish continuous playback. See [coverage](../workshop/COVERAGE.md) for assignment limits.
 
 <a id="model-assignments"></a>
 <a id="what-each-role-works-with"></a>
@@ -51,4 +53,4 @@ Retry a tool error once while the assignment stays valid. Stop immediately if in
 
 ## Keep reading
 
-[Roles, models and effort](https://github.com/soom-kang/film-flow/blob/main/docs/models.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/main/docs/observation.md) · [Reading observations](observation.md)
+[Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/models.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/observation.md) · [Reading observations](observation.md)

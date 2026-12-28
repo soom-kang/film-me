@@ -13,7 +13,8 @@ from fractions import Fraction
 
 from . import effects, lettering
 from .core import (
-    CLEAN, ENGINES, RATE, WorkshopError, cache_dir, cache_key, ffmpeg, file_digest, folder,
+    CLEAN, ENGINES, RATE, ExecutionError, WorkflowIssue, WorkshopError, cache_dir, cache_key, ffmpeg,
+    file_digest, folder,
     inside, legacy_only, lock, numbered, parse_json, publish, read_bytes, ready, regular,
     run_dir, safe_name, scratch, write_json,
 )
@@ -315,17 +316,50 @@ def display_count(plan, low, high):
     return (high + 1) // 2 - (low + 1) // 2
 
 
+def render_span(plan, low, high, quality, make, size):
+    """Keep edit time, source picks and masks absolute. Never split the sound mix or edit."""
+    try:
+        return [make(plan, low, high, *size, quality)]
+    except ExecutionError as error:
+        if not plan.balanced or error.tool != "ffmpeg" or error.returncode != 244:
+            raise
+        if (high - low <= 60 or acting(plan, low, high) or
+                any(item.f0 < high and item.f1 > low for item in plan.decorations)):
+            raise WorkflowIssue("failed", "segment_failed", frames=[low, high], returncode=244,
+                                retryable=False, message=str(error)) from None
+    # One bounded attempt in shorter chunks. A 12.5 fps display keeps its global phase.
+    count = math.ceil((high - low) / 60)
+    edges = [low + i * (high - low) // count for i in range(count + 1)]
+    print(f"ffmpeg 244, [{low},{high}) 화면을 {count}개로 나눠 다시 만듭니다.", flush=True)
+    pieces = []
+    for a, b in itertools.pairwise(edges):
+        try:
+            pieces.append(make(plan, a, b, *size, quality))
+        except ExecutionError as error:
+            raise WorkflowIssue("failed", "segment_failed", frames=[a, b], parent=[low, high],
+                                returncode=error.returncode, retryable=False, message=str(error)) from None
+    plan.recovered_segments.append({"frames": [low, high], "joins": edges[1:-1],
+                                    "height": size[1], "returncode": 244})
+    return pieces
+
+
 def prime(plan, low, high, quality, make, size):
     """Prepare only the pieces inside this range. Never widen a snapshot's permission."""
-    width, height = size
     if plan.balanced and (make is segment or not 0 <= low < high <= plan.frames):
         raise WorkshopError("계약 1.5는 편집 범위 안에서 가림을 포함한 합성만 허용합니다.")
-    pieces = []
+    pieces, progress = [], 0
     for a, b in spans(plan, low, high):
         if display_count(plan, a, b):
-            pieces.append(make(plan, a, b, width, height, quality))
-        print(f"화면 {b - low}/{high - low} 프레임", flush=True)
+            pieces.extend(render_span(plan, a, b, quality, make, size))
+        step = (b - low) * 10 // (high - low)
+        if not plan.balanced or (high - low > 750 and step > progress):
+            print(f"화면 {b - low}/{high - low} 프레임", flush=True)
+            progress = step
     return pieces
+
+
+def limiter(total):
+    return f"alimiter=level=0:limit=0.891:latency=1,apad=whole_len={total},atrim=end_sample={total}"
 
 
 def assemble(plan, low, high, quality, target, make=segment, size=None):
@@ -349,8 +383,7 @@ def assemble(plan, low, high, quality, target, make=segment, size=None):
                    "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-bsf:v",
                    f"setts=ts=round(N*{step}/TB):duration=round({step}/TB)",
                    "-video_track_timescale", timescale(plan.display_fps),
-                   "-af", f"alimiter=level=0:limit=0.891:latency=1,apad=whole_len={total},"
-                          f"atrim=end_sample={total}",
+                   "-af", limiter(total),
                    "-c:a", "aac", "-b:a", "320k" if quality == "master" else "192k",
                    *CLEAN, target, lasting=None if make is segment else Fraction(total, RATE))
             if plan.balanced:

@@ -16,7 +16,7 @@ from fractions import Fraction
 from . import library, session
 from .core import (
     BALANCED, CONTRACTS, DIRECT_CONTRACTS, FOUNDING, ROOT, SEAL, WorkflowIssue, WorkshopError,
-    balanced, file_digest, folder, inside, lock, now,
+    balanced, direct_record, file_digest, folder, inside, lock, now,
     numbered, parse_json, private_dir, read_bytes, regular, run_dir, run_record, safe_name, single,
     stable_digest, verified_fields, worded, write_json,
 )
@@ -43,7 +43,8 @@ def v8(record):
     return record.get("workshop_contract") == BALANCED
 
 
-USAGE = ("input", "output", "cache_read", "images_delivered", "inference_ms", "model_wait_ms")
+USAGE = ("input", "output", "cache_read", "cache_write", "images_delivered", "inference_ms",
+         "model_wait_ms")
 
 
 def event(record, kind, started, **details):
@@ -77,10 +78,11 @@ def pilot_times(record, pair):
     start = (record["brief"] or {}).get("requested_at", "unknown")
     first = next(iter(pair.get("deliveries", [])), None)
     delivery = record["confirmations"].get(first, {}).get("value", {}).get("delivery_id")
-    shown = next((e["end"] for e in record["metrics"]["events"] if e["kind"] == "shown"
+    shown = next((e for e in record["metrics"]["events"] if e["kind"] == "shown"
                   and e["profile"] == "pilot" and delivery and e["delivery_id"] == delivery), None)
     return {"requested_at": start, "pilot_elapsed_s": elapsed(start, pair.get("at")),
-            "pilot_shown_elapsed_s": elapsed(start, shown)}
+            "pilot_shown_elapsed_s": elapsed(start, shown.get("delivered_at", shown["end"]) if shown else None),
+            "pilot_clock": shown.get("clock", "legacy_record") if shown else "unknown"}
 
 
 def pilot_metrics(record, pair_id):
@@ -89,8 +91,53 @@ def pilot_metrics(record, pair_id):
     return pilot_times(record, record["pairs"][pair_id]) | usage_summary(record, tasks)
 
 
-def metrics(run):
-    from . import coverage
+def timing(record):
+    """최초 요청부터 실제 전달까지의 벽시계다. 대기와 재시도도 센다."""
+    start = (record["brief"] or {}).get("requested_at", "unknown")
+    milestones, clocks = {}, {}
+    shown = {(p["profile"], p["value"]["delivery_id"]) for p in record["confirmations"].values()
+             if p["kind"] == "shown" and "extract_id" not in p["value"]}
+    for item in record["metrics"]["events"]:
+        if item["kind"] == "shown" and (item["profile"], item["delivery_id"]) in shown:
+            milestones.setdefault(item["profile"], item.get("delivered_at", item["end"]))
+            clocks.setdefault(item["profile"], item.get("clock", "legacy_record"))
+    current = next((t for t in record["tasks"] if t["id"] == record.get("active_edit")
+                    and not t["expired"]), {})
+    draft = record["snapshots"].get(current.get("snapshot"), {})
+    frames = current.get("frames") or draft.get("frames")
+    spent = elapsed(start, milestones.get("master") or now())
+    # Cumulative working minutes to each handoff, before the reserve for waits and repairs.
+    # The clock itself counts those waits. An overrun never authorizes skipping a check.
+    steps = ("pilot", "balanced", "master")
+    upcoming = next((key for key in steps if key not in milestones), None) if "master" not in milestones else None
+
+    def left(minutes):
+        return minutes * 60 - spent if spent != "unknown" else "unknown"
+
+    targets = {}
+    for length, goal, ceiling, checkpoints in ((10, 120, 120, (15, 80, 100)),
+                                                (60, 240, 300, (20, 155, 210))):
+        targets[str(length)] = {
+            "goal_s": goal * 60, "limit_s": ceiling * 60, "goal_remaining_s": left(goal),
+            "remaining_s": left(ceiling),
+            "checkpoint_remaining_s": left(checkpoints[steps.index(upcoming)]) if upcoming else None}
+    return {"requested_at": start, "stage": record["stage"], "elapsed_s": spent,
+            "next_checkpoint": upcoming, "shown_clock": clocks,
+            "master_shown": "master" in milestones, "edit_s": frames / 25 if frames else "unknown",
+            "shown_elapsed_s": {k: elapsed(start, milestones.get(k)) for k in
+                                ("pilot", "balanced", "conform", "master")},
+            "targets_by_finished_minutes": targets}
+
+
+def budget(run):
+    """원본·근거 파일을 다시 읽지 않고 owner에게 필요한 진행 정보만 알린다."""
+    with lock(run_dir(run)):
+        record = read_ledger(run, owned=True)
+        return timing(record) | {"open_tasks": [t["id"] for t in waiting(record) if not t["expired"]]}
+
+
+def metrics(run, *, compact=False):
+    from . import coverage, edit_samples, samples
     # A historical report must not refresh or rewrite the film.
     with lock(run_dir(run)):
         record = read_ledger(run, owned=True)
@@ -98,26 +145,86 @@ def metrics(run):
         pilots = [t for t in record["tasks"] if t.get("profile") == "pilot"]
         pilot = usage_summary(record, pilots)
         overall = usage_summary(record, record["tasks"])
+
+        def counters():
+            return dict(source_frames_generated=0, source_cache_hits=0, source_extraction_ms=0,
+                        source_observations=0, source_frames_issued=0, source_sheets=0,
+                        picture_hits=0, sound_hits=0, referenced_frames=0, unmetered_observations=0,
+                        unverified_receipts=0)
+
+        def count_local(task, clock, *groups):
+            lookup = coverage.receipts if clock == "source" else edit_samples.receipts
+            try:
+                directory = lookup(run, task)
+                for item in samples.metered_receipts(run, task, directory, clock):
+                    for group in groups:
+                        if item is None:
+                            if group["unverified_receipts"] != "unknown":
+                                group["unverified_receipts"] += 1
+                        elif clock == "edit":
+                            group["windows"] += 1
+                            for key in ("pictures", "sheets", "segment_frames", "mix_windows"):
+                                group[key] += item[key]
+                        else:
+                            count_source(group, item)
+            except (WorkshopError, OSError):
+                # A receipt directory that cannot be enumerated has no reliable count.
+                for group in groups:
+                    group["unverified_receipts"] = "unknown"
+
+        def count_source(group, item):
+            group["source_frames_generated"] += item["generated_frames"]
+            group["source_cache_hits"] += int(item["hit"])
+            group["source_extraction_ms"] += item["elapsed_ms"]
+            group["source_observations"] += 1
+            if "issued_frames" not in item:
+                group["unmetered_observations"] += 1
+                group["source_frames_issued"] = "unknown"
+            elif group["source_frames_issued"] != "unknown":
+                group["source_frames_issued"] += item["issued_frames"]
+            group["source_sheets"] += item.get("sheets", 0)
+            group["referenced_frames"] += item.get("referenced_frames", 0)
+            for track, hit in item.get("track_hits", {}).items():
+                group[track + "_hits"] += int(hit)
+
+        # Keep legacy task totals comparable. Owner discovery is outside worker reporting.
+        owner = counters()
+        count_local(None, "source", owner)
+
+        def edit_totals():
+            return dict(windows=0, pictures=0, sheets=0, segment_frames=0, mix_windows=0,
+                        unverified_receipts=0)
+
         for group in (pilot, overall):
-            group.update(source_frames_generated=0, source_cache_hits=0, source_extraction_ms=0)
+            group.update(counters())
+            group["edit_survey"] = edit_totals()
+        tasks = []
         for task in record["tasks"]:
-            if not task["session"]:
+            item_stats, edit_stats = counters(), edit_totals()
+            tasks.append({"task": task["id"], "profile": task.get("profile"), "role": task["role"],
+                          "model": task.get("reported_model", "unknown"), "state": task["state"],
+                          "elapsed_s": elapsed(task["at"], task["ended_at"]),
+                          "usage": measured["usage"].get(task["id"], "unknown"),
+                          "source": item_stats, "edit_survey": edit_stats})
+            if not task["session"] or task["role"] == "audience":
                 continue
             groups = (overall, pilot) if task.get("profile") == "pilot" else (overall,)
-            for path in coverage.receipts(run, task).glob("*.json"):
-                item = parse_json(read_bytes(path, "observation"), "observation")
-                for group in groups:
-                    group["source_frames_generated"] += item["generated_frames"]
-                    group["source_cache_hits"] += int(item["hit"])
-                    group["source_extraction_ms"] += item["elapsed_ms"]
+            count_local(task, "source", item_stats, *groups)
+            if task["role"] == "director":
+                count_local(task, "edit", edit_stats, *(g["edit_survey"] for g in groups))
         times = pilot_times(record, next(iter(record["pairs"].values()), {}))
         first = record.get("first_full", {})
         choice = next((a for a in record["approvals"] if a["approval"] == 1), {})
-        return {**times, "balanced_elapsed_s": elapsed(times["requested_at"], first.get("at")),
-                "direction_at": choice.get("at"), "hash_ms": sum(h["elapsed_ms"] for h in measured["hash"]),
-                "hash_bytes": sum(h["bytes_read"] for h in measured["hash"]),
-                "pilot": pilot, "all": overall, "events": measured["events"],
+        totals = {**times, "budget": timing(record), "owner_source": owner,
+                  "balanced_elapsed_s": elapsed(times["requested_at"], first.get("at")),
+                  "direction_at": choice.get("at"), "hash_ms": sum(h["elapsed_ms"] for h in measured["hash"]),
+                  "hash_bytes": sum(h["bytes_read"] for h in measured["hash"]),
+                  "pilot": pilot, "all": overall}
+        if compact:
+            return totals
+        return {**totals, "tasks": tasks, "events": measured["events"],
                 "attempts": [{k: r.get(k) for k in ("rev", "attempt", "at", "ended_at", "status")}
+                             | {"recovered_segments": (r.get("result") or {}).get("recovered_segments", [])}
                              for r in record["attempts"]]}
 
 
@@ -161,10 +268,7 @@ def recheck(run, record, labels):
 
 def read_ledger(run, *, owned):
     """Read inside the Run lock, without advancing any production state."""
-    if not single(run):
-        raise WorkshopError("start와 task는 1.4 이상에서만 씁니다. 이전 계약은 원래 명령을 쓰세요.")
-    verified_fields(run)
-    record = run_record(run)[1]
+    record = direct_record(run)[1]
     if any(not isinstance(record.get(key), kind) for key, kind in KEPT.items()):
         raise WorkshopError("run.json의 작업 기록이 없거나 형식이 다릅니다. 손으로 고치지 말고 owner가 "
                             "확인하세요.")
@@ -577,6 +681,17 @@ def source_scope(rows):
     return result
 
 
+def matching_picture_grants(prior, current):
+    """가림 확인은 두 배정에서 직접 허용한 같은 판과 같은 화면 범위만 승계한다."""
+    def explicit(rows):
+        scope = source_scope(rows)
+        return {row["source"]: (row["revision"], scope[row["source"]]["picture"])
+                for row in rows if row["revision"] is not None and row["picture"]}
+
+    previous = explicit(prior)
+    return {label for label, grant in explicit(current).items() if previous.get(label) == grant}
+
+
 def pilot_basis(task):
     """관찰과 비교본 양쪽에서 대조할 배정 근거. 완성한 두 편집의 컷 선택은 서로 달라도 된다."""
     extra = {key: task[key] for key in ("pair_id", "common", "brief_revision") if key in task}
@@ -637,7 +752,7 @@ def cut_media(book, versions, cut):
         yield source(name), {"picture": "all", "sound": []}
 
 
-def grounds(run, record, base, names, inputs):
+def grounds(run, record, base, names, inputs, *, book=None):
     """기준 판에서 이 요청이 기대는 컷과 원본. cuts를 적지 않았으면 판 전체다.
 
     만료와 제한을 볼 때만 쓰고, 맡길 자료인 inputs에는 더하지 않는다. 같은 원본의 새 버전을 sources로 함께
@@ -646,7 +761,9 @@ def grounds(run, record, base, names, inputs):
     rows, versions, edit = cuts_of(run, base)
     if not all(isinstance(item, str) and item in rows for item in names):
         raise WorkshopError("기준 판에 없는 컷이 있습니다.")
-    book, found, entries = library.load_book(run), {}, []
+    if book is None:
+        book = library.load_book(run)
+    found, entries = {}, []
     given = {item["source"].split("/")[0]: item["source"] for item in inputs}
     for cut in (cut for row in edit["sequences"] for cut in row["cuts"]):
         if names and cut["id"] not in names:
@@ -754,7 +871,7 @@ def free(record, place, worker, base, cuts, mine=None):
 def assign(run, record, body):
     """요청 하나를 적는다. 같은 요청이 이미 있으면 다시 연결만 하고 send는 거짓이다."""
     extra = {"profile", "pair_id", "common", "base_label", "elements", "adjustments",
-             "height", "retry_of"} if v8(record) else set()
+             "height", "retry_of", "reuse_faces"} if v8(record) else set()
     shape(body, {"id", "role", "model", "instructions"},
           {"session", "dispatch", "output", "base", "cuts", "sources", "user_request"} | extra)
     name = safe_name(body["id"], "요청 ID")
@@ -903,12 +1020,15 @@ def finish(task, state, adopted):
 def result(run, record, body):
     """끝난 요청의 결과를 반영한다. 이미 닫았거나 만료한 요청의 결과는 상태만 적고 쓰지 않는다."""
     shape(body, {"id", "state"}, {"session", "dispatch", "outputs"} |
-          ({"worker_done", "usage", "placements", "details"} if v8(record) else set()))
+          ({"worker_done", "usage", "placements", "details", "handoff"} if v8(record) else set()))
     task, outputs = pick(record, body["id"]), body.get("outputs", [])
     if task["state"] not in OPEN:
         return told(task)
     if body["state"] not in ("completed", "failed") or not isinstance(outputs, list):
         raise WorkshopError("result의 state는 completed나 failed이고 outputs는 목록이어야 합니다.")
+    if "handoff" in body and (body["state"] != "completed" or task["role"] != "director"
+                              or {"placements", "details"}.intersection(body)):
+        raise WorkflowIssue("blocked", "invalid_handoff")
     connect(record, task, body)
     if v8(record):
         usage = body.get("usage", {})
@@ -1098,7 +1218,7 @@ def task(run, file=None):
         # 작업자가 쓰는 폴더의 파일은 요청으로 받지 않는다.
         path = inside(file, f"{BASE}/{run}/tasks")
         body = parse_json(read_bytes(path, "작업 파일"), "작업 파일")
-        if balanced(run) and body.get("action") in ("brief", "confirm", "extract", "request"):
+        if balanced(run) and body.get("action") in ("brief", "confirm", "confirm_faces", "extract", "request"):
             from . import workflow
             return workflow.action(run, body)
         if body.get("action") not in tuple(ACTIONS):

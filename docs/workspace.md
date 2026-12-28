@@ -1,6 +1,6 @@
 # Where Film Me keeps your work
 
-**English** · [한국어](workspace.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.1
+**English** · [한국어](workspace.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.2
 
 <a id="restore-a-changed-source"></a>
 <a id="steps-for-an-older-run"></a>
@@ -15,7 +15,9 @@ Keep originals in `input/`, film records in `work/film-flow/RUN_ID/` and deliver
 
 ## Folder structure
 
-Film Me 1.5.1 uses workflow `v8`, contract `1.5` and engine `7` without `mode`. For 1.4.0 and 1.4.1, keep the [v7 layout](../workshop/README.md#version-14).
+Film Me 1.5.2 uses workflow `v8`, contract `1.5` and engine `7` without `mode`. For 1.4.0 and 1.4.1, keep the [v7 layout](../workshop/README.md#version-14).
+
+Each Director's assignment folder (`pilot/NAME/` or `revisions/rNN/`) holds `observations/ID/` and the revision handoff file `handoff.json`. Find a sheet in `sheet.jpg` when generated and exact times in `observation.json`. Workshop manages the private source and edit receipts. Leave receipts and observation folders in place when resuming a survey.
 
 ```text
 input/                                 Read-only originals
@@ -38,6 +40,8 @@ work/film-flow/RUN_ID/                 Per-film records and edits
   receipts/                            Anonymous Pilot comparison maps
   pilot/NAME/                          A separate edit and scene notes for each Director
   revisions/r01/                       Full edit.json, moments.md and coverage.json
+  private/observations/                Receipts for source observations
+  private/edit-survey/                 Receipts for edit surveys
   private/renders/PLACE/PROFILE/ID/    Preview and optional detail/ files
   private/extracts/PLACE/PURPOSE/ID/   Internal or user-scoped extracts
   private/neutral/PAIR/                Anonymous copies and public timetable

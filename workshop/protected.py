@@ -277,9 +277,9 @@ def draw(plan, cut, n, canvas, read=True):
                  cut.curve[index] if cut.skin else None)
 
 
-def layer_sheet(plan, cut, low, high, canvas):
+def layer_sheet(plan, cut, low, high, canvas, *, picks=None):
     rows, indices, last = [], [], None
-    for n in range(low, high):
+    for n in (range(low, high) if picks is None else picks):
         index = cut.picks[n - cut.f0]
         rows.append(draw(plan, cut, n, canvas, index != last))
         indices.append(index)
@@ -329,14 +329,36 @@ def compose_scene(plan, low, high, width, height, graph, extra):
     return current, ["scene", rows, files, made]
 
 
-def segment(plan, low, high, width, height, quality):
+def survey_segment(plan, low, high, width, height, quality, *, requested):
+    """발행할 표본의 위치와 인코딩한 조각 안의 위치를 함께 돌려준다."""
+    picks = [n for n in requested if low <= n < high]
+    if not picks:
+        return None
+    layers = visible(plan, low)
+    # Transitions, temporal graphics and overlapping layers need the ordinary clock.
+    sparse = (len(picks) < high - low and len(layers) == 1 and not acting(plan, low, high)
+              and not fading(layers[0], low - layers[0].f0, high - low, plan.fps)
+              and not any(x.f0 < high and x.f1 > low for x in (*plan.overlays, *plan.decorations)))
+    path = segment(plan, low, high, width, height, quality, picks=picks if sparse else None)
+    indices = list(range(len(picks))) if sparse else [n - low for n in picks]
+    return path, indices, len(picks) if sparse else high - low
+
+
+def segment(plan, low, high, width, height, quality, *, picks=None):
     """보호한 화면 조각 하나. 같은 변환과 같은 원본일 때만 캐시를 다시 쓴다."""
     run, fps, count, graph = plan.run, plan.fps, high - low, []
     layers, acts, extra, scene = visible(plan, low), acting(plan, low, high), [], None
     overlays = [item for item in plan.overlays if item.f0 < high and item.f1 > low]
-    sheets = [layer_sheet(plan, cut, low, high, (width, height)) for cut in layers]
-    sheets += [asset_sheet(plan, item, low, high, width) for item in overlays]
     arts = [item for item in plan.decorations if item.f0 < high and item.f1 > low]
+    if picks is not None:
+        if (not plan.balanced or quality != "preview" or plan.display_fps != fps or fps != 25
+                or not 1 <= len(picks) <= 48 or picks != sorted(set(picks))
+                or picks[0] < low or picks[-1] >= high or len(layers) != 1 or acts or overlays or arts
+                or fading(layers[0], low - layers[0].f0, count, fps)):
+            raise WorkshopError("이 조각은 편집 표본만 따로 합성할 수 없습니다.")
+        count = len(picks)
+    sheets = [layer_sheet(plan, cut, low, high, (width, height), picks=picks) for cut in layers]
+    sheets += [asset_sheet(plan, item, low, high, width) for item in overlays]
 
     def ground(name):
         graph.append(f"color=c=black:s={width}x{height}:r={fps},trim=end_frame={count},"
@@ -386,6 +408,12 @@ def segment(plan, low, high, width, height, quality):
               *covers(layers, low, high, width, height, fps),
               "format=yuv420p", TAGS, f"settb={1 / fps}"]
     displayed = display_count(plan, low, high)
+    if picks is not None:
+        # draw() used the absolute edit frame. ASS and drawbox also need the actual
+        # time within this span. Pack the clock only after the last timed filter.
+        ticks = "+".join(f"{n - low}*eq(N,{i})" for i, n in enumerate(picks))
+        finish = [f"setpts='{ticks}'", *finish, "setpts=N"]
+        displayed = count
     if not displayed:
         raise WorkshopError("이 조각에는 표시할 프레임이 없습니다.")
     if plan.display_fps != fps:
@@ -399,6 +427,8 @@ def segment(plan, low, high, width, height, quality):
     used = [[identity(s.entry), digest(json.dumps(s.rows).encode()), s.indices, s.canvas, s.alpha]
             for s in sheets]
     used += [[job["id"], job["sha256"], job["path"].suffix] for job in jobs]
+    if picks is not None:
+        used.append(["survey", picks])
     if plan.balanced:
         used.append(["display", fps, plan.display_fps, displayed, width, height])
         for layer in (*layers, *overlays):
@@ -1304,9 +1334,12 @@ def master_direct(run, directory, attempt, home):
             except FileExistsError:
                 raise WorkshopError("이미 쓴 attempt 폴더입니다. 다음 번호를 쓰세요.") from None
             publish(movie, target / "master.mp4")
-    return {"rev": plan.rev, "attempt": attempt, "path": home, "file": f"{home}/master.mp4",
-            "master_sha256": content, "preview_sha256": past.preview,
-            "next": "사용자에게 이 납품본을 보여 주고 수락할지 묻습니다."}
+    result = {"rev": plan.rev, "attempt": attempt, "path": home, "file": f"{home}/master.mp4",
+              "master_sha256": content, "preview_sha256": past.preview,
+              "next": "사용자에게 이 납품본을 보여 주고 수락할지 묻습니다."}
+    if plan.balanced and plan.recovered_segments:
+        result["recovered_segments"] = plan.recovered_segments
+    return result
 
 
 def compared(run, record, directory):

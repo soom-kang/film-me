@@ -38,9 +38,37 @@ Open only the listed files under the returned relative `path`. Record the actual
 
 Both Pilot sessions must be connected to the same pair and common inputs. Issue matching source observations to both, including additions. Each common moment's PTS and track clock must fall within a successful observation. Use PTS 0 at `1/1000` for a still. Repeat a failed transcription on both sides after repair. Workshop compares the resulting material before anonymous comparison. One local writer prepares a sample bundle for matching source content, version, interval, settings and restrictions. Workshop rechecks the assignment and permissions and issues separate copies and IDs. No worker receives the peer's request, location or reuse statistics. An edit or preview observation cannot serve as a source receipt.
 
+### Ordered sheets and resuming
+
+In v8 add `--overview` to `observe` to get one numbered, timed `picture.sheet` for the window. Keep individual PNGs and `observation.json` at the same `path`. Sound summaries return peak 100 ms RMS per second and requested segment times and text. Open individual frames and word times for both sides of a cut, expressions, line endings, masks and small text. Without local OpenCV or NumPy use regular `observe`.
+
+Bound workers use `workshop survey --run ID --task TASK` with one target.
+
+- `--assigned` visits explicit source grants in assignment order. A base edit alone grants no sources. Read `skipped` for sources without a requested track on the first page, including a failure during issue. If none qualify, `survey_stopped` lists them all. Report any required material still missing.
+- `--sources ALIAS ...` covers the entire granted extent of each requested track for the listed sources in order. Give each alias once. For smaller intervals use `observe --source`. Picture and sound have independent windows. Sound edges overlap by 2 ms within the grant.
+- `--edit --from-ms START --to-ms END` covers the Director's own edit in adjacent windows. Start a full pass at zero. Window boundaries follow render segments when possible.
+- Options include `--fps` (default 1), `--sound`, `--no-picture` and `--transcribe`. The last two require `--sound`. Use regular observation for WAV, initial owner work and Audience. Keep the 30 second and 48 picture limits per window and identical Pilot sampling.
+- `--compact` returns shared `columns` and one array per window. Under the assignment, open `observations/<id>/sheet.jpg` when `picture` is a count greater than `referenced`. Use `observation.json` there for exact times, individual images, references, detailed levels and any transcript. A source `id` is evidence. An edit `id` locates a folder only. Read track status and `shortfall_pts` even on compact pages.
+
+Read up to 12 `windows` per page. Stop at null `next_offset`. Continue the identical request with `--cursor` set to the returned `cursor` and `--offset` set to `next_offset`. On interruption during issue, inspect the cause and `interval_ms`. Resolve `unknown` against the existing request. On `survey_changed` reconsider the assignment and request. After repair, if authorization and conditions still match, inspect the page's `completed` paths and resume at the error's zero-based `offset`. If you missed preceding results, reopen the page at `page_offset`. Identical source and edit survey requests within the task recheck permissions, files and the current edit snapshot where applicable and the existing receipt before returning it. Retry failed transcription after repair.
+
+Only a receipt paired with its published folder enters Pilot comparison or usage totals. If interrupted before the folder moves, retry the same window. If the folder moved, Workshop checks the files and completes the record. For an older receipt without a folder, restoration requires the same observation digest and file hashes. Missing confirmed results or mismatches require review. Do not delete or replace receipts.
+
+Only the selected balanced Director may add `--seen ID ...` (1–48 distinct picture observations already inspected in this task) or `--changes` (reviewed `samples` from the latest adopted balanced `base` under the same session, model, direction, policy and height) to a source picture survey or `observe --source` with `--overview`. Use references only for personally inspected material. Matching source revision, actual PTS and PNG bytes remove that tile from the sheet. All PNGs stay in the new window. `picture.references` maps earlier IDs to current one-based image numbers. A fully matched window has no sheet. Reopen individual images for uncertain items and joins. Record current evidence and keep/drop decisions, including for referenced intervals.
+
+For `--changes`, Workshop narrows the earlier evidence by actual picture times before hashing files. Older reports use the bound observation times. The index alone never proves a match.
+
+`survey --edit` takes the first 25 fps frame at or after each sampling point inside the window (1–24 fps). Simple spans compose selected frames with the current geometry, masks and captions. More complex spans keep full segment processing. `segment_frames` counts the represented segment frames before extraction, including cache hits. Request `--sound` to inspect the pre-encode mix (`mix_pcm`). This does not check the encoded audio or prove listening. Use `observe --edit` for closer comparison and check the actual output separately.
+
+The selected Director can compare a newly permitted balanced observation's `picture.content_id` and source `sound.content_id` against their own inspected material separately. Refer only to matching samples and record the current ID and actual scope inspected. Edit picture comparisons require current masks or no mask request. Sample equality does not establish intervening frames, sound or the actual output. Never open expired folders.
+
+Source `sound.shortfall_pts` lists the requested PTS left uncovered by the returned interval. Compare adjacent windows and try a narrow overlapping sound-only request within the grant. If the endpoint persists, stop repeating and leave the gap unverified. Exclusions need the user's decision and a `limits` record.
+
 <a id="ranges"></a>
 
 ## Hand off the survey
+
+For one continuous group of inspected windows on a single source revision and track with one decision, `coverage.json` accepts an optional `reviewed` array. Each row contains a fresh `range_id`, `track` and the task's own `evidence` ID list. Full Directors may include both `decision` and `reason`. Keep `ranges` even when empty. Workshop reconciles the source and clock, combining sample windows for picture and actual `source_pts` for sound. Gaps return `disjoint_review`. Use detailed rows below for partial windows, mixed decisions, direct listening or unverified ranges.
 
 Scout and Close look each write `coverage.json` under their own `packets/NAME/`. The selected full Director can also observe gaps after approval 1. Include `coverage.json` in the completed task's `outputs`. Only the Director adds judgments in the assigned revision's `coverage.json` and includes `moments.md` in `outputs` alongside the edit. Record the same IDs and reasons there. Hand off observations after their writer has stopped. The Coordinator can give the assigned Director the relevant range IDs without opening another worker's folder.
 

@@ -1,6 +1,6 @@
 # Blur a face for part of a shot
 
-**English** · [한국어](face-blur.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.1
+**English** · [한국어](face-blur.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.2
 
 For **contract 1.5**, record only roles to mask in the Brief. In a couple’s vlog, use standard face-only blur for the established male partner and preserve shared scenes and dialogue. Never infer the role from gender or appearance alone. Omit `presence` and `face_blur` if there are no such roles. Masks change the rendered picture only. Models may see the original. Apply transfer restrictions first.
 
@@ -12,6 +12,12 @@ For **contract 1.5**, record only roles to mask in the Brief. In a couple’s vl
 4. Review manual masks at the target resolution and 25 fps with an internal `mask_check`. A 540p check does not cover 360p. Temporary masks stop at the draft. Resolve a failed match in a new revision with the same Director. Confirm at 720p and compare the frozen masks against the actual 1080p details and Master.
 
 For exact fields, runtime requirements, manual alternatives and recovery, see [face masks](../workshop/FACES.md) and [owner confirmations](../workshop/BALANCED.md). The command cannot judge whether the result is sufficient.
+
+## Cuts to revisit on a revision
+
+The owner locates outstanding cuts with `task --run ID --analysis BASIS --pending --compact` and compares the detailed evidence with real frames. Grouping decisions in `confirm_faces` still requires reviewing each interval.
+
+Use `reuse_faces` only when the same Director revises the latest adopted `balanced` edit. Both assignments must explicitly grant access to the relevant source picture. Even when [reuse conditions](../workshop/FACES.md) hold, inspect crossings, entries, exits and the masks on the new output.
 
 ## Resuming a contract 1.4 film
 

@@ -1,6 +1,6 @@
 # Workshop은 영상을 어떻게 만드나요?
 
-[English](architecture.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · v1.5.1
+[English](architecture.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · v1.5.2
 
 Film Flow가 한 편의 연출과 역할을 정하면 Workshop이 Mac에서 원본을 읽고 편집표대로 합성합니다. Film Me는 workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`을 함께 씁니다.
 
@@ -15,10 +15,19 @@ Film Flow가 한 편의 연출과 역할을 정하면 Workshop이 Mac에서 원�
 | 담당 | 모듈 | 처리 내용 |
 |---|---|---|
 | 작업 배정과 권한 | `core.py`, `production.py`, `workflow.py` | 최초 계약과 owner를 보존하고 사용 범위, 필수 연출과 담당 세션을 연결합니다. |
-| 촬영분 조사 | `library.py`, `samples.py`, `observe.py`, `coverage.py` | 원본 판과 허용 구간을 구분하고, 관찰 근거와 사용·제외 판단을 기록합니다. |
+| 촬영분 조사 | `library.py`, `samples.py`, `observe.py`, `survey.py`, `coverage.py` | 허용 범위를 나누고 화면과 소리를 따로 캐시합니다. 관찰 근거를 감독의 사용·제외 판단에 연결합니다. |
 | 컷과 효과 | `edit.py`, `cadence.py`, `lettering.py`, `effects.py` | 원본 시각을 25 fps 편집 시간축에 맞추고 자막, 장소 핀, 줌, 전환과 허용 효과음을 배치합니다. |
+| 편집 화면 표본 | `survey.py`, `edit_samples.py` | 단순한 구간은 선택한 시각만 합성합니다. 장면 전환 등 주변 프레임이 필요하면 조각 전체를 처리합니다. |
 | 얼굴 가림 | `face_tracks.py`, `blur.py`, `bridge.py`, FilmVision | 선택 구간만 분석합니다. YuNet 검출 결과를 원본 기준으로 재사용하고, 촬영 구도가 바뀌기 전에 해당 레이어에 마스크를 합성합니다. |
 | 렌더와 결정 | `profiles.py`, `render.py`, `compose.py`, `protected.py`, `deliveries.py` | 익명 시안, 피드백용 전편, 승인 묶음과 Master를 구분하고 전달한 파일에 사용자 결정을 연결합니다. |
+
+## 한 컷을 수정하면 어디까지 다시 작업하나요?
+
+1. 같은 감독이 새 편집판에서 허용 범위와 원본 판을 다시 확인합니다. [원본 조사](../workshop/COVERAGE.ko.md)에서 같은 시각과 내용의 표본은 이전 기록을 참조할 수 있습니다.
+2. [얼굴 추적](../workshop/FACES.ko.md)은 조건이 맞는 컷만 이어받습니다. 구도가 바뀌거나 새로 등장한 얼굴이 있으면 해당 구간을 다시 봅니다.
+3. 감독은 새 판의 연결과 소리를 확인하고 편집판 ID와 배치 정보를 넘깁니다. Coordinator는 해당 판의 결과를 채택한 뒤 출력합니다. 이전 확인 기록과 새 출력에서 직접 본 결과를 구분합니다.
+
+[업데이트 노트](updates-v1.5.2.ko.md)에서 이전 버전과 비교한 예시와 시간·사용량의 집계 범위를 볼 수 있습니다.
 
 <a id="파일은-어디에-있나요"></a>
 <a id="재개-전용--계약-1013"></a>
@@ -53,4 +62,4 @@ Film Flow가 한 편의 연출과 역할을 정하면 Workshop이 Mac에서 원�
 
 ## 함께 읽기
 
-[Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/main/docs/film-me.ko.md) · [엔진과 실행 환경](engines.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)
+[Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/film-me.ko.md) · [엔진과 실행 환경](engines.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)

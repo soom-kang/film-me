@@ -1,6 +1,6 @@
 # Files across the nine stages
 
-**English** · [한국어](workflow.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.1
+**English** · [한국어](workflow.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.2
 
 <a id="the-harbor-film"></a>
 <a id="one-message"></a>
@@ -19,7 +19,7 @@
 <a id="observation-and-comparison"></a>
 <a id="graphics-and-changes"></a>
 
-Film Flow and Film Me `1.5.1` use workflow `v8`, Workshop contract `1.5` and engine `7` in the selected workspace. Users give goals, limits and three decisions in chat. The original Coordinator runs [Workshop](../workshop/BALANCED.md). Originals stay read-only. Each assigned folder has one writer. Work below is relative to `work/film-flow/RUN_ID/` unless noted.
+Film Flow and Film Me `1.5.2` use workflow `v8`, Workshop contract `1.5` and engine `7` in the selected workspace. Users give goals, limits and three decisions in chat. The original Coordinator runs [Workshop](../workshop/BALANCED.md). Originals stay read-only. Each assigned folder has one writer. Work below is relative to `work/film-flow/RUN_ID/` unless noted.
 
 ## Stage inputs and outputs
 
@@ -27,7 +27,7 @@ Film Flow and Film Me `1.5.1` use workflow `v8`, Workshop contract `1.5` and eng
 | --- | --- | --- |
 | 1 Brief | Request, time, authorized footage and limits | `brief.md`, transfer notice, restrictions and versioned requirements |
 | 2 Ingest | Source paths | `sources.json` and local content revisions. Keep each unreadable allowed file pending until repaired or explicitly excluded. |
-| 3 Discover | Assigned observations | Inspect actual samples. Connect source evidence and gaps in `coverage.json`. Continue the survey while comparing the selected event. |
+| 3 Discover | Assigned observations | Inspect samples and link source evidence and gaps in `coverage.json`. A Scout can continue surveying during the Pilots. Otherwise the selected Director completes discovery after approval 1. |
 | 4 Story | One event and ordered key moments | Both Directors receive the same permitted inputs. No private style notes or competing edits. |
 | 5 Pilot | Independent edits under `pilot/NAME/` | Check each output, then show two anonymous copies with a timetable. Record the selected direction as Approval 1. |
 | 6 Edit | Chosen direction and full survey | The selected Director records keep and drop decisions in `coverage.json` and `moments.md`, then places cuts in `revisions/r01/edit.json`. |
@@ -48,7 +48,9 @@ If one person asks “Shall we go?” and the other laughs a beat later, use the
 | Edit approval | Full 720p25 `conform` and 1080p25 details | Approve the files together. |
 | Final acceptance | 1080p25 `master.mp4` from the frozen edit | Accept the latest file actually delivered. |
 
-Interim excerpts and supplements never count as the first full cut. `task --metrics` reports elapsed time from the initial request to both Pilots and to the first full cut separately. Missing measurements stay `unknown`.
+Interim excerpts and supplements never count as the first full cut. `task --metrics` reports elapsed time from the initial request to both Pilots and to the first full cut separately. Missing measurements stay `unknown`. Use `--metrics --compact` for totals and the full version to investigate retries. Record the actual delivery time in `shown.value.delivered_at` when known. On resume, read the last inspected interval and unresolved questions in the existing notes. The Director may put placements and details in the snapshot-bound `handoff.json`. Query `task --analysis BASIS --pending` for remaining face checks.
+
+The Coordinator checks [time and usage](../workshop/BALANCED.md#time-and-usage) with `task --budget` at handoffs. Plan for two hours or less for a ten-minute film and four hours with a five-hour ceiling for an hour of film. Count waits and rework from the original request to first Master delivery. Preserve the story and required checks.
 
 ## When to pause
 
@@ -58,4 +60,4 @@ Keep the [v7 stage diagram](figures/workflow.svg) with earlier Runs. Resume each
 
 ## Keep reading
 
-[From brief to Master](https://github.com/soom-kang/film-flow/blob/main/docs/workflow.md) · [Opening footage](ingest.md) · [Cuts and timing](editing.md) · [Delivery and acceptance](delivery.md)
+[From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/workflow.md) · [Opening footage](ingest.md) · [Cuts and timing](editing.md) · [Delivery and acceptance](delivery.md)

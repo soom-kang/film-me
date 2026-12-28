@@ -1,6 +1,6 @@
 # Workshop 명령과 편집 명세
 
-[English](README.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](../docs/README.ko.md) · 1.5.1
+[English](README.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](../docs/README.ko.md) · 1.5.2
 
 <a id="개요"></a>
 
@@ -8,7 +8,7 @@ Coordinator와 작업자가 Workshop 명령, 작업 필드, `edit.json`, 반환�
 
 ## 계약 1.5 · Balanced Preview
 
-새 작품은 허용된 작업공간에서 Film Flow와 Film Me `1.5.1`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 맞추고 Orca가 확인한 `gpt-6.3-astra xhigh` Coordinator로 시작합니다. `mode`는 없습니다. 기존 작품은 처음 쓴 버전, owner, 세션, 작업공간을 유지합니다.
+새 작품은 허용된 작업공간에서 Film Flow와 Film Me `1.5.2`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 맞추고 Orca가 확인한 `gpt-6.3-astra xhigh` Coordinator로 시작합니다. `mode`는 없습니다. 기존 작품은 처음 쓴 버전, owner, 세션, 작업공간을 유지합니다.
 
 아래 네 장은 v8 명령과 필드를 정의하는 Workshop 명세입니다. 이전 예시와 다르면 이 명세를 따릅니다.
 
@@ -16,6 +16,15 @@ Coordinator와 작업자가 Workshop 명령, 작업 필드, `edit.json`, 반환�
 - [원본 근거, 관찰과 조사 범위](COVERAGE.ko.md) · 열리지 않는 파일까지 허용 범위에 포함합니다.
 - [편집 시간, 제목, 자막, 내장 효과와 소리](EFFECTS.ko.md) · `contract`는 `"1.5"`, `output`은 `{"width":1920,"height":1080,"fps":"25/1"}`, `music`은 `[]`입니다. 아래 공통 컷과 PTS 필드는 유지합니다.
 - [등장 기록, 추적과 가림 확인](FACES.ko.md) · 배정된 프로필을 씁니다. 본편에서 새 그림은 [오프라인 렌더러](renderer/README.ko.md)를 씁니다.
+
+v8의 첫 조사에는 [`survey` 또는 `observe --overview`](COVERAGE.ko.md)를 씁니다. [`confirm_faces`와 `reuse_faces`](FACES.ko.md)는 확인한 구간별로 처리합니다. [`task --budget`과 `task --metrics`](BALANCED.ko.md)는 owner가 제작 시간과 실제 보고된 사용량을 조회할 때 씁니다.
+
+- `survey --run ID --task TASK (--assigned | --sources ALIAS ... | --edit --from-ms START --to-ms END) [--fps N] [--sound [--no-picture] [--transcribe]] [--seen ID ...] [--changes] [--compact] [--cursor TOKEN --offset N]`
+- `task --run ID --analysis BASIS [--pending [--compact]] [--cuts CUT ...]`
+- `task --run ID --budget`
+- `task --run ID --metrics [--compact]`
+
+`--seen`과 `--changes`는 선택된 balanced 감독이 원본 화면을 요청할 때만 씁니다. `observe --source`에 `--overview`를 붙일 때도 사용할 수 있습니다. 페이지·참조·편집 표본은 [조사 명세](COVERAGE.ko.md), `result.handoff`, `usage.cache_write`, 복구와 `shown.value.delivered_at`은 [인계 명세](BALANCED.ko.md)를 따릅니다.
 
 **개발 원칙** · 임시 명령이나 별도 도구로 검증·테스트 코드를 만들지 않습니다. 제작 중에는 원본과 권한을 보호하고, 실제 오류와 확인하지 못한 구간을 기록합니다. [작업 규칙](../AGENTS.md)을 따릅니다.
 

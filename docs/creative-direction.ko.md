@@ -1,6 +1,6 @@
 # 표정을 얼마나 더 보여 줄까요?
 
-[English](creative-direction.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.1
+[English](creative-direction.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.2
 
 v8에서는 두 감독이 같은 사건을 각자 편집합니다. 기준 호흡과 다른 시안에서 가져올 세부 연출을 고르면 선택된 한 감독이 같은 세션에서 본편을 이어 갑니다.
 
@@ -57,4 +57,4 @@ Sequence를 자르기 전에 시작과 끝 사이에 무엇이 달라지는지 �
 
 ## 함께 읽기
 
-[시안과 감독 선택](https://github.com/soom-kang/film-flow/blob/main/docs/directing.ko.md) · [편집 재료](materials.ko.md) · [참고작 활용](references.ko.md)
+[시안과 감독 선택](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/directing.ko.md) · [편집 재료](materials.ko.md) · [참고작 활용](references.ko.md)

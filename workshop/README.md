@@ -1,12 +1,12 @@
 # Workshop CLI and edit contract
 
-**English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.1
+**English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.2
 
 Use this reference for Workshop commands, task fields, `edit.json`, returned values and recovery. The Coordinator and assigned workers run the commands. The user requests and approves the film in chat.
 
 ## Contract 1.5 · Balanced Preview
 
-Use the paired Film Flow and Film Me `1.5.1` in an authorized workspace with workflow `v8`, Workshop contract `1.5`, engine `7` and a verified Orca `gpt-6.3-astra xhigh` Coordinator. No `mode`. For an existing film, retain its original versions, owner, sessions and workspace.
+Use the paired Film Flow and Film Me `1.5.2` in an authorized workspace with workflow `v8`, Workshop contract `1.5`, engine `7` and a verified Orca `gpt-6.3-astra xhigh` Coordinator. No `mode`. For an existing film, retain its original versions, owner, sessions and workspace.
 
 These chapters of the Workshop contract define the v8 commands and fields. They take precedence over older examples.
 
@@ -14,6 +14,15 @@ These chapters of the Workshop contract define the v8 commands and fields. They 
 - [Source evidence, observation and coverage](COVERAGE.md) · Every allowed item counts, including unreadable files.
 - [Edit timing, titles, captions, local effects and sound](EFFECTS.md) · Set `contract` to `"1.5"`, `output` to `{"width":1920,"height":1080,"fps":"25/1"}` and `music` to `[]`. Retain the common cut and PTS fields below.
 - [Face presence, tracking and mask review](FACES.md) · Use the assignment's profile. Use [the offline renderer](renderer/README.md) for new artwork in a full edit.
+
+For v8 first passes use [`survey` or `observe --overview`](COVERAGE.md). Apply [`confirm_faces` and `reuse_faces`](FACES.md) only to individually reviewed ranges. The owner reads [`task --budget` and `task --metrics`](BALANCED.md) for elapsed time and reported usage.
+
+- `survey --run ID --task TASK (--assigned | --sources ALIAS ... | --edit --from-ms START --to-ms END) [--fps N] [--sound [--no-picture] [--transcribe]] [--seen ID ...] [--changes] [--compact] [--cursor TOKEN --offset N]`
+- `task --run ID --analysis BASIS [--pending [--compact]] [--cuts CUT ...]`
+- `task --run ID --budget`
+- `task --run ID --metrics [--compact]`
+
+Use `--seen` and `--changes` only on the selected balanced Director's source picture requests, including `observe --source` with `--overview`. See [coverage](COVERAGE.md) for paging, references and edit sampling, and [handoff](BALANCED.md) for `result.handoff`, `usage.cache_write`, recovery and `shown.value.delivered_at`.
 
 **Development policy** · Do not create validation or test code, including one-off commands. Preserve source and permission protections during real production. Report errors and unseen or unheard intervals. See the [project rules](../AGENTS.md).
 

@@ -8,9 +8,9 @@ from fractions import Fraction
 from . import library, production, samples
 from .core import (
     RATE, WorkflowIssue, WorkshopError, balanced, digest, inside, nearest, now, parse_json,
-    open_regular, private_dir, read_bytes, run_record, safe_name, stable_digest, write_json,
+    open_regular, private_dir, read_bytes, run_record, safe_name, stable_digest,
 )
-from .guard import overlap, subtract
+from .guard import merge, overlap, subtract
 
 TRACKS = {"picture": "video", "sound": "audio"}
 UNHEARD = {"listen_required", "unavailable"}
@@ -24,16 +24,15 @@ def receipts(run, task, *, create=False):
     return inside(f"{base}/{key}", base)
 
 
-def register(run, task, result, metadata):
+def register(run, task, result, metadata, bundle, output):
     """다른 후보가 재사용했는지, 얼마나 걸렸는지는 로컬에만 기록한다."""
     path = receipts(run, task, create=True) / f"{result['evidence_id']}.json"
-    write_json(path, {**metadata, "binding": stable_digest(result), "at": now()},
-               new=True, mode=0o400)
-    return path
+    proof = {**metadata, "binding": stable_digest(result), "at": now()}
+    samples.publish_observation(bundle, output, path, proof)
 
 
-def evidence(run, task, evidence_id, *, book=None, record=None):
-    """자기 배정에서 발급한 원본 관찰만 확인한다. 파일 생성은 청취나 판독의 증거가 아니다."""
+def _observation_record(run, task, evidence_id, *, book=None, record=None):
+    """배정과 발급 기록을 확인한다. 이 단계의 시각 색인만으로는 표본을 재사용하지 않는다."""
     if not isinstance(evidence_id, str) or not re.fullmatch("[a-f0-9]{32}", evidence_id):
         raise WorkshopError("관찰 근거 ID를 확인하세요.")
     record = record or run_record(run)[1]
@@ -47,13 +46,10 @@ def evidence(run, task, evidence_id, *, book=None, record=None):
     root = inside(f"{home}/observations/{evidence_id}", home)
     try:
         path = receipts(run, live) / f"{evidence_id}.json"
-        proof = parse_json(read_bytes(path, "관찰 근거"), "관찰 근거")
-        result = parse_json(read_bytes(root / "observation.json", "관찰 결과"), "관찰 결과")
-        if (result.get("clock") != "source" or result.get("evidence_id") != evidence_id
-                or stable_digest(result) != proof["binding"]
-                or proof["files"] != {name: digest(read_bytes(root / name, "관찰 자료"))
-                                      for name in samples.files(result)}):
-            raise WorkshopError("관찰 결과와 발급한 자료가 다릅니다.")
+        receipt = samples.published_receipt(path, root)
+        if receipt is None:
+            raise WorkshopError("발급되지 않은 관찰입니다.")
+        proof, result = samples.read_observation(receipt, root, "source")
     except (OSError, KeyError, TypeError, ValueError, WorkshopError):
         raise WorkshopError("이 배정에서 발급한 원본 관찰을 확인할 수 없습니다.") from None
     book = book or library.load_book(run)
@@ -68,7 +64,87 @@ def evidence(run, task, evidence_id, *, book=None, record=None):
         production.audio_route(live, live.get("audio_tool"))
     from .observe import within
     within(production.source_scope(live["inputs"]), entry, requested)
+    return result, root, proof["files"]
+
+
+def _verify_files(root, files):
+    try:
+        samples.verify_files(root, files)
+    except (OSError, WorkshopError):
+        raise WorkshopError("이 배정에서 발급한 원본 관찰을 확인할 수 없습니다.") from None
+
+
+def evidence(run, task, evidence_id, *, book=None, record=None):
+    """자기 배정에서 발급한 원본 관찰만 확인한다. 파일 생성은 청취나 판독의 증거가 아니다."""
+    result, root, files = _observation_record(run, task, evidence_id, book=book, record=record)
+    _verify_files(root, files)
     return result
+
+
+def picture_base(record, task):
+    """직전 채택본의 같은 감독이 같은 조건으로 본 구간만 원본 참조 후보로 쓴다."""
+    place = task["base"]
+    row = record["edits"].get(place)
+    if row and not row.get("expired") and place == "revisions/" + (record["latest_rev"] or ""):
+        prior = production.pick(record, row["task"])
+        if (prior["state"] == "completed" and prior["adopted"] and not prior["expired"]
+                and prior["output"] == place and prior.get("coverage") and all(
+                    prior.get(k) == task.get(k) for k in
+                    ("role", "profile", "session", "model", "direction", "policy", "height"))):
+            return prior
+    raise WorkflowIssue("blocked", "invalid_picture_base")
+
+
+def picture_matches(run, task, entry, result, hashes, *, seen, previous, cache):
+    """두 발급본에서 원본 판, PTS, PNG 바이트가 모두 일치하는 번호만 모음에서 뺀다."""
+    frames, source = result["picture"]["frames"], library.label(entry)
+    if not frames:
+        return {}
+    ticks = {f["at_pts"] if entry["kind"] != "still" else 0:
+             (i, hashes[f["file"]]) for i, f in enumerate(frames, 1)}
+    if len(ticks) != len(frames):
+        raise WorkshopError("같은 시각에 원본 표본이 여러 장입니다.")
+    candidates = [(task, ref, None) for ref in seen]
+    if previous:
+        for row in previous["coverage"]["ranges"]:
+            if row["source"] != source or row["track"] != "picture" or row["method"] != "samples":
+                continue
+            allowed = {t for t in ticks if any(a <= t < b for a, b in row["spans"])}
+            if not allowed:
+                continue
+            # Bounds come from the sealed observations, never the Director's report.
+            # Older reports fall back to the signed-off observation times below.
+            bounds = row.get("picture_windows")
+            for i, ref in enumerate(row["evidence"]):
+                if bounds is None or any(bounds[i][0] <= t < bounds[i][1] for t in allowed):
+                    candidates.append((previous, ref, allowed))
+    if not candidates:
+        return {}
+    record = run_record(run)[1]
+    book = library.load_book(run)
+    matches = defaultdict(list)
+    for owner, ref, allowed in candidates:
+        key = (owner["id"], ref)
+        if key not in cache:
+            issued, root, files = _observation_record(run, owner, ref, book=book, record=record)
+            if issued["picture"]["status"] != "ok":
+                raise WorkshopError("이미 본 화면은 유효한 화면 표본이 있는 근거만 지정하세요.")
+            indexed = {0 if f["at_pts"] is None else f["at_pts"]: files[f["file"]]
+                       for f in issued["picture"]["frames"]}
+            cache[key] = (issued["source"], indexed, root, files)
+        label, indexed, root, files = cache[key]
+        if label != source:
+            continue
+        common_ticks = ticks.keys() & indexed.keys()
+        if allowed is not None:
+            common_ticks &= allowed
+        if common_ticks and files is not None:
+            _verify_files(root, files)
+            cache[key] = (label, indexed, root, None)
+        for tick in common_ticks:
+            if ticks[tick][1] == indexed[tick]:
+                matches[ref].append(ticks.pop(tick)[0])
+    return {ref: sorted(indices) for ref, indices in matches.items()}
 
 
 def common(run, first, second):
@@ -80,7 +156,7 @@ def common(run, first, second):
 
     def issued(task):
         found, seen = set(), defaultdict(list)
-        for path in receipts(run, task).glob("*.json"):
+        for path in samples.published_receipts(run, task, receipts(run, task)):
             sample = evidence(run, task, path.stem, book=book, record=record)
             row = parse_json(read_bytes(path, "관찰 근거"), "관찰 근거")
             # 전사 실패 뒤에도 실제 발급된 화면과 음량은 쌍에 포함한다.
@@ -175,7 +251,7 @@ def observed(row, book, task, lookup):
     require(isinstance(holes, list) and all(
         isinstance(piece, list) and len(piece) == 2 and all(type(v) is int for v in piece)
         and a <= piece[0] < piece[1] <= b for piece in holes))
-    covered = []
+    covered, windows = [], []
     for ref in refs:
         sample = lookup(ref)
         require(sample["source"] == source)
@@ -186,17 +262,51 @@ def observed(row, book, task, lookup):
         if track == "picture":
             require(data["frames"] and (entry["kind"] == "still"
                     or any(a <= frame["at_pts"] < b for frame in data["frames"])))
+            times = [0] if entry["kind"] == "still" else [frame["at_pts"] for frame in data["frames"]]
+            windows.append([min(times), max(times) + 1])
             covered.extend(pts(entry, track, [[sample["from_ms"], sample["to_ms"]]]))
         else:
             require(data["levels"] and (method != "heard" or data.get("file") == "audio.wav"))
             covered.append(data["source_pts"])
     result = {"range_id": name(row), "source": source, "track": track, "evidence": refs,
               "method": method, "spans": [[a, b]] if method in UNHEARD else subtract([[a, b]], holes)}
+    if windows and task.get("profile") == "balanced":
+        result["picture_windows"] = windows
     if method in UNHEARD:
         result["reason"] = production.words(row["reason"], "reason")
     else:
         require(not subtract([[a, b]], covered + holes))
     return result
+
+
+def reviewed(item, book, lookup):
+    """같은 판단을 내린 한 트랙의 연속된 실측 범위만 줄여 적을 수 있다."""
+    fields = {"range_id", "track", "evidence"}
+    require(set(item) in (fields, fields | {"decision", "reason"}))
+    refs, track = item["evidence"], item["track"]
+    require(track in TRACKS and isinstance(refs, list) and refs and len(set(refs)) == len(refs))
+    source = lookup(refs[0])["source"]
+    entry = library.find(book, source.split("/")[0])
+    spans = []
+    for ref in refs:
+        sample = lookup(ref)
+        data = sample[track]
+        require(sample["source"] == source and data["status"] == "ok")
+        if track == "picture":
+            spans.extend(pts(entry, track, [[sample["from_ms"], sample["to_ms"]]]))
+        else:
+            spans.append(data["source_pts"])
+    joined = merge(spans)
+    if len(joined) != 1:
+        raise WorkflowIssue("review", "disjoint_review", range_id=name(item))
+    row = {"range_id": name(item), "source": source, "track": track, "evidence": refs,
+           "unverified": [], "method": "samples" if track == "picture" else "indirect"}
+    if entry["kind"] == "still":
+        row["photo_id"] = source
+    else:
+        row.update(start_pts=joined[0][0], end_pts=joined[0][1],
+                   time_base=entry[TRACKS[track]]["time_base"])
+    return row
 
 
 def read_report(run, task, *, draft=False):
@@ -209,8 +319,9 @@ def read_report(run, task, *, draft=False):
     require(director or task["role"] in ("scout", "close_look"))
     raw = read_bytes(inside(path, home), "coverage.json")
     data = parse_json(raw, "coverage.json")
-    require(not data.keys() - {"ranges", "decisions"}
-            and isinstance(data.get("ranges"), list) and isinstance(data.get("decisions", []), list))
+    require(not data.keys() - {"ranges", "decisions", "reviewed"}
+            and isinstance(data.get("ranges"), list) and isinstance(data.get("decisions", []), list)
+            and isinstance(data.get("reviewed", []), list))
     book, record, cache = library.load_book(run), run_record(run)[1], {}
 
     def lookup(ref):
@@ -221,18 +332,23 @@ def read_report(run, task, *, draft=False):
 
     try:
         rows = [observed(row, book, task, lookup) for row in data["ranges"]]
+        choices = list(data.get("decisions", []))
+        for item in data.get("reviewed", []):
+            rows.append(observed(reviewed(item, book, lookup), book, task, lookup))
+            if "decision" in item:
+                choices.append(item)
         existing = {row["range_id"] for past in record["tasks"]
                     for row in past.get("coverage", {}).get("ranges", [])}
         keys = {row["range_id"] for row in rows}
         require(len(keys) == len(rows) and keys.isdisjoint(existing))
         decisions = {}
-        if data.get("decisions"):
+        if choices:
             note = f"{home}/moments.md"
             require(director and (draft or note in task["outputs"])
                     and read_bytes(inside(note, home), "moments.md").strip())
             grants = production.source_scope([*task["inputs"], *production.leaned(task)])
             refs = {row["range_id"]: row for group in records(record)[0].values() for row in group}
-            for item in data["decisions"]:
+            for item in choices:
                 key = name(item)
                 require(key not in decisions and item["decision"] in ("keep", "drop"))
                 if key not in keys:

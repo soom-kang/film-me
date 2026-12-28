@@ -45,11 +45,11 @@ Manual defaults are `auto` and `standard`. Use `temporary: {"method":"…","reas
 
 ### Inspect masks before handoff
 
-In the analysis report, `analyses[].roles` lists confirmed matches and `masks` lists manual proposals. Empty lists say nothing about automatic mask coverage. Group open items for the same `basis` and `snapshot`. Send the owner the cuts and edit frames, analysis or mask IDs, source PTS and time base, observation IDs and distinguishing cues. Keep the draft stable during review.
+In the analysis report, `analyses[].roles` lists confirmed matches and `masks` lists manual proposals. Empty lists say nothing about automatic mask coverage. Group open items for the same `basis` and `snapshot`. Send these two IDs once with any changed cues or missing evidence. The owner retrieves the ranges in Workshop. Supply cut, clock, analysis or mask and observation IDs only for details the owner cannot retrieve. Keep the draft stable during review.
 
 Repeat `face-track` and manual inspection requests can reuse source tracks from the last analysis in this assignment. Each cut must match the source and range, picture access, presence evidence, detection and tracking settings, and applicable mask conditions. Workshop recomputes role matches and frame coverage for the current composition.
 
-Read `face_preview.state` on `observe --edit` picture samples rendered at the assigned height.
+Read `face_preview.state` on `survey --edit` or `observe --edit` picture samples rendered at the assigned height.
 
 | Value | Meaning and next action |
 | --- | --- |
@@ -69,6 +69,21 @@ Use [task records](README.md) with the exact assignment, place, profile, evidenc
 2. For `mask_check_required`, request `extract` with purpose `mask_check` on the current snapshot. Check the entire proposed interval at 25 fps in its actual framing. Confirm `manual` or `temporary` against the extract basis, giving exactly `role, cut, from_frame, to_frame, mask_id`. Frame ranges use the global 25 fps clock, end excluded. Check the strength and any overlap with bystanders. Return unusable proposals for repair.
 3. Keep pending results internal. A saved confirmation alone cannot authorize sharing. The Director repeats analysis until no required range is pending. Confirmations apply at the checked resolution only. Recheck 540p masks when switching to 360p. Display at 12.5 fps may reuse the checked 25 fps subset.
 4. At conform, verify all 25 fps frames. Changed analyses require an unambiguous match in both directions, at least two common PTS and IoU ≥ 0.5 at every common sample. Resolve `track_rebind_required` or `temporary_mask` in a new conform assignment for the same Director with the prior edit as base. Preserve the edit apart from mask repairs. For `analysis_refresh_required`, replace the previous assignment's alias with the current one after checking the match. Check manual replacements at 720p. Reconfirm detail ranges and inspect the actual 1080p detail and Master outputs using the frozen masks. If those fail, stop delivery and reopen the affected decision.
+
+### Record multiple inspections
+
+The owner reads selected cuts with `workshop task --run ID --analysis BASIS --cuts CUT ...`. Omit `--cuts` for all cuts. Add `--pending` to group only unresolved cuts from the current snapshot, with shared `columns`, track samples, unconfirmed masks and available evidence IDs. For a long list start with `--pending --compact` to see `cuts_by_reason`. Then use `--pending --cuts CUT ...` for the evidence. `pending_ranges` is the total before filtering. With both options name only pending cuts. After individual inspection submit `action=confirm_faces` via `task --file` with `task`, `place`, `profile`, `snapshot`, `kind`, `basis` and 1–256 `items`. Keep the edit fixed and group only by identical kind and basis.
+
+- For `role` use the current analysis basis. Each item has a unique `id`, source observation IDs in `evidence`, `cut`, `track`, `role`, `start_pts` and `end_pts`. The cut supplies the source revision, scene, time base and analysis ID.
+- For `manual` use the same `mask_check` extract basis for the current snapshot. Each item has a unique `id`, `evidence` including that basis and the manual `value` above. Use individual `confirm` for temporary exceptions.
+
+Any mismatch rejects all new confirmations. An error's `item_index`, when present, starts at zero. A successful request counts new records in `accepted` and identical previous ones in `reused`. The Director runs `face-track` again.
+
+### Balanced revisions by the same Director
+
+To revise the latest adopted edit with required masks, set `reuse_faces: true` on `assign` with the complete `base` and necessary source grants. Omit `cuts`. Require the same Director session, model, selected direction, profile, height and a valid prior snapshot. For each reused source revision, both assignments must explicitly grant the same nonempty picture ranges in `sources`. Workshop merges adjacent and overlapping ranges. Access through `base` cannot supply a missing grant. With no matching source, `invalid_face_base` stops the reuse request. Omit `reuse_faces` and gather current evidence. Prior confirmations apply only to cuts matching the source revision, effective permissions, presence evidence, frames, geometry, overlapping layers and mask conditions. Preserve the exact `presence` on these cuts. The Director may leave the previous automatic selector on an eligible unchanged cut. Workshop binds it to the local analysis only after the track hash, track table and sample identity match. Use the current analysis for decisions. On `analysis_refresh_required` update the selector and review the affected cut again. Supply current evidence on changed cuts.
+
+`reused_cuts` counts matched cuts and `rebound_selectors` counts reconnected automatic selectors. A custom composition excludes the overlapping intervals from reuse. Unrelated cuts remain eligible. Revisit temporary masks, outside-frame claims, custom compositions and cuts without compatible records. Reconcile every displayed frame, actual output and required user decisions on the new revision. Keep the existing conform recovery route separate.
 
 ## Local runtime
 

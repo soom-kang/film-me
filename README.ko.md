@@ -1,10 +1,10 @@
 # Film Me
 
-[English](README.md) · **한국어** · [문서 찾아보기](docs/README.ko.md) · 1.5.1
+[English](README.md) · **한국어** · [문서 찾아보기](docs/README.ko.md) · 1.5.2 · [v1.5.2 업데이트 노트](docs/updates-v1.5.2.ko.md)
 
 **Film Me는 Mac에서 여행과 일상 촬영분을 한국어 브이로그로 만듭니다.** 원본은 그대로 두고 시안, 전체 시사본, 최종 파일 `master.mp4`를 로컬에 저장합니다.
 
-Film Me 1.5.1은 Film Flow `1.5.1`, workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`과 함께 씁니다. 기존 작품은 원래 버전, owner, 세션과 작업공간에서 이어 갑니다.
+Film Me 1.5.2는 Film Flow `1.5.2`, workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`과 함께 씁니다. 기존 작품은 원래 버전, owner, 세션과 작업공간에서 이어 갑니다.
 
 <a id="한-편이-만들어지는-과정"></a>
 <a id="mac-준비하기"></a>
@@ -12,6 +12,8 @@ Film Me 1.5.1은 Film Flow `1.5.1`, workflow `v8`, Workshop 계약 `1.5`, 엔진
 ## 단독 사용과 Film Flow 연동
 
 Workshop은 로컬에서 원본을 읽고 `edit.json`대로 합성합니다. Orca에서 `$film-flow`를 호출하면 확인된 `gpt-6.3-astra xhigh` Coordinator가 장면과 소리가 제작 모델 제공사에 전달될 수 있음을 알리고 관찰 전에 사용자 제한을 적용합니다. 사용자는 같은 사건으로 만든 익명 시안 두 편에서 방향을 고르고, 720p 전편과 1080p 세부 구간을 함께 승인한 뒤 실제 최종 파일을 수락합니다.
+
+완성본 10분은 최대 2시간, 60분은 4시간 목표·5시간 상한으로 계획합니다. [제작 시간](workshop/BALANCED.ko.md)은 최초 요청부터 Master 전달까지 대기와 재시도를 포함합니다. 실제 소요 시간은 촬영량과 기기, 모델 가용성에 따라 달라집니다. [시간순 표본 모음](workshop/COVERAGE.ko.md)과 변경된 컷 위주의 재검토로 반복을 줄입니다. 배정된 원본은 `survey --assigned --compact`로 살피고 감독은 `handoff.json` 한 곳에 배치표를 남길 수 있습니다. `task --metrics --compact`에서 보고된 모델 사용량과 로컬 표본 수를 구분합니다.
 
 <a id="작품-요청하기"></a>
 
@@ -68,4 +70,4 @@ $film-flow
 
 ## Film Flow
 
-[Film Flow의 역할](https://github.com/soom-kang/film-flow/blob/main/docs/architecture.ko.md) · [Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/main/docs/film-me.ko.md) · [첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/main/docs/workflow.ko.md) · [역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/main/docs/models.ko.md) · [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/main/docs/observation.ko.md) · [제작을 운영하는 Skill](https://github.com/soom-kang/film-flow/blob/main/docs/skills.ko.md)
+[Film Flow의 역할](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/architecture.ko.md) · [Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/film-me.ko.md) · [첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/workflow.ko.md) · [역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/models.ko.md) · [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/observation.ko.md) · [제작을 운영하는 Skill](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/skills.ko.md)

@@ -1,6 +1,6 @@
 # Film Me 문서 찾아보기
 
-[English](README.md) · **한국어** · [Film Me](../README.ko.md) · 1.5.1
+[English](README.md) · **한국어** · [Film Me](../README.ko.md) · 1.5.2 · [v1.5.2 업데이트 노트](updates-v1.5.2.ko.md)
 
 <a id="바로-찾기"></a>
 <a id="overview"></a>
@@ -9,7 +9,7 @@
 <a id="engineering"></a>
 <a id="관심별-안내"></a>
 
-[제작 단계](workflow.ko.md)에서 두 시안과 첫 전편, 승인용 묶음의 차이를 확인하세요. 이 작업판은 Film Flow 1.5.1, workflow v8, Workshop 계약 1.5, 엔진 7에 맞췄습니다.
+[제작 단계](workflow.ko.md)에서 두 시안과 첫 전편, 승인용 묶음의 차이를 확인하세요. 이 작업판은 Film Flow 1.5.2, workflow v8, Workshop 계약 1.5, 엔진 7에 맞췄습니다.
 
 | 필요한 정보 | Workshop 1.5 명세 |
 |---|---|
@@ -31,9 +31,9 @@ Mac을 준비하고 촬영분을 편집하거나 기존 작업을 이어 가는 
 
 | 목적 | 도착점 |
 | --- | --- |
-| 채팅에서 시안 방향과 승인용 묶음을 결정하고 납품본을 수락할 때 | [승인과 수정](https://github.com/soom-kang/film-flow/blob/main/docs/production.ko.md) → [납품과 수락](delivery.ko.md) |
+| 채팅에서 시안 방향과 승인용 묶음을 결정하고 납품본을 수락할 때 | [승인과 수정](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/production.ko.md) → [납품과 수락](delivery.ko.md) |
 | `observe --source`, `--sound`, `edit.json`을 확인할 때 | [Workshop CLI와 edit.json](../workshop/README.ko.md) |
-| 아홉 단계, 역할, 모델을 확인할 때 | [첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/main/docs/workflow.ko.md) → [역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/main/docs/models.ko.md) |
+| 아홉 단계, 역할, 모델을 확인할 때 | [첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/workflow.ko.md) → [역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/models.ko.md) |
 | 기존 작업을 이어 갈 때 | [작업공간과 기록](workspace.ko.md) → [계약별 재개 기준](legacy.ko.md) |
 
 ## 진행 전 확인
@@ -46,7 +46,7 @@ Mac을 준비하고 촬영분을 편집하거나 기존 작업을 이어 가는 
 
 **한 편 만들기**
 
-[첫 작품 준비](getting-started.ko.md) → [첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/main/docs/workflow.ko.md) → [시안과 감독 선택](https://github.com/soom-kang/film-flow/blob/main/docs/directing.ko.md) → [승인과 수정](https://github.com/soom-kang/film-flow/blob/main/docs/production.ko.md) → [납품과 수락](delivery.ko.md)
+[첫 작품 준비](getting-started.ko.md) → [첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/workflow.ko.md) → [시안과 감독 선택](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/directing.ko.md) → [승인과 수정](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/production.ko.md) → [납품과 수락](delivery.ko.md)
 
 - **[첫 작품 준비](getting-started.ko.md)** — 관리자가 준비할 도구와 사용자의 첫 요청을 구분합니다.
 - **[촬영분 열기](ingest.ko.md)** — 어떤 원본이 등록됐고 무엇이 바뀌거나 빠졌나요?
@@ -58,7 +58,7 @@ Mac을 준비하고 촬영분을 편집하거나 기존 작업을 이어 가는 
 
 **연출에서 파일까지**
 
-[Film Flow의 역할](https://github.com/soom-kang/film-flow/blob/main/docs/architecture.ko.md) → [Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/main/docs/film-me.ko.md) → [Workshop의 내부 구조](architecture.ko.md) → [제작 단계별 파일](workflow.ko.md)
+[Film Flow의 역할](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/architecture.ko.md) → [Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/film-me.ko.md) → [Workshop의 내부 구조](architecture.ko.md) → [제작 단계별 파일](workflow.ko.md)
 
 - **[제작 단계별 파일](workflow.ko.md)** — 원본 목록부터 편집안과 최종본까지 단계별로 남는 파일을 확인합니다.
 - **[Workshop의 내부 구조](architecture.ko.md)** — 원본을 읽고 기록을 남기고 영상을 만드는 모듈을 찾습니다.
@@ -69,7 +69,7 @@ Mac을 준비하고 촬영분을 편집하거나 기존 작업을 이어 가는 
 
 **관찰 근거 찾기**
 
-[역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/main/docs/models.ko.md) → [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/main/docs/observation.ko.md) → [세션별로 열 수 있는 자료](models.ko.md) → [관찰 결과 읽기](observation.ko.md) → [Workshop CLI와 edit.json](../workshop/README.ko.md)
+[역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/models.ko.md) → [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/observation.ko.md) → [세션별로 열 수 있는 자료](models.ko.md) → [관찰 결과 읽기](observation.ko.md) → [Workshop CLI와 edit.json](../workshop/README.ko.md)
 
 - **[관찰 결과 읽기](observation.ko.md)** — 원본, 편집본, 시사본의 시각과 표본, 확인하지 못한 구간을 읽습니다.
 - **[편집과 시간 좌표](editing.ko.md)** — 원본 시각을 편집 시각으로 바꾸고 자막을 대사에 맞춥니다.

@@ -6,7 +6,7 @@ from fractions import Fraction
 
 from . import blur, coverage, effects, face_tracks, library, observe, production as p, protected, render
 from .core import (
-    WorkflowIssue, balanced, contract_fields, digest, file_digest, inside, now, parse_json,
+    RATE, WorkflowIssue, balanced, contract_fields, digest, file_digest, inside, nearest, now, parse_json,
     private_dir, read_bytes, run_dir, scratch, stable_digest, write_json,
 )
 from .workflow import draft, ident, live, policy, ranges, require
@@ -44,6 +44,13 @@ def snapshot_data(run, record, task, key):
     faces = kept["faces"]
     require(all(faces[field] == row[field] for field in ("task", "profile", "height", "edit"))
             and len(faces["pending"]) == row["pending_ranges"], "snapshot_changed")
+    # A snapshot made before the explicit-grant check cannot bypass it at handoff.
+    if task.get("face_base") and (shared := faces.get("face_base", {}).get("cuts")):
+        base = record["edits"][task["face_base"]]
+        prior = p.pick(record, base["task"])
+        allowed = p.matching_picture_grants(prior["inputs"], task["inputs"])
+        sources = {scene["cut"]: scene["source_revision"] for scene in faces["scenes"]}
+        require(all(sources.get(cut) in allowed for cut in shared), "invalid_face_base")
     return row, kept
 
 
@@ -52,18 +59,66 @@ def no_faces(run, record, task, plan):
     return face_tracks.analyze(run, record, task, plan, task["profile"], height=task["height"])
 
 
+def pending_review(run, record, task, basis, cuts, *, compact=False):
+    """owner의 현재 미결 목록. 추적 좌표와 근거를 묶어 감독이 별도 표를 만들지 않게 한다."""
+    snap, kept = snapshot_data(run, record, task, task["snapshot"])
+    require(snap["basis"] == basis and
+            file_digest(run_dir(run) / task["output"] / "edit.json") == snap["edit"], "snapshot_changed")
+    faces = kept["faces"]
+    groups = {}
+    for r in faces["pending"]:
+        if cuts is None or r["cut"] in cuts:
+            groups.setdefault(r["cut"], []).append(
+                [r["from_frame"], r["to_frame"], r["role"], r["reason"]])
+    require(cuts is None or set(groups) == set(cuts), "unknown_pending_cut")
+    header = {"basis": basis, "snapshot": task["snapshot"], "pending_ranges": len(faces["pending"])}
+    if compact:
+        by_reason = {}
+        for cut, rows in groups.items():
+            for reason in dict.fromkeys(r[3] for r in rows):
+                by_reason.setdefault(reason, []).append(cut)
+        return {**header, "cuts_by_reason": by_reason}
+    result = []
+    for row in face_tracks.describe(run, task, basis, list(groups)):
+        cut = row["cut"]
+        tracks = [[t[k] for k in ("track", "start_pts", "end_pts", "sample_pts", "box", "ambiguous")]
+                  for t in row.pop("tracks")]
+        masks = [[m[k] for k in ("mask_id", "from_frame", "to_frame", "role", "temporary")]
+                 for m in faces["masks"] if m["cut"] == cut and not m["confirmation"]]
+        result.append({**row, "pending": groups[cut], "tracks": tracks, "masks": masks,
+                       "evidence": faces.get("review_sources", {}).get(cut, [])})
+    return {**header,
+            "columns": {"pending": ["from_frame", "to_frame", "role", "reason"],
+                        "tracks": ["track", "start_pts", "end_pts", "sample_pts", "box", "ambiguous"],
+                        "masks": ["mask_id", "from_frame", "to_frame", "role", "temporary"]},
+            "cuts": result}
+
+
 def restore(plan, kept):
     blur.restore(plan, kept)
     require(not plan.face_binding["pending"], "mask_review", review=True)
 
 
 def recovery(run, record, task):
-    if not task.get("mask_recovery"):
+    place = task.get("face_base") or task.get("mask_recovery")
+    if not place:
         return None
-    base = record["edits"][task["mask_recovery"]]
+    base = record["edits"][place]
     prior = p.pick(record, base["task"])
-    require(not base.get("expired") and prior["session"] == task["session"], "recovery_expired")
-    return snapshot_data(run, record, prior, prior.get("snapshot"))[1]
+    require(not base.get("expired") and prior["session"] == task["session"]
+            and base["digest"] == prior["edit_digest"] == file_digest(run_dir(run) / place / "edit.json"),
+            "recovery_expired")
+    row, kept = snapshot_data(run, record, prior, prior.get("snapshot"))
+    require(row["edit"] == base["digest"] and not row["pending_ranges"], "recovery_expired")
+    return kept
+
+
+def sound_gaps(plan):
+    """현장음 클립이 배치되지 않은 구간. 효과음, 음소거와 실제 소리 크기는 별개다."""
+    from .guard import subtract
+
+    end = nearest(plan.frames / plan.fps * RATE)
+    return [[a, b] for a, b in subtract([[0, end]], [[c.s0, c.s1] for c in plan.clips])]
 
 
 def snapshot(args):
@@ -85,6 +140,7 @@ def snapshot(args):
                                          recover=recovery(run, record, task))
         else:
             result = no_faces(run, record, task, plan)
+        gaps = sound_gaps(plan)
         kept = blur.record(plan)
         key = "draft" + stable_digest([run, task["id"], plan.digest, kept])[:32]
         path = private_dir(run, "snapshots") / (key + ".json")
@@ -103,7 +159,10 @@ def snapshot(args):
             protected.unchanged(directory, plan)
             current["snapshots"][key] = summary
             current_task["snapshot"] = key
-            p.event(current, args.command, started, task=task["id"], frame_llm_tokens=0)
+            p.event(current, args.command, started, task=task["id"], frame_llm_tokens=0,
+                    pending_ranges=result["pending_ranges"], reused_cuts=result.get("reused_cuts", 0),
+                    rebound_selectors=result.get("rebound_selectors", 0),
+                    unplaced_sound_count=len(gaps))
         if len(json.dumps(result, ensure_ascii=False).encode()) > 768:
             # The worker can open its own scoped details on demand. Never return raw tracks.
             report = directory / f"{key}.json"
@@ -113,6 +172,9 @@ def snapshot(args):
                     "face_report_changed")
             result = {k: v for k, v in result.items() if k not in ("masks", "analyses", "pending")}
             result["report"] = report.name
+        result["unplaced_sound_count"] = len(gaps)
+        if gaps:
+            result["unplaced_sound_ms"] = [[a / 48, b / 48] for a, b in gaps]
         return {**result, "status": "review" if result["pending_ranges"] else "ready",
                 "snapshot": key, "basis": result["basis"] or key, "profile": profile}
 
@@ -199,8 +261,11 @@ def movie(plan, target, fmt, a, b):
 
 
 def public(row):
-    return {k: row[k] for k in ("basis", "render_id", "profile", "purpose", "format", "duration_ms",
-                                "path", "details", "full_ready", "fallback")}
+    result = {k: row[k] for k in ("basis", "render_id", "profile", "purpose", "format", "duration_ms",
+                                   "path", "details", "full_ready", "fallback")}
+    if row.get("recovered_segments"):
+        result["recovered_segments"] = row["recovered_segments"]
+    return result
 
 
 def preview(args):
@@ -268,6 +333,8 @@ def preview(args):
                "preview_sha256": full["sha256"], "binding_sha256": file_digest(made / "binding.json"),
                "fallback": "odd_frame_count" if fallback else None,
                "full_ready": False, "at": now(), "basis": key}
+        if plan.recovered_segments:
+            row["recovered_segments"] = plan.recovered_segments
         with p.ledger(run, wait=True, publish=[(made, home)]) as current:
             require(inputs(run, current, place, profile)[1] == config, "basis_changed")
             protected.unchanged(directory, plan)
@@ -275,7 +342,7 @@ def preview(args):
             rows = current["renders"].setdefault(place, {}).setdefault(profile, {})
             require(key not in rows and not os.path.lexists(home), "render_conflict")
             rows[key] = row
-            p.event(current, profile, started, render_id=key)
+            p.event(current, profile, started, render_id=key, recovered_segments=plan.recovered_segments)
             if not pilot and current["stage"] not in ("done", "master"):
                 current["stage"] = "review"
         return public(row)
@@ -394,6 +461,8 @@ def extract(run, body):
                   "spans": {c.id: [c.f0, c.f1] for c in plan.cuts},
                   "edit": plan.digest, "full_ready": False, "extract_id": key,
                   "reader": "user" if purpose in ("interim", "supplement") else "internal"}
+        if plan.recovered_segments:
+            active["recovered_segments"] = plan.recovered_segments
         write_json(made / "binding.json", active, mode=0o400)
         sealed = file_digest(made / "binding.json")
         row = active | {"at": now(), "binding_sha256": sealed, "basis": "ex" + sealed[:32]}
@@ -414,5 +483,6 @@ def extract_result(row):
             "basis": row["basis"], "extract_id": row["extract_id"], "full_ready": False,
             "reader": row["reader"], "output_confirmed": bool(row.get("checked")),
             "files": [] if row["purpose"] == "work_segment" else row["pieces"],
+            **({"recovered_segments": row["recovered_segments"]} if row.get("recovered_segments") else {}),
             "masks": row["masks"] if check else [],
             "unreviewed": row["pending"] if row["purpose"] == "interim" else []}

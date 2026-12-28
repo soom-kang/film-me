@@ -454,8 +454,14 @@ def decode(chain, name, run, entry, tracks, used, pixels):
         begin, cut = Fraction(0), "trim=end_frame=1,setpts=0"
     else:
         first, last = tracks.pts[used[0]], tracks.pts[used[-1]]
-        chosen = "+".join(f"eq(pts,{a})" if a == b else f"between(pts,{a},{b})"
-                          for a, b in runs(tracks.pts, used))
+        terms = [f"eq(pts,{a})" if a == b else f"between(pts,{a},{b})"
+                 for a, b in runs(tracks.pts, used)]
+        # 긴 60→25 fps 선택식에서도 파서가 왼쪽으로 수백 단계 내려가지 않게 한다.
+        # 항은 모두 0 또는 1이다. 합의 순서만 바꾸며 실제 출력 PTS 대조는 그대로 둔다.
+        if "sha256" in entry and "revision" in entry:
+            while len(terms) > 16:
+                terms = ["(" + "+".join(terms[i:i + 16]) + ")" for i in range(0, len(terms), 16)]
+        chosen = "+".join(terms)
         begin, cut = first * base, (f"trim=start_pts={first}:end_pts={last + 1},"
                                     f"select='{chosen}'")
     graph = (f"[0:{video['stream']}]settb={base},{cut},split=2[a][b];"

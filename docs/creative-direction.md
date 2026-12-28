@@ -1,6 +1,6 @@
 # How long should the cut hold?
 
-**English** · [한국어](creative-direction.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.1
+**English** · [한국어](creative-direction.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.2
 
 In v8, two Directors cut the same observed event independently. Choose the base pacing and any details from the other edit. One Director continues the film in that same session.
 
@@ -57,4 +57,4 @@ In a couple’s vlog, soften only the established male partner’s face while pr
 
 ## Keep reading
 
-[Choosing a Pilot](https://github.com/soom-kang/film-flow/blob/main/docs/directing.md) · [Editing materials](materials.md) · [Reference films](references.md)
+[Choosing a Pilot](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/directing.md) · [Editing materials](materials.md) · [Reference films](references.md)

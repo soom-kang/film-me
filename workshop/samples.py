@@ -3,6 +3,7 @@
 import math
 import os
 import re
+import stat
 import tempfile
 import time
 import wave
@@ -15,8 +16,8 @@ from subprocess import PIPE
 from . import library
 from .bridge import stamps
 from .core import (
-    RATE, WorkshopError, cache_key, digest, ffmpeg, lock, parse_json, private_dir, read_bytes,
-    regular, stable_digest, write_json,
+    RATE, WorkshopError, cache_key, digest, ffmpeg, inside, lock, parse_json, private_dir,
+    publish, read_bytes, regular, stable_digest, write_json,
 )
 
 
@@ -25,11 +26,188 @@ def files(result):
     names = [item["file"] for item in result["picture"]["frames"]]
     if any(not re.fullmatch(r"frame-[0-9]{3}\.png", name) for name in names):
         raise WorkshopError("관찰 이미지 이름을 확인하세요.")
+    if "sheet" in result["picture"]:
+        if not names or result["picture"]["sheet"] != "sheet.jpg":
+            raise WorkshopError("관찰 모음의 파일 이름을 확인하세요.")
+        names.append("sheet.jpg")
     if "file" in result["sound"]:
         if result["sound"]["file"] != "audio.wav":
             raise WorkshopError("관찰 소리 이름을 확인하세요.")
         names.append("audio.wav")
     return names
+
+
+def _read_receipt(path):
+    proof = parse_json(read_bytes(path, "관찰 발급 기록"), "관찰 발급 기록")
+    # Cache hits and elapsed time cannot be reconstructed from the images.
+    if "publication" in proof or "receipt_digest" in proof:
+        recorded = proof.pop("receipt_digest", None)
+        if proof.get("publication") != "bundle-v1" or recorded != stable_digest([path.stem, proof]):
+            raise WorkshopError("관찰 발급 기록이 달라졌습니다.")
+    return proof
+
+
+def published_receipt(path, output):
+    """결과 폴더 이동이 발급 시점이다. 그 직후 중단됐다면 준비 기록으로 대조한다."""
+    if (not re.fullmatch(r"[a-f0-9]{32}", path.stem) or output.name != path.stem
+            or output.parent.is_symlink()):
+        raise WorkshopError("관찰 결과 폴더를 확인하세요.")
+    if not os.path.lexists(output):
+        if os.path.lexists(path) and _read_receipt(path).get("publication"):
+            raise WorkshopError("발급을 마친 관찰 자료가 사라졌습니다.")
+        return None
+    if output.is_symlink() or not output.is_dir():
+        raise WorkshopError("관찰 결과 폴더를 확인하세요.")
+    pending = path.with_suffix(".pending")
+    proof = path if os.path.lexists(path) else pending
+    if not os.path.lexists(proof):
+        return None
+    manifest = regular(output / "observation.json", "관찰 결과")
+    if proof == pending:
+        # A folder by itself is insufficient to complete a prepared publication.
+        staged = _read_receipt(proof)
+        observed = parse_json(read_bytes(manifest, "관찰 결과"), "관찰 결과")
+        if staged.get("publication") != "bundle-v1" or stable_digest(observed) != staged.get("binding"):
+            raise WorkshopError("관찰 결과와 발급 준비 기록이 다릅니다.")
+    return regular(proof, "관찰 발급 기록")
+
+
+def finish_receipt(receipt):
+    """Run 잠금 안에서 새로 발행했거나 파일 대조를 마친 중단 건만 확정한다."""
+    if receipt.suffix == ".pending":
+        publish(receipt, receipt.with_suffix(".json"))
+
+
+def _observation_parent(run, task):
+    home = f"work/film-flow/{run}" + (f"/{task['output']}" if task else "")
+    return inside(f"{home}/observations", home)
+
+
+def _receipt_paths(directory):
+    """확정 직후 준비 기록도 남았다면 같은 발급본을 한 번만 다룬다."""
+    try:
+        info = directory.lstat()
+    except FileNotFoundError:
+        return
+    if not stat.S_ISDIR(info.st_mode):
+        raise WorkshopError("관찰 발급 기록 폴더를 확인하세요.")
+    for entry in directory.iterdir():
+        if entry.suffix == ".json":
+            yield entry
+        elif entry.suffix == ".pending" and not os.path.lexists(entry.with_suffix(".json")):
+            yield entry.with_suffix(".json")
+
+
+def published_receipts(run, task, directory):
+    """Pilot 비교는 중단된 준비 기록만 건너뛰고 발급본에 문제가 있으면 멈춘다."""
+    parent = _observation_parent(run, task)
+    for path in _receipt_paths(directory):
+        if receipt := published_receipt(path, parent / path.stem):
+            yield receipt
+
+
+def read_observation(receipt, output, clock):
+    """발급한 결과와 같은지 확인한 뒤에만 파일 목록을 쓴다."""
+    proof = _read_receipt(receipt)
+    result = parse_json(read_bytes(output / "observation.json", "관찰 결과"), "관찰 결과")
+    if (result.get("clock") != clock or (clock == "source" and result.get("evidence_id") != receipt.stem)
+            or stable_digest(result) != proof["binding"] or not isinstance(proof["files"], dict)
+            or set(proof["files"]) != set(files(result))):
+        raise WorkshopError("관찰 결과와 발급한 자료가 다릅니다.")
+    return proof, result
+
+
+def verify_files(output, expected):
+    """근거 채택과 발급본 재사용에는 파일 내용까지 대조한다."""
+    if any(digest(read_bytes(output / name, "관찰 자료")) != value
+           for name, value in expected.items()):
+        raise WorkshopError("관찰 결과와 발급한 자료가 다릅니다.")
+
+
+def _file_hint(root, expected):
+    """사용량 집계 전용. 옮기거나 변경한 파일은 내용으로 다시 확인한다."""
+    hints = []
+    for name, value in sorted(expected.items()):
+        info = (root / name).lstat()
+        if not stat.S_ISREG(info.st_mode):
+            raise WorkshopError("일반 관찰 파일이 아닙니다.")
+        hints.append([name, value, *library.revision_hint(info), info.st_ctime_ns])
+    return stable_digest(hints)
+
+
+def _check_counts(proof, result):
+    """집계에 쓰는 숫자는 관찰 결과와 비교한다. 구판에 없던 발급 수는 추정하지 않는다."""
+    picture = result["picture"]
+    frames, sheets = len(picture["frames"]), int("sheet" in picture)
+    if result["clock"] == "edit":
+        expected = dict(pictures=frames, sheets=sheets, segment_frames=picture.get("segment_frames", 0),
+                        mix_windows=int(result["sound"]["status"] == "ok"))
+    else:
+        hit, elapsed = proof["hit"], proof["elapsed_ms"]
+        if type(hit) is not bool or type(elapsed) is not int or elapsed < 0:
+            raise WorkshopError("관찰 기록의 캐시 또는 추출 시간을 확인하세요.")
+        hits = proof.get("track_hits", {})
+        if "track_hits" in proof:
+            requested = {k for k in ("picture", "sound") if result[k]["status"] != "not_requested"}
+            if (not isinstance(hits, dict) or set(hits) != requested
+                    or any(type(v) is not bool for v in hits.values()) or all(hits.values()) != hit):
+                raise WorkshopError("관찰 기록의 트랙별 캐시 정보가 다릅니다.")
+        expected = {"generated_frames": 0 if hits.get("picture", hit) else frames}
+        if "publication" in proof or "issued_frames" in proof:
+            expected["issued_frames"] = frames
+        if "publication" in proof or "sheets" in proof or sheets:
+            expected["sheets"] = sheets
+        if "references" in picture or "referenced_frames" in proof:
+            expected["referenced_frames"] = sum(map(len, picture.get("references", {}).values()))
+    if any(type(proof.get(k)) is not int or proof[k] != n or n < 0 for k, n in expected.items()):
+        raise WorkshopError("관찰 기록의 집계와 발급 자료가 다릅니다.")
+
+
+def metered_receipts(run, task, directory, clock):
+    """집계는 손상 건을 따로 세고 다른 발급본이나 모델 사용량 보고를 막지 않는다."""
+    try:
+        parent = _observation_parent(run, task)
+    except (OSError, WorkshopError):
+        # The private receipts are still enumerable. Never follow an unsafe output path.
+        parent = None
+    for path in _receipt_paths(directory):
+        if parent is None:
+            yield None
+            continue
+        output = parent / path.stem
+        try:
+            receipt = published_receipt(path, output)
+            if receipt is None:
+                continue
+            proof, result = read_observation(receipt, output, clock)
+            _check_counts(proof, result)
+            if _file_hint(output, proof["files"]) != proof.get("file_hint"):
+                verify_files(output, proof["files"])
+        except (OSError, WorkshopError, KeyError, TypeError, ValueError, AttributeError):
+            proof = None
+        yield proof
+
+
+def publish_observation(bundle, output, path, proof):
+    """Run 잠금 안에서만 발행한다. 완성한 자료나 확정한 기록을 교체하지 않는다."""
+    if os.path.lexists(output):
+        raise WorkshopError("이미 있는 관찰 결과입니다.")
+    if os.path.lexists(path):
+        # Older versions wrote the final receipt first. Restore only the very same bytes.
+        old = _read_receipt(path)
+        if (old.get("publication") or old.get("binding") != proof["binding"]
+                or old.get("files") != proof["files"]):
+            raise WorkshopError("기존 관찰 기록과 대조할 수 없어 자료를 복원하지 않았습니다.")
+        os.rename(bundle, output)
+        return
+    pending = path.with_suffix(".pending")
+    if os.path.lexists(pending):
+        regular(pending, "관찰 발급 준비 기록")
+    staged = proof | {"publication": "bundle-v1", "file_hint": _file_hint(bundle, proof["files"])}
+    staged["receipt_digest"] = stable_digest([path.stem, staged])
+    write_json(pending, staged, mode=0o400)
+    os.rename(bundle, output)
+    finish_receipt(pending)
 
 
 def copied(source, target, result):
@@ -44,10 +222,122 @@ def copied(source, target, result):
     return hashes
 
 
-def cached(run, room, path, entry, start, end, limits, validate, **options):
+def sheet(room, result):
+    """표본을 시간순으로 담는다. 참조한 화면도 원래의 PNG와 번호를 유지한다."""
+    picture = result["picture"]
+    covered = {i for indices in picture.get("references", {}).values() for i in indices}
+    frames = [(i, frame) for i, frame in enumerate(picture["frames"], 1) if i not in covered]
+    if not frames:
+        return
+    try:
+        import cv2
+        import numpy as np
+    except ImportError:
+        raise WorkshopError("화면 모음에는 로컬 OpenCV와 NumPy가 필요합니다. 개별 observe를 쓰세요.") from None
+
+    columns = math.ceil(math.sqrt(len(frames)))
+    rows = math.ceil(len(frames) / columns)
+    width = min(384, 1344 // columns)
+    height = round(width * 9 / 16)
+    canvas = np.full((rows * (height + 20), columns * width, 3), 18, np.uint8)
+    originals = []
+    for index, (number, frame) in enumerate(frames):
+        name = frame["file"]
+        raw = read_bytes(room / name, "관찰 표본")
+        originals.append(digest(raw))
+        data = np.frombuffer(raw, dtype=np.uint8)
+        image = cv2.imdecode(data, cv2.IMREAD_COLOR)
+        if image is None:
+            raise WorkshopError("관찰 모음에 넣을 화면을 읽을 수 없습니다.")
+        h, w = image.shape[:2]
+        scale = min(width / w, height / h)
+        w, h = max(1, round(w * scale)), max(1, round(h * scale))
+        left, top = index % columns * width, index // columns * (height + 20)
+        x, y = left + (width - w) // 2, top + (height - h) // 2
+        canvas[y:y + h, x:x + w] = cv2.resize(image, (w, h), interpolation=cv2.INTER_AREA)
+        at = frame["at_ms"]
+        stamp = "still" if at is None else f"{at / 1000:.3f}s"
+        cv2.putText(canvas, f"{number:03d}  {stamp}", (left + 4, top + height + 14),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.42, (230, 230, 230), 1, cv2.LINE_AA)
+    ok, encoded = cv2.imencode(".jpg", canvas, [cv2.IMWRITE_JPEG_QUALITY, 90])
+    if not ok:
+        raise WorkshopError("관찰 모음을 만들지 못했습니다.")
+    with (room / "sheet.jpg").open("xb") as handle:
+        os.fchmod(handle.fileno(), 0o400)
+        handle.write(encoded.tobytes())
+    result["picture"]["sheet"] = "sheet.jpg"
+    return digest(encoded.tobytes()), originals
+
+
+def summary(result):
+    """대사를 한 번만 돌려준다. 단어 시각과 100ms별 음량은 observation.json에 남긴다."""
+    picture, sound = result["picture"], result["sound"]
+    brief = {k: v for k, v in result.items() if k not in ("picture", "sound")}
+    brief["picture"] = {"status": picture["status"], "count": len(picture["frames"])}
+    if "references" in picture:
+        brief["picture"]["referenced"] = sum(map(len, picture["references"].values()))
+    for key in ("sheet", "content_id", "segment_frames"):
+        if key in picture:
+            brief["picture"][key] = picture[key]
+    track = {k: v for k, v in sound.items() if k not in ("levels", "transcript")}
+    if levels := sound["levels"]:
+        track["peak_rms_dbfs_1s"] = [
+            max((r["rms_dbfs"] for r in levels[i:i + 10] if r["rms_dbfs"] is not None), default=None)
+            for i in range(0, len(levels), 10)]
+    speech = sound["transcript"]
+    track["transcript"] = {"status": speech["status"], "segments": [
+        [r["in_ms"], r["out_ms"], r["text"]] for r in speech["segments"]]}
+    brief["sound"] = track
+    return brief
+
+
+def cached(run, room, path, entry, start, end, limits, validate, *, overview=False, **options):
     """요청한 원본과 설정이 정확히 같은 경우에만 재사용한다. 권한은 호출할 때마다 별도로 확인한다."""
+    if overview:
+        # A new sound limit does not invalidate an unchanged picture. The caller has already
+        # checked each requested track against the live assignment and user exclusions.
+        return parts(run, room, path, entry, start, end, validate, options)
     key = cache_key(run, "source-samples", library.identity(entry), start, end, options,
                     limits, library.MODEL, library.SMALL, RATE)
+    return bundle(run, room, path, entry, start, end, validate, key, options)
+
+
+def parts(run, room, path, entry, start, end, validate, options):
+    result, hashes, hits, elapsed, generated = {}, {}, {}, 0, 0
+    for track in ("picture", "sound"):
+        if not options[track]:
+            continue
+        picture = track == "picture"
+        settings = options | {"picture": picture, "sound": not picture}
+        if picture:
+            settings.update(audio=False, transcribe=False)
+        else:
+            settings.update(fps=1)
+        key = cache_key(run, "source-track", library.identity(entry), entry["revision"], start, end,
+                        settings, library.SMALL if picture else [library.MODEL, RATE])
+        with tempfile.TemporaryDirectory(dir=room.parent) as temp:
+            local = Path(temp)
+            sample, meta = bundle(run, local, path, entry, start, end, validate, key, settings)
+            if (sample["sound" if picture else "picture"]["status"] != "not_requested"
+                    or (not settings["audio"] and "file" in sample["sound"])
+                    or (not settings["transcribe"]
+                        and sample["sound"]["transcript"]["status"] != "not_requested")):
+                raise WorkshopError("관찰 자료의 트랙이 요청과 다릅니다.")
+            for name in files(sample):
+                os.rename(local / name, room / name)
+            if not result:
+                result.update(sample)
+            result[track] = sample[track]
+            hashes.update(meta["files"])
+            hits[track] = meta["hit"]
+            generated += meta["generated_frames"]
+            elapsed += meta["elapsed_ms"]
+    return result, {"files": hashes, "hit": all(hits.values()), "track_hits": hits,
+                    "elapsed_ms": elapsed, "generated_frames": generated,
+                    "sample": stable_digest([library.identity(entry), start, end, options, result, hashes])}
+
+
+def bundle(run, room, path, entry, start, end, validate, key, options):
     base = private_dir(run, f"samples/{key}")
     started = time.monotonic()
     with lock(base, wait=True):
@@ -217,11 +507,21 @@ def recording(room, path, entry, begin, end, zero, transcribe, audio):
 
 def levels(data, offset, limit):
     """48 kHz 스테레오의 100ms별 RMS. 두 채널 모두 0이면 dBFS 값은 없다."""
-    samples, block = memoryview(data).cast("h"), 2 * RATE // 10
+    try:
+        import numpy as np
+    except ImportError:
+        from array import array
+        samples = array("h", data)
+        np = None
+    else:
+        samples = np.frombuffer(data, dtype="<i2")
+    block = 2 * RATE // 10
     rows = []
     for i in range(0, len(samples), block):
         part = samples[i:i + block]
-        power = sum(x * x for x in part) / len(part)
+        total = (int(np.square(part, dtype=np.int32).sum(dtype=np.int64))
+                 if np is not None else sum(v * v for v in part))
+        power = total / len(part)
         start = offset + i // block * 100
         rows.append({"in_ms": float(start), "out_ms": float(min(start + 100, limit)),
                      "rms_dbfs": round(10 * math.log10(power / 32768**2), 2) if power else None})

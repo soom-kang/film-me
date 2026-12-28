@@ -58,8 +58,9 @@ class Parser(argparse.ArgumentParser):
             what = f"{found[1]}의 값이나 쓰임이 잘못되었습니다."
         else:
             what = "모르는 옵션이나 남는 값이 있습니다."
-        new = (sys.argv[1:2] and sys.argv[1] in ("coverage", "face-track", "snapshot")
-               or any(a.split("=")[0] in ("--profile", "--workflow", "--height", "--analysis")
+        new = (sys.argv[1:2] and sys.argv[1] in ("coverage", "face-track", "snapshot", "survey")
+               or any(a.split("=")[0] in ("--profile", "--workflow", "--height", "--analysis", "--overview",
+                                           "--budget", "--cuts", "--metrics")
                       for a in sys.argv[1:]))
         if not new and "--run" in sys.argv and sys.argv[1:2] and sys.argv[1] in (
                 "pilot", "preview", "neutral", "master", "task"):
@@ -117,7 +118,11 @@ def parser():
     query = item.add_mutually_exclusive_group()
     query.add_argument("--file", help="Run 폴더의 tasks/ 안에 둔 JSON 파일")
     query.add_argument("--metrics", action="store_true", help="v1.5 경과 시간과 사용량")
+    query.add_argument("--budget", action="store_true", help="v1.5 owner의 전달 시각과 남은 제작 시간")
     query.add_argument("--analysis", help="v1.5 owner의 활성 분석 근거 ID")
+    item.add_argument("--cuts", nargs="+", help="--analysis에서 이 컷들의 트랙만 반환")
+    item.add_argument("--pending", action="store_true", help="--analysis에서 미결 컷만 묶어 반환")
+    item.add_argument("--compact", action="store_true", help="--metrics 합계 또는 --pending 사유별 컷 목록만 표시")
     command("coverage", "v1.5 owner의 전체 조사 현황")
     for name in ("face-track", "snapshot"):
         item = command(name, "v1.5 활성 감독의 편집 스냅샷 및 선택 구간 가림 분석")
@@ -137,6 +142,26 @@ def parser():
     item.add_argument("--sound", action="store_true", help="음량 추이 포함")
     item.add_argument("--transcribe", action="store_true", help="--sound 구간만 한국어로 전사")
     item.add_argument("--audio", action="store_true", help="--sound 구간의 WAV. 전달 도구를 확인한 세션만")
+    item.add_argument("--overview", action="store_true", help="v1.5 표본 모음 한 장과 대사·음량 요약")
+    item.add_argument("--seen", nargs="+", help="본편 감독이 이번 배정에서 이미 본 원본 근거 ID")
+    item.add_argument("--changes", action="store_true", help="채택한 기준 판과 같은 원본 표본은 모음에서 참조")
+    item = command("survey", "v1.5 배정의 지정 원본 또는 편집을 시간순으로 나눠 관찰", span=True)
+    item.allow_abbrev = False
+    item.add_argument("--task", required=True)
+    target = item.add_mutually_exclusive_group(required=True)
+    target.add_argument("--sources", nargs="+", help="명시한 원본 ID의 배정 구간만 순서대로 관찰")
+    target.add_argument("--assigned", action="store_true", help="이 배정의 명시된 원본만 배정 순서대로 관찰")
+    target.add_argument("--edit", action="store_true", help="--from-ms와 --to-ms 사이의 편집")
+    item.add_argument("--offset", type=int, default=0, help="다음 관찰 창의 번호. 맨 처음은 0")
+    item.add_argument("--cursor", help="이전 페이지 또는 중단 시 받은 조사 조건 식별자")
+    item.add_argument("--compact", action="store_true", help="공통 필드를 한 번만 표시한 관찰 목록")
+    item.add_argument("--seen", nargs="+", help="본편 감독이 이번 배정에서 이미 본 원본 근거 ID")
+    item.add_argument("--changes", action="store_true", help="채택한 기준 판과 같은 원본 표본은 모음에서 참조")
+    item.add_argument("--fps", type=int, default=1, help="초당 1~24장")
+    item.add_argument("--no-picture", action="store_true", help="--sound로 음량만 요청")
+    item.add_argument("--sound", action="store_true", help="허용된 소리 구간의 음량 포함")
+    item.add_argument("--transcribe", action="store_true", help="--sound 구간의 한국어 전사 포함")
+    item.set_defaults(overview=True, preview=False, audio=False)
     home = commands.add_parser("personal", help="v1.3 재개 전용. 공유 환경에서 작품별 허락 관리")
     home = home.add_subparsers(dest="action", required=True)
     command("start", "새로 시작할 수 없음. 새 작품은 최상위 start를 씀", home=home)
@@ -462,6 +487,9 @@ def direct(args):
     """v1.4 Run의 명령. 허락, 해제, 전달, 사용자 터미널 확인을 거치지 않고 원본과 편집에 바로 닿는다."""
     run, command = args.run, args.command
     if balanced(run):
+        if command == "survey":
+            from . import survey
+            return survey.collect(args)
         if command in ("pilot", "preview"):
             return profiles.preview(args)
         if command in ("snapshot", "face-track"):
@@ -576,20 +604,29 @@ def report(result):
     return STATUS[result["status"]]
 
 
-def analysis(run, basis):
-    from . import face_tracks, workflow
+def analysis(run, basis, cuts=None, *, pending=False, compact=False):
+    from . import face_tracks, profiles, workflow
     with production.ledger(run) as record:
         for task in production.waiting(record):
             if record["snapshots"].get(task.get("snapshot"), {}).get("basis") == basis:
                 workflow.live(record, task)
-                return {"basis": basis, "tracks": face_tracks.describe(run, task, basis)}
+                if pending:
+                    return profiles.pending_review(run, record, task, basis, cuts, compact=compact)
+                return {"basis": basis, "tracks": face_tracks.describe(run, task, basis, cuts)}
     raise WorkflowIssue("blocked", "inactive_analysis")
 
 
 def main():
     args = parser().parse_args()
-    new = args.command in ("snapshot", "coverage", "face-track") or bool(
-        getattr(args, "analysis", None) or getattr(args, "metrics", False))
+    if args.command == "observe" and (args.seen or args.changes) and not args.overview:
+        parser().error("--seen and --changes require --overview")
+    if args.command == "task" and (args.cuts or args.pending) and not args.analysis:
+        parser().error("--cuts and --pending require --analysis")
+    if args.command == "task" and args.compact and not (args.metrics or args.pending):
+        parser().error("task --compact requires --metrics or --analysis with --pending")
+    new = args.command in ("snapshot", "coverage", "face-track", "survey") or bool(
+        getattr(args, "overview", False) or
+        getattr(args, "analysis", None) or getattr(args, "metrics", False) or getattr(args, "budget", False))
     try:
         alone = False
         if args.command in ("preview", "pilot", "neutral", "master") or new:
@@ -602,7 +639,13 @@ def main():
         if new:
             with contextlib.redirect_stdout(sys.stderr):
                 if args.command == "task":
-                    result = production.metrics(args.run) if args.metrics else analysis(args.run, args.analysis)
+                    if args.budget:
+                        result = production.budget(args.run)
+                    elif args.metrics:
+                        result = production.metrics(args.run, compact=args.compact)
+                    else:
+                        result = analysis(args.run, args.analysis, args.cuts, pending=args.pending,
+                                          compact=args.compact)
                 else:
                     result = direct(args)
             return report({"status": "ready", **result})

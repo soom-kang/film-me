@@ -1,17 +1,19 @@
 # Workshop 1.5 · Balanced Preview
 
-[English](BALANCED.md) · **한국어** · [Workshop 명세](README.ko.md) · 1.5.1
+[English](BALANCED.md) · **한국어** · [Workshop 명세](README.ko.md) · 1.5.2
 
 작품을 시작한 Coordinator 세션(owner)이 제작 명령을 실행하고 결정을 기록합니다. 감독은 배정된 편집표를 쓰고 분석을 요청합니다. 사용자는 채팅에서 진행합니다. 이 장에서 `workshop`은 Film Me 루트의 `.venv/bin/python -m workshop`입니다. 예시 ID와 경로는 실제 기록으로 바꾸고 각 인계가 끝난 뒤 다음 명령을 실행하세요.
 
 ## 시작과 재개
 
-Film Flow와 Film Me `1.5.1`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 씁니다. `mode`는 없습니다. 시작 전에 설치된 Skill과 프로젝트·Orca 진입 지침, 실제 `gpt-6.3-astra xhigh` Coordinator를 대조하세요. 다르면 새 제작을 보류합니다. 이전 작품은 원래 설치본, 세션과 작업공간에서 이어 갑니다. 계약 표시를 고치거나 승인을 옮기지 않습니다.
+Film Flow와 Film Me `1.5.2`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 씁니다. `mode`는 없습니다. 시작 전에 설치된 Skill과 프로젝트·Orca 진입 지침, 실제 `gpt-6.3-astra xhigh` Coordinator를 대조하세요. 다르면 새 제작을 보류합니다. 이전 작품은 원래 설치본, 세션과 작업공간에서 이어 갑니다. 계약 표시를 고치거나 승인을 옮기지 않습니다.
 
 | owner 명령 | 용도 |
 | --- | --- |
 | `workshop start --workflow v8 --run example input/event input/trip` | 명시적 제작 요청과 허용된 촬영분이 있을 때만 시작합니다. Run 폴더에는 미리 `brief.md`만 둘 수 있습니다. 응답의 전송 안내를 한 번 전합니다. |
 | `workshop task --run example` | 재개 전에 배정, 채택본, 스냅샷, 출력, 익명 쌍, 첫 전편, 확인과 최종 출력 시도를 조회합니다. |
+| `workshop task --run example --budget` | owner가 진행 중인 배정, 경과 시간과 다음 전달까지 남은 시간을 봅니다. |
+| `workshop task --run example --metrics --compact` | 원본·편집 표본과 보고된 모델별 합계를 먼저 봅니다. |
 | `workshop task --run example --metrics` | owner가 저장된 기록에서 첫 비교 쌍의 완성·전달 시간, 원본 해시 처리, 전체 시안과 작품의 모델별 사용량, 사건과 출력 시도를 읽습니다. 원본 상태를 갱신하거나 제작 기록을 다시 쓰지 않습니다. |
 | `workshop start --run example input/event` | 복구한 원본을 다시 열거나 허용된 촬영분을 더하고 영향받은 작업을 대조합니다. |
 | `workshop start --workflow v8 --run remake --restart example input/event` | 이전 작업이 끝나고 사용자가 다시 만들라고 요청할 때만 씁니다. 허용된 경로와 연출 메모만 가져오고 Brief와 권한을 새로 정합니다. |
@@ -23,6 +25,22 @@ Film Flow와 Film Me `1.5.1`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 
 2. `action=brief`에 `requested_at`(시차를 포함한 ISO 시각 또는 `"unknown"`), 새 `brief_revision`, 비어 있지 않은 `requirements`를 넣습니다. 요구마다 고유 `id`, `pilot`, `micro`, `balanced`, `conform` 중 적용할 단계 목록 `profiles`, 내용이 있는 `target`과 `evidence`를 적습니다. 두 전편 모두에 적용될 요구는 두 프로필에 넣고 필수 시연마다 ID를 나눕니다. 특정 효과 요구에는 `requirements[].effect`에 `caption`(강조), `kinetic`, `sfx`, `zoom`, `transition`(Cutaway 포함), `location`(핀), `title`(핀 없음) 중 하나를 지정합니다. 이야기 판단에는 이 필드를 생략합니다. 후보에게는 중립적으로 정리한 요구만 전합니다.
 3. 선택 필드는 `source`, `direction_notes`, `sfx_ids`, `face_roles`, `privacy`입니다. 새 작품의 기본 [브이로그 효과음](EFFECTS.ko.md#브이로그-효과음-준비)을 쓰려면 첫 Brief의 `sfx_ids`를 생략합니다. 특정 목록은 허용 ID로 지정하고, 효과음을 끄려면 `[]`로 지정한 뒤 해당 요구도 뺍니다. 두 감독에게는 반환된 `presets`와 `sfx` 선택지만 줍니다. `face_roles`와 `privacy`는 기본값이 빈 목록입니다. 두 사람의 브이로그에서 남자 주인공이 확인되면 해당 역할을 `face_roles`에 넣어 얼굴만 기본 강도로 가립니다. 강한 가림을 명시한 예외마다 `role, source_revision, time_base, start_pts, end_pts`가 필요합니다. 변경할 때는 새 Brief 판을 씁니다.
 4. `$film-flow`의 기본 연출에서는 Coordinator가 위 여섯 효과를 `pilot`, `balanced`, `conform`에 각각 독립된 요구로 넣습니다. 오프닝과 `title`은 두 전편에만 따로 기록합니다. `micro`에는 비교할 조합만 요청합니다. 별도 요청과 제한을 먼저 적용하며, 기본 연출을 사용자 발언이나 승인으로 기록하지 않습니다.
+
+### 시간과 사용량
+
+owner의 `workshop task --run ID --budget`은 현재 단계, 열린 배정, 편집 길이와 최초 요청부터 첫 Master 전달 기록까지의 `elapsed_s`를 반환합니다. 전달 전에는 현재까지의 시간입니다. 대기와 재시도를 포함하며 시작을 모르면 `unknown`입니다. `shown_elapsed_s`는 구간 출력을 제외한 단계별 첫 전달 시간입니다. `targets_by_finished_minutes`에서 10분 완성본은 120분, 60분 완성본은 240분 목표·300분 상한을 초 단위 `goal_s`, `limit_s`로 봅니다. `remaining_s`는 상한까지 남은 시간으로 초과 시 음수입니다. 시간 때문에 편집 길이를 자르거나 확인을 생략하지 않습니다.
+
+`goal_remaining_s`는 목표까지, `checkpoint_remaining_s`는 다음 첫 전달(`next_checkpoint`)까지 남은 계획 시간입니다. Pilot·balanced·Master 순으로 10분 편은 15·80·100분, 60분 편은 20·155·210분을 누적 기준으로 삼습니다. 목표 안에 각각 20분과 30분을 대기·복구에 남겼습니다. 음수면 지연 원인과 남은 작업을 바로 확인합니다. 첫 Master 전달 후 다음 단계와 해당 잔여 시간은 null입니다.
+
+`--metrics`는 같은 시간 기준의 `budget`과 배정별 `tasks`를 포함합니다. `all`은 기존과 같이 작업자 배정의 합계입니다. Coordinator의 최초 원본 조사는 `owner_source`에 따로 집계하며 Coordinator의 모델 토큰은 이 명령에 포함되지 않습니다. `source`의 발급 건수·화면 수·모음 수, 트랙별 캐시 적중과 로컬 추출 시간은 모델 전달량과 별개입니다. 과거 발급 화면 수가 없으면 `source_frames_issued`는 `unknown`, 해당 건수는 `unmetered_observations`입니다. `usage`에는 보고된 값만 남깁니다. 토큰과 캐시 읽기를 중복 합산하거나 주간 한도 비율로 환산하지 않습니다.
+
+모델별로 입력, 출력, 캐시 읽기, 캐시 쓰기를 각각 합산합니다. 한 배정이라도 어떤 값을 보고하지 않았으면 그 모델의 해당 항목은 `unknown`입니다. 나머지 값은 그대로 표시합니다. 배정별 보고값은 전체 지표의 `tasks`에서 확인합니다.
+
+`--metrics --compact`는 개별 `tasks`, `events`, `attempts`를 빼고 합계를 보여 줍니다. `referenced_frames`는 같은 원본 표본이라 모음에서 생략한 수입니다. `edit_survey`는 발급 기록이 있는 편집 조사의 `windows`, `pictures`, `sheets`, `segment_frames`, `mix_windows`를 집계합니다. 같은 발급본을 다시 열어도 창 수가 늘지 않습니다. 일반 관찰, 모델이 연 횟수와 과금 토큰은 별도로 봅니다.
+
+두 조회 모두 원본 집계와 `edit_survey`에 `unverified_receipts`를 각각 표시합니다. 발급 기록과 관찰 결과, 집계 수치를 대조합니다. 발급 당시의 파일 정보가 바뀌었거나 기록에 없으면 내용 해시를 비교합니다. 결과가 사라졌거나 경로가 안전하지 않거나 내용이 다르면 로컬 합계에서 빼고 `unverified_receipts`에 더합니다. 비공개 발급 기록 목록 자체를 읽을 수 없으면 이 건수는 `unknown`입니다. 다른 배정의 합계와 모델이 보고한 사용량은 그대로 볼 수 있습니다.
+
+폴더를 발급하기 전에 중단한 것으로 확인된 건은 집계하지 않습니다. 결과 경로가 안전하지 않으면 발급 여부를 확인할 수 없어 준비 기록도 미확인으로 셉니다. 발급 표시가 없는 옛 기록만 있고 폴더가 없으면 발급 전 중단과 발급 후 유실을 구분할 수 없습니다. 이 경우 동일한 자료를 복원하기 전까지 두 건수에서 모두 뺍니다. Pilot 비교와 재사용은 항상 파일 내용을 대조합니다.
 
 ## 배정과 채택
 
@@ -38,11 +56,14 @@ Film Flow와 Film Me `1.5.1`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 
 `common`에는 사건 `event`, 동일한 표본 명세 `samples`, 순서대로 정리한 `moments`를 넣습니다. 순간마다 고유 `id`, `S001/v1` 같은 `source_revision`, 정수 `pts`와 `time_base`가 필요합니다. Workshop이 공통 효과 목록의 판을 연결합니다. 연출 방향은 모델과 독립적으로 배정합니다. 한 시안만 실패하면 종료 후 그 ID를 `retry_of`에 적고 같은 근거로 한 번만 새 ID와 폴더에 재배정합니다. 공통 자료가 다르면 새 쌍으로 다시 맞춥니다. 한 후보를 자동 선택하지 않습니다.
 
 - `send:true`일 때만 보냅니다. `action=update`에 `id`, 실제 `session`, `dispatch`, `reported_model`, `reported_effort`, `state`(`assigned`, `running`, `unknown`)를 넣습니다. 확인할 수 없는 설정은 `unknown`으로 남깁니다. 설정이 다르면 보류합니다. `audio_tool`은 [관찰 규칙](COVERAGE.ko.md#evidence) 안에서만 연결합니다. 상태 불명일 때 재전송하지 않습니다. 취소를 확인한 뒤 `action=cancel`에 `id,reason`을 적습니다.
-- `observe --edit`로 배정된 `edit.json`을 살핍니다. [공통 컷 필드](README.ko.md#editjson)와 `contract:"1.5"`, `rev`, `sources`, `sequences`, `music:[]`, 고정된 1080p25 `output`, 선택 필드 `graphics,composites,sfx`에 [1.5 효과 규칙](EFFECTS.ko.md)을 적용합니다. 완료 전에 [등장과 가림](FACES.ko.md)을 확정합니다.
-- 실제 작업 종료 뒤 `action=result`에 `id`, `state:"completed"`, `worker_done:true`, 배정 폴더 상대 경로인 `outputs`를 씁니다. 감독의 `edit.json`과 해당하는 [조사 기록](COVERAGE.ko.md#ranges)을 포함합니다. 실패는 `state:"failed"`로 남깁니다. 선택 필드 `usage`는 토큰 수(`input,output,cache_read`), `images_delivered`, `inference_ms`, `model_wait_ms`에 0 이상 정수 또는 `"unknown"`을 받습니다.
+- `survey --edit --compact`로 배정된 `edit.json`을 순서대로 살피고 `observe --edit`로 세부를 대조합니다. [공통 컷 필드](README.ko.md#editjson)와 `contract:"1.5"`, `rev`, `sources`, `sequences`, `music:[]`, 고정된 1080p25 `output`, 선택 필드 `graphics,composites,sfx`에 [1.5 효과 규칙](EFFECTS.ko.md)을 적용합니다. 완료 전에 [등장과 가림](FACES.ko.md)을 확정합니다.
+- 실제 작업 종료 뒤 `action=result`에 `id`, `state:"completed"`, `worker_done:true`, 배정 폴더 상대 경로인 `outputs`를 씁니다. 감독의 `edit.json`과 해당하는 [조사 기록](COVERAGE.ko.md#ranges)을 포함합니다. 실패는 `state:"failed"`로 남깁니다. 선택 필드 `usage`는 토큰 수(`input,output,cache_read,cache_write`), `images_delivered`, `inference_ms`, `model_wait_ms`에 0 이상 정수 또는 `"unknown"`을 받습니다. 캐시 생성량은 별도로 남깁니다. 제공사의 입력 집계 기준을 따르고 제공하지 않은 수치는 미상으로 둡니다.
 - 감독 결과의 `placements`는 적용 요구와 Pilot 핵심 순간 ID마다 실제 컷 ID를 하나 이상 담은 목록으로 연결합니다. balanced 채택 때 conform 효과의 위치도 포함합니다. 글자, 핀, 얼굴 경계, 빠른 반응과 전환의 세부 확인 구간을 프레임 쌍 목록 `details`로 제안합니다. `adopted:true`를 확인한 뒤 렌더합니다. 채택 근거 `basis`를 보존하세요.
+- 채팅에서 긴 표를 반복하지 않도록 감독은 배정 폴더의 `handoff.json`에 `snapshot`, `placements`, `details` 세 필드만 적을 수 있습니다. `edit.json`과 필수 파일에 이 파일까지 `outputs`에 넣습니다. `action=result`의 `handoff`에는 최신 준비 완료 스냅샷 ID를 넣고 `placements`, `details`는 본문에서 뺍니다. Workshop은 스냅샷과 현재 편집, 인계 파일의 일치 여부와 기존 채택 조건을 확인합니다. 재개할 때는 기존 연출 메모에서 마지막으로 살핀 구간과 남은 판단을 확인합니다. 완료·사용량·승인은 이 파일에서 받지 않습니다.
 
 ## 출력 규격
+
+감독의 `snapshot`과 `face-track` 응답은 원본 소리 클립이 배치되지 않은 `unplaced_sound_count`와 해당 구간이 있으면 `unplaced_sound_ms`를 줍니다. 효과음과 실제 음량은 별도로 봅니다. 의도한 쉼인지 확인하고, 필요한 변경은 작업 종료 전에 감독이 결정합니다.
 
 두 시안의 세션을 모두 연결하면 동시에 편집합니다. 각 감독의 `worker_done`이 도착하는 대로 결과를 기록하고 `adopted:true`인 시안부터 출력해 확인합니다. 양쪽 모두 출력 확인을 마쳐야 익명 비교본을 만듭니다.
 
@@ -64,7 +85,7 @@ Film Flow와 Film Me `1.5.1`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 
 
 ## owner의 확인
 
-두 시안을 실제로 전달하고 `kind=shown`에 `value.pair_id`를 기록하면 owner 응답의 `pilot_metrics`에 해당 쌍의 시간과 사용량이 함께 나옵니다. `requested_at`부터 두 익명 사본이 완성될 때까지가 `pilot_elapsed_s`, 최초 전달을 기록할 때까지가 `pilot_shown_elapsed_s`입니다. 두 값 모두 대기를 포함한 초 단위 경과 시간이므로 합치지 않습니다. 같은 쌍을 다시 전달해도 첫 전달 시각을 유지합니다.
+두 시안을 실제로 전달하고 `kind=shown`에 `value.pair_id`를 기록하면 owner 응답의 `pilot_metrics`에 해당 쌍의 시간과 사용량이 함께 나옵니다. `requested_at`부터 두 익명 사본이 완성될 때까지가 `pilot_elapsed_s`, 최초 전달 시각 또는 아래 대체 기록 시각까지가 `pilot_shown_elapsed_s`입니다. 두 값 모두 대기를 포함한 초 단위 경과 시간이므로 합치지 않습니다. 같은 쌍을 다시 전달해도 첫 전달 시각을 유지합니다.
 
 `models`는 해당 쌍의 재시도를 포함한 모델별 합계이고 `retries`는 재시도 횟수입니다. 보고가 빠진 항목은 `unknown`입니다. 사용량 화면을 기다리지 않습니다. 상세 내역이 필요하면 전달 뒤 `--metrics`를 조회합니다. 이때 `pilot` 사용량은 모든 비교 쌍의 시도 전체를 포함합니다. 이 조회로 현재 제작 가능 여부를 판단할 수 없습니다.
 
@@ -103,6 +124,8 @@ Film Flow와 Film Me `1.5.1`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 
 
 `shown`의 `value`에는 `delivery_id`와 파일 식별자를 넣습니다. `profile`, `task`, `place`는 최상위에 둡니다. `action=decide`에는 사용자의 실제 말을 `text`에 옮깁니다. 피드백이나 파일만으로 수락을 추정하지 않습니다.
 
+실제 전달 시각을 알면 `value.delivered_at`에 시간대가 있는 ISO 8601 시각을 넣습니다. 파일이 준비된 뒤부터 기록 요청을 접수할 때까지가 유효합니다. `pilot_clock`과 시간 예산의 `shown_clock`은 실제 전달 `delivery`, 시각 생략 시 요청 접수 `receipt`, 이전 기록의 이벤트 종료 `legacy_record`를 구분합니다. `received_at`은 파일 재검사 전의 접수 시각이고 이벤트 `end`에는 재검사 시간이 포함됩니다.
+
 | 전달 대상 | `shown` 필드 | 결정 |
 | --- | --- | --- |
 | 익명 쌍 | `pair_id`, 프로필 `pilot`입니다. owner 조회 결과에서 공개 이름 `pilot-a.mp4`에 해당하는 배정과 폴더를 찾습니다. 입력 순서로 추정하지 않습니다. | 승인 1은 `decision:"direction"`, `pair_id`, `base_label`과 선택 필드를 씁니다. `output`은 생략합니다. |
@@ -125,5 +148,7 @@ owner가 `action=extract`에 고유 `id`, `purpose`, `task`, `place`, `profile`,
 - `supplement`는 이미 전달한 25/2 전편의 렌더 근거와 `parent_render_id`를 씁니다. 지정 구간만 같은 해상도와 25 fps로 만듭니다. **전달 전** 반응이 사라졌다면 `--fps 25`로 같은 판의 전편을 다시 렌더합니다. 사용자용 두 종류는 모두 구간 출력 자체의 근거로 `output`을 확인하고 `shown`을 남깁니다.
 
 ## 오류와 복구
+
+일반 화면 구간이 60프레임을 넘고 FFmpeg가 244로 종료하면 Workshop은 그 구간만 60프레임 이하의 조각으로 나눠 한 번 다시 처리합니다. 별도 장면 합성이나 그림 장식이 겹치면 자동으로 나누지 않습니다. 편집표와 소리 믹스는 그대로 둡니다. 관찰·구간 추출·프리뷰·Master의 `recovered_segments`에 남은 `joins`를 해당 출력에서 대조합니다. `segment_failed`이면 실패한 프레임 범위와 오류를 확인하고 성공한 편집과 출력을 보존합니다. 전체 지표의 `attempts`에서도 Master의 복구 연결점을 볼 수 있습니다.
 
 v8 상태 명령은 JSON 결과와 종료 코드를 함께 읽습니다. `0 ready`는 그 명령 범위에 한합니다. 새 구문 오류는 코드 1입니다. JSON이 없는 사용법 오류를 `review`로 읽지 않습니다. `2 review`는 판단을 보완합니다. `3 blocked`는 거부된 방향 선택을 포함해 범위, 입력, 규격 또는 결정을 바로잡습니다. `4 failed`에는 영구 오류도 포함됩니다. 확인된 일시적 로컬 오류만 원인을 해소하고 배정이 유효할 때 한 번 재시도합니다. `5 unknown`은 중복 작업을 금합니다. 인코딩 재시도에는 새 시도 번호와 유효한 승인 2가 필요합니다. 바뀐 승인 조건을 새 시도로 우회하지 마세요. 새 판을 쓰기 전에 [복구 안내](../docs/recovery.ko.md)를 확인하세요.

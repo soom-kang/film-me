@@ -1,6 +1,6 @@
 # 아홉 단계에서 만드는 파일
 
-[English](workflow.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.1
+[English](workflow.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.2
 
 <a id="항구-이야기"></a>
 <a id="한-번의-요청"></a>
@@ -19,7 +19,7 @@
 <a id="관찰과-비교"></a>
 <a id="그래픽과-변경"></a>
 
-선택한 작업공간에서 Film Flow와 Film Me `1.5.1`, workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`을 함께 씁니다. 사용자는 채팅에서 목표와 제한, 세 번의 결정을 전합니다. 최초 Coordinator가 [Workshop](../workshop/BALANCED.ko.md)을 실행합니다. 원본은 읽기 전용이며 배정 폴더마다 한 명만 씁니다. 별도 표시가 없으면 `work/film-flow/RUN_ID/` 아래 경로입니다.
+선택한 작업공간에서 Film Flow와 Film Me `1.5.2`, workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`을 함께 씁니다. 사용자는 채팅에서 목표와 제한, 세 번의 결정을 전합니다. 최초 Coordinator가 [Workshop](../workshop/BALANCED.ko.md)을 실행합니다. 원본은 읽기 전용이며 배정 폴더마다 한 명만 씁니다. 별도 표시가 없으면 `work/film-flow/RUN_ID/` 아래 경로입니다.
 
 ## 단계별 입력과 결과
 
@@ -27,7 +27,7 @@
 | --- | --- | --- |
 | 1 Brief | 요청, 시각, 허용 촬영분과 제한 | `brief.md`, 전송 안내, 제한과 판별 요구사항 |
 | 2 Ingest | 원본 경로 | `sources.json`과 로컬에서 내용을 확인한 원본 판. 열리지 않는 허용 파일은 복구 또는 사용자 제외 결정까지 미결로 유지 |
-| 3 Discover | 배정받은 구간 | 실제 표본을 살피고 `coverage.json`에 원본 근거와 공백을 연결. 사건을 비교하는 동안 나머지 조사도 진행 |
+| 3 Discover | 배정받은 구간 | 실제 표본을 보고 `coverage.json`에 원본 근거와 공백을 기록합니다. Scout가 있으면 시안 제작과 병행하고, 없으면 승인 1 뒤 선택한 감독이 조사를 마칩니다. |
 | 4 Story | 한 사건과 순서가 있는 핵심 순간 | 두 감독에게 같은 허용 자료를 주고 비공개 취향 메모와 상대의 편집은 제외 |
 | 5 Pilot | `pilot/NAME/` 아래 각각의 편집표 | 각 출력을 확인하고 익명 사본 두 편과 시각표를 전달. 선택한 방향을 승인 1로 기록 |
 | 6 Edit | 선택한 방향과 전편 조사 | 선택한 감독이 `coverage.json`과 `moments.md`에 사용·제외 판단을 남기고 `revisions/r01/edit.json`에 컷 배치 |
@@ -48,7 +48,9 @@
 | 편집 승인 | 720p25 `conform` 전편과 1080p25 세부 구간 | 두 종류의 파일을 한 묶음으로 승인합니다. |
 | 최종 수락 | 동결한 편집에서 만든 1080p25 `master.mp4` | 실제로 전달받은 최신 파일을 수락합니다. |
 
-편집 구간만 담은 참고본과 보충본은 첫 전편으로 집계하지 않습니다. `task --metrics`는 최초 요청부터 시안 두 편과 첫 전편이 각각 준비되기까지의 시간을 따로 보여 줍니다. 기록이 없는 값은 `unknown`으로 둡니다.
+편집 구간만 담은 참고본과 보충본은 첫 전편으로 집계하지 않습니다. `task --metrics`는 최초 요청부터 시안 두 편과 첫 전편이 각각 준비되기까지의 시간을 따로 보여 줍니다. 기록이 없는 값은 `unknown`으로 둡니다. 합계만 볼 때는 `--metrics --compact`, 재시도를 조사할 때는 전체 지표를 씁니다. 실제 전달 시각을 알면 `shown.value.delivered_at`에 기록합니다. 재개할 때는 기존 메모에서 마지막으로 살핀 구간과 남은 질문부터 읽습니다. 감독은 배치표와 세부 구간을 해당 판에 연결한 `handoff.json`에 남길 수 있습니다. 남은 가림 확인은 `task --analysis BASIS --pending`으로 조회합니다.
+
+Coordinator는 [제작 시간과 사용량](../workshop/BALANCED.ko.md)에서 `task --budget`으로 다음 전달까지 남은 시간을 확인합니다. 최초 요청부터 Master 첫 전달까지 대기와 재작업을 포함해 완성본 10분은 2시간 이내, 60분은 4시간 목표·5시간 상한으로 계획합니다. 시간표를 맞추려고 이야기나 확인 절차를 줄이지 않습니다.
 
 ## 멈출 지점
 
@@ -58,4 +60,4 @@
 
 ## 함께 읽기
 
-[첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/main/docs/workflow.ko.md) · [촬영분 열기](ingest.ko.md) · [편집과 시간 좌표](editing.ko.md) · [납품과 수락](delivery.ko.md)
+[첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/workflow.ko.md) · [촬영분 열기](ingest.ko.md) · [편집과 시간 좌표](editing.ko.md) · [납품과 수락](delivery.ko.md)

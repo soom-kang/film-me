@@ -1,10 +1,10 @@
 # Film Me
 
-**English** · [한국어](README.ko.md) · [Explore the guides](docs/README.md) · 1.5.1
+**English** · [한국어](README.ko.md) · [Explore the guides](docs/README.md) · 1.5.2 · [v1.5.2 release notes](docs/updates-v1.5.2.md)
 
 **Film Me makes Korean travel and everyday vlogs on your Mac.** It reads the originals without modifying them and renders the Pilot, full preview and final `master.mp4` locally.
 
-Film Me 1.5.1 pairs with Film Flow `1.5.1`, workflow `v8`, Workshop contract `1.5` and engine `7`. Keep existing films on their original versions, owner, sessions and workspace.
+Film Me 1.5.2 pairs with Film Flow `1.5.2`, workflow `v8`, Workshop contract `1.5` and engine `7`. Keep existing films on their original versions, owner, sessions and workspace.
 
 <a id="how-a-film-is-made"></a>
 <a id="set-up-a-mac"></a>
@@ -12,6 +12,8 @@ Film Me 1.5.1 pairs with Film Flow `1.5.1`, workflow `v8`, Workshop contract `1.
 ## Alone and with Film Flow
 
 Workshop reads footage and composites `edit.json` locally. With `$film-flow` in Orca, the verified `gpt-6.3-astra xhigh` Coordinator explains that needed scenes and audio may reach production model providers and applies your restrictions before observation. You make three decisions in chat. Choose direction from two anonymous edits of the same event, approve the full 720p screening together with its 1080p details, then accept the actual Master.
+
+Plan up to two hours for a finished ten-minute film. Aim for four hours with a five-hour ceiling for a one-hour film. The [time budget](workshop/BALANCED.md) includes waits and retries from the initial request to Master delivery. Actual time depends on footage, hardware and model availability. [Ordered sheets](workshop/COVERAGE.md) and focused rechecks reduce repeated work. Start with `survey --assigned --compact` on an eligible assignment. The Director can hand off placements once in `handoff.json`. Use `task --metrics --compact` for reported usage and keep local sampling counts separate.
 
 <a id="ask-for-a-film"></a>
 
@@ -68,4 +70,4 @@ Never create or restore validation or test code. The [same rules](AGENTS.md) app
 
 ## Film Flow
 
-[What Film Flow directs](https://github.com/soom-kang/film-flow/blob/main/docs/architecture.md) · [Working with Film Me](https://github.com/soom-kang/film-flow/blob/main/docs/film-me.md) · [From brief to Master](https://github.com/soom-kang/film-flow/blob/main/docs/workflow.md) · [Roles, models and effort](https://github.com/soom-kang/film-flow/blob/main/docs/models.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/main/docs/observation.md) · [Operating skills](https://github.com/soom-kang/film-flow/blob/main/docs/skills.md)
+[What Film Flow directs](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/architecture.md) · [Working with Film Me](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/film-me.md) · [From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/workflow.md) · [Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/models.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/observation.md) · [Operating skills](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/skills.md)

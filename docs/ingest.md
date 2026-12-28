@@ -1,8 +1,10 @@
 # Opening and registering footage
 
-**English** · [한국어](ingest.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md)
+**English** · [한국어](ingest.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.2
 
 Workshop opens only named paths under `input/` or this Run’s `assets/`. Originals stay read-only and local during registration. In **1.5**, unreadable, unsupported and damaged inputs stay on the [survey list](../workshop/COVERAGE.md#sources) until resolved or explicitly excluded by the user.
+
+After registration, [survey the assigned ranges](observation.md). The Director still needs to review the material and record keep or drop decisions after samples are issued.
 
 [Earlier 1.4 registration diagram](figures/ingest.svg) · [HTML source](figures/ingest.html)
 

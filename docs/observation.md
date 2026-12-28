@@ -1,8 +1,8 @@
 # Reading an observation
 
-**English** · [한국어](observation.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md)
+**English** · [한국어](observation.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.2
 
-Under contracts 1.4 and 1.5, assigned sessions inspect media with `.venv/bin/python -m workshop observe`. The result pairs PNG samples with 100 ms loudness blocks and optional transcripts or WAVs. In 1.5, connect each source observation to the [survey and Director judgment](../workshop/COVERAGE.md#ranges).
+Start a v8 survey of explicitly assigned sources with `survey --assigned --compact`. Read sheets in time order and use `observe` to narrow down unclear dialogue or reactions. Initial owner observations, Audience and permitted WAV requests use `observe`. Contract 1.4 retains its original `observe` procedure. See [coverage](../workshop/COVERAGE.md#ranges) for linking source evidence to keep and drop decisions.
 
 [Three targets and time bases](#three-targets-and-time-bases) · [CLI examples and 48-image split](#cli-examples-and-48-image-split) · [JSON fields and statuses](#json-fields-and-statuses) · [Errors, stop conditions, and next step](#errors-stop-conditions-and-next-step)
 
@@ -51,9 +51,13 @@ For `S001`, record the transcribed words and the delayed expression separately. 
 
 ## Source evidence in 1.5
 
-For `observe --edit` pictures, check [`face_preview`](../workshop/FACES.md). For `snapshot`, match the ID to the current mask preview. A `draft` omits automatic masks and is for composition only. Source observations and sound-only results omit this field.
+Use [ordered sheets](../workshop/COVERAGE.md#evidence) on the first pass. Use `observe --overview` for one window, `survey --assigned` for explicit grants, `survey --sources` for a subset and `survey --edit` for the Director's own edit. With `--compact`, read `columns` and find each window at `observations/<id>/` in the assignment. Otherwise use `path`. Open each sheet and inspect individual PNGs at cuts, expressions, masks and small lettering. Each window's `observation.json` retains the detail fields above. The selected balanced Director can use `--seen` or `--changes` on source sheets. Inspect `picture.references` for omitted tiles and open the full PNGs if the earlier review is unclear. A skipped tile never decides coverage.
 
-Open the listed samples. For `--source`, keep the issued `evidence_id` and read `picture.frames[].at_pts` on the source clock. The initial owner's notes help select the event. The survey counts observations handed off by Scout, Close look or the selected full Director. Only the Director decides what to retain. Include the [range records](../workshop/COVERAGE.md#ranges) in the task's result.
+Keep first-page `skipped` from `survey --assigned` even on an issuance error. Check `completed` and resume at the failed `offset` with unchanged permissions and settings. Leave both the receipt and the observation files in place.
+
+For edit pictures, check [`face_preview`](../workshop/FACES.md) for each window, shared across a compact page. For `snapshot`, match the ID to the current mask preview. A `draft` omits automatic masks and is for composition only. Source observations and sound-only results omit this field. Simple edit survey spans compose only selected frames. `--sound` checks the pre-encode mix. Inspect detailed joins with `observe --edit` and verify the delivery file separately.
+
+For source observations, keep the issued `evidence_id` and read `picture.frames[].at_pts` on the source clock. The initial owner's notes help select the event. The survey counts observations handed off by Scout, Close look or the selected full Director. Only the Director decides what to retain. Include the [range records](../workshop/COVERAGE.md#ranges) in the task's result.
 
 Both Pilot sessions need the same event and actual [source samples](../workshop/COVERAGE.md#evidence), including extra observations. Workshop rechecks permissions before publishing each copy. Send each worker only their own group. Compare reactions in consecutive intervals and preserve unanswered questions about required audio. At a mix-only decision, leave the time for user listening.
 
@@ -65,4 +69,4 @@ Frames never equal continuous playback, and created files never prove inspection
 
 ## Keep reading
 
-[What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/main/docs/observation.md) · [Inputs each session can open](models.md) · [Moment notes](../style/MOMENT.md) · [Workshop CLI and edit.json](../workshop/README.md)
+[What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/observation.md) · [Inputs each session can open](models.md) · [Moment notes](../style/MOMENT.md) · [Workshop CLI and edit.json](../workshop/README.md)

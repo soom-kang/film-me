@@ -1,6 +1,6 @@
 # 장면에 맞는 편집 기법 고르기
 
-[English](materials.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.1
+[English](materials.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.2
 
 Film Me는 편집 기법 일곱 가지(`M01`~`M07`)를 제공합니다. 감독이 촬영분을 살펴보고 장면에 맞는 기법을 고르거나 변형합니다. 그대로 두는 편이 좋으면 아무것도 적용하지 않습니다. 사용자는 원하는 느낌만 채팅에 적어 주세요.
 

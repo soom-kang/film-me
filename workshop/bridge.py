@@ -201,10 +201,11 @@ class Chain:
             if fault:
                 # 다른 쪽이 먼저 죽어 파이프가 끊긴 것은 원인이 아니라 결과다.
                 echo = code == -13 or "Broken pipe" in message
-                (echoes if echo else faults).append(f"{name} 실행 실패 ({code}): {fault}")
+                (echoes if echo else faults).append(ExecutionError(
+                    f"{name} 실행 실패 ({code}): {fault}", tool=name, returncode=code))
         self.parts = []
         if faults or echoes:
-            raise ExecutionError((faults or echoes)[0])
+            raise (faults or echoes)[0]
         self.settle()
 
     def settle(self):

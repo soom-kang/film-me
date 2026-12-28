@@ -1,8 +1,10 @@
 # 촬영분을 열고 원본을 등록하는 법
 
-[English](ingest.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md)
+[English](ingest.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.2
 
 Workshop은 `input/`이나 이번 Run의 `assets/` 아래에서 지정한 경로만 엽니다. 원본은 로컬에서 읽기 전용으로 등록합니다. **1.5**에서는 읽지 못한 파일과 미지원·손상 파일도 복구하거나 사용자가 명시적으로 제외할 때까지 [조사 목록](../workshop/COVERAGE.ko.md#sources)에 남습니다.
+
+등록이 끝나면 [촬영분 조사](observation.ko.md)에서 배정된 구간을 확인합니다. 원본 등록과 표본 발급만으로는 감독의 사용·제외 판단이 끝나지 않습니다.
 
 [이전 1.4 원본 등록 그림](figures/ingest.ko.svg) · [HTML 원본](figures/ingest.ko.html)
 

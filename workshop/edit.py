@@ -15,7 +15,7 @@ from .core import (
     single,
 )
 from .guard import extent, join_scope, overlap, public_label, scope_item, subtract
-from .library import find, identity, load_book, origin, overlay_ready, source_path
+from .library import find, identity, load_book, origin, overlay_ready, source_reader
 
 OUTPUT = {"width": 1920, "height": 1080, "fps": "30/1"}
 EASES = ("linear", "smooth", "cut")
@@ -191,6 +191,7 @@ def load_plan(run, data, strict=False, guard=None, plain=False, bare=False, bond
     if width % 2 or height % 2 or not 10 <= fps <= 60:
         raise WorkshopError("output: 크기는 짝수, fps는 10~60이어야 합니다.")
     book, entries, paths = load_book(run), {}, {}
+    read_source = source_reader(run)
     if not isinstance(edit["sources"], dict):
         raise WorkshopError("sources는 원본 ID와 버전을 묶는 객체여야 합니다.")
     for source_id, version in edit["sources"].items():
@@ -198,14 +199,14 @@ def load_plan(run, data, strict=False, guard=None, plain=False, bare=False, bond
             raise WorkshopError("sources의 버전은 문자열이어야 합니다.")
         entries[source_id] = find(book, source_id, version)
         if not alone:
-            paths[source_id] = source_path(run, entries[source_id], strict)
+            paths[source_id] = read_source(entries[source_id], strict)
 
     def bound(source_id, where):
         if not isinstance(source_id, str) or source_id not in entries:
             raise WorkshopError(f"{where}: sources에 버전을 묶지 않은 원본입니다.")
         if source_id not in paths:
             # 1.4는 쓰지 않은 원본이 바뀌어도 이 편집을 막지 않는다.
-            paths[source_id] = source_path(run, entries[source_id])
+            paths[source_id] = read_source(entries[source_id])
         return entries[source_id]
 
     def unique(raw, where):
@@ -224,7 +225,7 @@ def load_plan(run, data, strict=False, guard=None, plain=False, bare=False, bond
         bindings={} if alone else {key: identity(e) for key, e in entries.items()},
         single=alone, creative=drawn, graphics={}, styles={}, decorations=[], jobs={}, effects=[],
         composed=[], scene=None, fonts={}, balanced=modern, display_fps=fps,
-        pilot=modern and pilot, sfx=[])
+        pilot=modern and pilot, sfx=[], recovered_segments=[])
     if modern:
         plan.palette = effects.palette(run)
     for raw in listed(edit, "graphics", "edit") if drawn else ():

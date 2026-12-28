@@ -1,6 +1,6 @@
 # 최종 영상 파일 확인하기
 
-[English](delivery.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.1
+[English](delivery.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.2
 
 v8의 기본 납품물은 1080p25 `output/film-flow/RUN_ID/rNN/aNN/master.mp4` 한 편입니다. 별도 자막 파일, 챕터와 짧은 편집은 요청할 때만 만듭니다.
 
@@ -26,6 +26,8 @@ v8의 기본 납품물은 1080p25 `output/film-flow/RUN_ID/rNN/aNN/master.mp4` �
 | 최종 Master | `output/film-flow/RUN_ID/r01/a01/master.mp4` | 승인한 같은 revision의 출력 재시도는 `a02` 사용 |
 
 사용자는 채팅에서만 보고 결정합니다. 승인 2가 끝나면 Coordinator가 로컬에서 `workshop master --run RUN_ID --rev r01 --attempt a01`을 실행하며, 추가 모델 Task나 새 연출 변경을 넣지 않습니다. Master는 승인한 시사본과 동일한 편집, 효과, 소리, 자막, 그래픽을 그대로 씁니다. 각 시도 번호는 한 번만 쓰며, Workshop은 실패한 시도와 이유도 함께 기록합니다.
+
+출력 도중 FFmpeg가 244로 멈추면 Workshop은 조건에 맞는 긴 구간만 나눠 같은 시도 안에서 한 번 복구합니다. `recovered_segments`가 있으면 그 안의 `joins`에서 화면과 소리가 이어지는지 확인한 뒤 전달합니다. 복구에도 실패하면 [출력 재시도](recovery.ko.md) 절차를 따릅니다.
 
 <a id="채팅에서-하는-세-가지-결정"></a>
 
@@ -55,4 +57,4 @@ v8의 기본 납품물은 1080p25 `output/film-flow/RUN_ID/rNN/aNN/master.mp4` �
 
 ## 함께 읽기
 
-[승인과 수정](https://github.com/soom-kang/film-flow/blob/main/docs/production.ko.md) · [작업공간과 기록](workspace.ko.md) · [중단된 로컬 작업 복구](recovery.ko.md)
+[승인과 수정](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/production.ko.md) · [작업공간과 기록](workspace.ko.md) · [중단된 로컬 작업 복구](recovery.ko.md)

@@ -1,8 +1,8 @@
 # Inside Workshop
 
-**English** · [한국어](architecture.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.5.1
+**English** · [한국어](architecture.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · v1.5.2
 
-Film Flow assigns the work and directs the film. Workshop reads sources and composites the edit on the Mac. Film Me 1.5.1 pairs workflow `v8` with Workshop contract `1.5` and engine `7`.
+Film Flow assigns the work and directs the film. Workshop reads sources and composites the edit on the Mac. Film Me 1.5.2 pairs workflow `v8` with Workshop contract `1.5` and engine `7`.
 
 <a id="how-film-flow-connects-to-film-me"></a>
 <a id="local-tools"></a>
@@ -15,10 +15,19 @@ Film Flow assigns the work and directs the film. Workshop reads sources and comp
 | Area | Modules | Responsibility |
 |---|---|---|
 | Assignments and access | `core.py`, `production.py`, `workflow.py` | Preserve the original contract and owner. Bind access limits, required treatments and sessions. |
-| Discovery | `library.py`, `samples.py`, `observe.py`, `coverage.py` | Match source revisions and permitted intervals to observations and keep or drop decisions. |
+| Discovery | `library.py`, `samples.py`, `observe.py`, `survey.py`, `coverage.py` | Split permitted ranges, cache picture and sound separately and link observations to Director decisions. |
 | Editing | `edit.py`, `cadence.py`, `lettering.py`, `effects.py` | Map original timestamps to the 25 fps edit and place captions, pins, zooms, transitions and cleared effects. |
+| Edit samples | `survey.py`, `edit_samples.py` | Composite selected times on simple spans. Process the full segment when a transition or another effect needs surrounding frames. |
 | Face blur | `face_tracks.py`, `blur.py`, `bridge.py`, FilmVision | Analyze selected ranges only. Reuse source-based YuNet detections and composite each mask before reframing the layer. |
 | Rendering and decisions | `profiles.py`, `render.py`, `compose.py`, `protected.py`, `deliveries.py` | Separate anonymous Pilots, full feedback cuts, approval bundles and Masters. Bind decisions to delivered files. |
+
+## What repeats when one cut changes?
+
+1. The same Director checks source permissions and revisions on the new edit. [Source surveys](../workshop/COVERAGE.md) can reference previously viewed samples with matching timestamps and content.
+2. [Face tracking](../workshop/FACES.md) carries over only eligible cuts. Review new appearances and changed framing.
+3. The Director checks joins and sound, then hands off the snapshot ID and placements. The Coordinator adopts that revision before rendering. Keep prior evidence distinct from what was inspected on the new output.
+
+See the [release notes](updates-v1.5.2.md) for an example and the scope of timing and usage reports.
 
 <a id="inside-a-new-run"></a>
 <a id="one-edit-from-pilot-to-final-file"></a>
@@ -53,4 +62,4 @@ See the [Workshop contract](../workshop/README.md) for commands and record forma
 
 ## Keep reading
 
-[Working with Film Me](https://github.com/soom-kang/film-flow/blob/main/docs/film-me.md) · [Engines and dependencies](engines.md) · [Workshop CLI and edit.json](../workshop/README.md)
+[Working with Film Me](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/film-me.md) · [Engines and dependencies](engines.md) · [Workshop CLI and edit.json](../workshop/README.md)

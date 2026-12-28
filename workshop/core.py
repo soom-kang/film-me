@@ -17,6 +17,7 @@ import tempfile
 import unicodedata
 from datetime import datetime
 from fractions import Fraction
+from functools import lru_cache
 from pathlib import Path, PurePosixPath
 
 ROOT = Path.cwd().resolve()
@@ -26,7 +27,7 @@ SINGLE = "1.4"
 BALANCED = "1.5"
 DIRECT_CONTRACTS = (SINGLE, BALANCED)
 SINGLE_SKILLS = ("1.4.0", "1.4.1")
-BALANCED_SKILLS = ("1.5.0", "1.5.1")
+BALANCED_SKILLS = ("1.5.0", "1.5.1", "1.5.2")
 CONTRACTS = {number: {"skill_version": SINGLE_SKILLS[-1] if number == SINGLE else f"{number}.0",
                       "workflow": "v7", "workshop_contract": number, "engine": ENGINES[number]}
              for number in ("1.1", "1.2", "1.3", SINGLE)}
@@ -70,6 +71,10 @@ class Busy(WorkshopError):
 
 class ExecutionError(WorkshopError):
     """The local command actually ran and failed."""
+
+    def __init__(self, message, *, tool=None, returncode=None):
+        super().__init__(message)
+        self.tool, self.returncode = tool, returncode
 
 
 class WorkflowIssue(WorkshopError):
@@ -136,9 +141,8 @@ def run_record(run):
     return directory, record
 
 
-def declared(run):
+def declaration(directory, record):
     """시작 전에도 읽을 수 있는 선언. 구 계약에는 mode를 추가할 수 없다."""
-    directory, record = run_record(run)
     number = record.get("workshop_contract")
     if number != "1.3" and "mode" in record:
         raise WorkshopError("기존 Run의 제작 모드는 바꿀 수 없습니다.")
@@ -164,12 +168,43 @@ def declared(run):
     return fields
 
 
+@lru_cache(maxsize=1)
+def contract_header(data):
+    """동일한 바이트에서 선언 필드만 공유한다. 작업과 제한, 확인 기록은 매번 장부에서 읽는다."""
+    record = parse_json(data, "run.json")
+    return {k: record[k] for k in ("run", *FOUNDING, "skill_version", "workflow",
+                                    "workshop_contract", "engine", "mode") if k in record}
+
+
+def header(run):
+    directory = run_dir(run)
+    record = contract_header(read_bytes(directory / "run.json", "run.json"))
+    if record.get("run") != directory.name:
+        raise WorkshopError("run.json의 run이 이 Run과 다릅니다.")
+    return directory, record
+
+
+def declared(run):
+    return declaration(*header(run))
+
+
+def direct_record(run):
+    """같은 잠금에서 읽은 한 판의 선언, 시작 표시와 실제 배정을 대조한다."""
+    directory, record = run_record(run)
+    fields = declaration(directory, record)
+    if fields["workshop_contract"] not in DIRECT_CONTRACTS:
+        raise WorkshopError("이 명령은 계약 1.4와 1.5에서만 씁니다.")
+    started(directory, record, fields)
+    return directory, record
+
+
 def verified_fields(run):
     """최초 계약과 일치하는 값만 동결한다. 구 계약의 직렬화는 유지한다."""
-    fields = declared(run)
+    directory, record = header(run)
+    fields = declaration(directory, record)
     number = fields["workshop_contract"]
     if number in DIRECT_CONTRACTS:
-        started(run, fields)
+        started(directory, record, fields)
     elif number in ("1.2", "1.3"):
         keep_contract(run, fields)
     elif number == "1.1" and any(os.path.lexists(run_dir(run) / "private" / name)
@@ -187,9 +222,8 @@ def balanced(run):
     return contract(run) == BALANCED
 
 
-def started(run, fields):
+def started(directory, record, fields):
     """1.4는 start가 남긴 표시와 run.json을 맞춰 본다. 허용 기록이나 역할 증명은 읽지도 만들지도 않는다."""
-    directory, record = run_record(run)
     home = directory / "private"
     if any(os.path.lexists(home / name) for name in (BOUNDARY, PERSONAL)):
         raise WorkshopError("이전 계약의 허용 기록이 섞인 Run입니다. 새 작품은 새 Run으로 시작하세요.")
@@ -652,7 +686,8 @@ def execute(args, cwd=None, stdout=None, capture=False):
     # macOS 창 시스템도 ffplay의 stderr에 알림을 쓰므로 ffplay만 줄 수로 실패를 단정하지 않는다.
     if done.returncode or reason or (lines and name != "ffplay"):
         raise ExecutionError(f"{name} 실행 실패 ({done.returncode}): "
-                            f"{reason or '도구가 오류를 알렸습니다.'}")
+                            f"{reason or '도구가 오류를 알렸습니다.'}",
+                            tool=name, returncode=done.returncode)
     if lines:
         print(f"{name}: 오류나 시스템 알림이 {lines}줄 있었습니다. "
               "끝까지 재생됐는지 확인하세요.", file=sys.stderr)

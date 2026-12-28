@@ -1,6 +1,6 @@
 # 세션별로 열 수 있는 자료
 
-[English](models.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.1
+[English](models.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.2
 
 이 세션에서 허용된 도구로 직접 확인한 화면, 글, 소리만 기록합니다. Mac에 파일이 있거나 Orca 요청에 경로가 들어 있어도 모델이 보고 들은 범위는 알 수 없습니다. 접근 가능 여부를 시험하려고 별도로 호출하지 마세요.
 
@@ -12,7 +12,9 @@
 
 ## 자료가 세션에 도착하는 과정
 
-Workshop은 계약 1.5를 세 단계로 나누어 적용합니다. 먼저 `observe`(`--source`, `--edit`, `--preview`)가 Orca 세션 ID, 화면과 소리의 별도 허용 범위, 입력 해시를 확인한 뒤 밀리초 정수 구간 `[start, end)`를 추출합니다. 요청당 최대 30초, 정수 1~24 fps(기본 1 fps), `ceil(duration_ms * fps / 1000) <= 48` 기준 최대 48장입니다. 파일은 `observations/` 아래에 저장되며 JSON 응답으로 `path`와 `observation.json`을 돌려줍니다. 둘째로 세션은 허용된 도구로 지정된 파일만 엽니다. 셋째로 생성된 파일과 별개로 실제 확인한 범위를 기록합니다. 낱장 프레임을 열어 본 일은 연속 재생으로 계산하지 않습니다.
+1. Workshop이 실제 Orca 세션, 화면과 소리의 허용 범위, 입력 해시를 대조합니다. `survey`는 한 페이지에 최대 12개 구간, `observe`는 한 구간을 다룹니다. 각 구간은 밀리초 단위 `[start, end)`로 최대 30초입니다. 기본 1 fps, 정수 1~24 fps에서 최대 48장입니다.
+2. 세션은 자기 배정의 `observations/`에서 허용한 파일만 엽니다. `sheet.jpg`가 있으면 시간순으로 읽고 불분명한 시각은 `observation.json`에 연결된 개별 화면을 엽니다.
+3. 실제로 본 표본과 들은 소리를 기록합니다. 화면을 발급한 수, 모델에 전달한 수, 직접 확인한 범위를 구분합니다. 개별 표본을 본 일을 연속 재생으로 기록하지 않습니다. [조사 명세](../workshop/COVERAGE.ko.md)에서 배정별 제한을 확인하세요.
 
 <a id="모델-조회표"></a>
 <a id="역할별로-쓰는-자료"></a>
@@ -51,4 +53,4 @@ Audience는 처음 `full_ready:true`가 된 `balanced` 전편의 표본만 한 �
 
 ## 함께 읽기
 
-[역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/main/docs/models.ko.md) · [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/main/docs/observation.ko.md) · [관찰 결과 읽기](observation.ko.md)
+[역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/models.ko.md) · [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/observation.ko.md) · [관찰 결과 읽기](observation.ko.md)

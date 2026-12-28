@@ -17,7 +17,8 @@ from fractions import Fraction
 from pathlib import PurePosixPath
 
 from .core import (
-    CLEAN, RATE, ROOT, WorkflowIssue, WorkshopError, balanced, cache_dir, cache_key, creative,
+    BALANCED, CLEAN, CONTRACTS, DIRECT_CONTRACTS, RATE, ROOT, WorkflowIssue, WorkshopError,
+    balanced, cache_dir, cache_key, contract, creative,
     execute, ffmpeg, file_digest, inside, legacy_only, lock, making, modern, nearest, open_regular,
     parse_json, private_dir, read_bytes, ready, run_dir, run_record, safe_name, scratch, single,
     tool, write_json,
@@ -132,7 +133,9 @@ def trusted(entry, stored=False, direct=False, *, hashed=False):
 
 
 def load_book(run):
-    path, stored, direct = run_dir(run) / "sources.json", modern(run), single(run)
+    number = contract(run)
+    path = run_dir(run) / "sources.json"
+    stored, direct = number in CONTRACTS, number in DIRECT_CONTRACTS
     book = {}
     if path.exists() or path.is_symlink():
         book = parse_json(read_bytes(path, "sources.json"), "sources.json")
@@ -142,7 +145,7 @@ def load_book(run):
             raise WorkshopError(f"sources.json의 {key}는 객체 목록이어야 합니다.")
     if stored and not direct:
         attach_records(run, book)
-    hashed = direct and balanced(run)
+    hashed = number == BALANCED
     for entry in book["sources"]:
         trusted(entry, stored, direct, hashed=hashed)
     if hashed:
@@ -298,8 +301,22 @@ def source_path(run, entry, strict=False):
 
     1.4는 strict여도 전체를 해시하지 않고 변경 단서만 맞춰 본다.
     """
+    return source_reader(run)(entry, strict)
+
+
+def source_reader(run):
+    """한 번의 파일 묶음 대조에서만 계약을 공유한다. 파일과 권한은 매번 다시 연다."""
     direct = single(run)
-    if direct and balanced(run):
+    hashed = direct and balanced(run)
+
+    def read(entry, strict=False):
+        return _source_path(run, entry, strict, direct, hashed)
+
+    return read
+
+
+def _source_path(run, entry, strict, direct, hashed):
+    if hashed:
         if entry.get("superseded"):
             raise WorkflowIssue("blocked", "source_changed", changed=[label(entry)], unreadable=[])
         try:
@@ -335,12 +352,12 @@ def source_path(run, entry, strict=False):
 
 def outdated(run, entries):
     """지금 파일과 맞지 않는 항목의 (이름, 이유). 이 이름을 쓴 컷, 효과, 캐시, 출력만 만료시킨다."""
-    found = {}
+    found, read = {}, source_reader(run)
     for entry in entries:
         name = label(entry)
         if name not in found:
             try:
-                source_path(run, entry)
+                read(entry)
                 found[name] = None
             except WorkflowIssue:
                 raise
