@@ -1,6 +1,6 @@
 # Where Film Me keeps your work
 
-**English** · [한국어](workspace.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.5
+**English** · [한국어](workspace.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.6
 
 <a id="restore-a-changed-source"></a>
 <a id="steps-for-an-older-run"></a>
@@ -15,7 +15,7 @@ Keep originals in `input/`, film records in `work/film-flow/RUN_ID/` and deliver
 
 ## Folder structure
 
-Film Me 1.5.5 uses workflow `v8`, contract `1.5` and engine `7` without `mode`. For 1.4.0 and 1.4.1, keep the [v7 layout](../workshop/README.md#version-14).
+Film Me 1.5.6 uses workflow `v8`, contract `1.5` and engine `7` without `mode`. For 1.4.0 and 1.4.1, keep the [v7 layout](../workshop/README.md#version-14).
 
 Each Director's assignment folder (`pilot/NAME/` or `revisions/rNN/`) holds `observations/ID/` and the revision handoff file `handoff.json`. Find a sheet in `sheet.jpg` when generated and exact times in `observation.json`. Workshop manages the private source and edit receipts. Leave receipts and observation folders in place when resuming a survey.
 

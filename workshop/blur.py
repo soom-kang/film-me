@@ -43,7 +43,8 @@ def settle(plan, low, high):
     if getattr(plan, "balanced", False):
         # 효과가 없는 컷도 face_tracks의 등장 대조를 끝낸 판이어야 한다.
         binding = getattr(plan, "face_binding", {})
-        if binding.get("edit") != plan.digest:
+        if (binding.get("edit") != plan.digest or
+                (plan.has_reactions and binding.get("visual") != plan.visual_key)):
             raise WorkshopError("편집에 맞는 얼굴 분석 또는 동결본이 필요합니다.")
         return
     for cut in plan.cuts:
@@ -256,6 +257,7 @@ def restore(plan, kept):
         from .face_tracks import scope_of
         binding = kept.get("faces") if isinstance(kept, dict) else None
         if (not isinstance(binding, dict) or binding.get("edit") != plan.digest
+                or (plan.has_reactions and binding.get("visual") != plan.visual_key)
                 or binding.get("observation") or binding.get("profile") not in
                 ("pilot", "micro", "balanced", "conform")):
             raise changed

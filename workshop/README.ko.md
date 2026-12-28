@@ -1,6 +1,6 @@
 # Workshop 명령과 편집 명세
 
-[English](README.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](../docs/README.ko.md) · 1.5.5
+[English](README.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](../docs/README.ko.md) · 1.5.6
 
 <a id="개요"></a>
 
@@ -8,7 +8,7 @@ Coordinator와 작업자가 Workshop 명령, 작업 필드, `edit.json`, 반환�
 
 ## 계약 1.5 · Balanced Preview
 
-새 작품은 허용된 작업공간에서 Film Flow와 Film Me `1.5.5`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 맞추고 Orca가 확인한 `gpt-6.3-astra xhigh` Coordinator로 시작합니다. `mode`는 없습니다. 기존 작품은 처음 쓴 버전, owner, 세션, 작업공간을 유지합니다.
+새 작품은 허용된 작업공간에서 Film Flow와 Film Me `1.5.6`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 맞추고 Orca가 확인한 `gpt-6.3-astra xhigh` Coordinator로 시작합니다. `mode`는 없습니다. 기존 작품은 처음 쓴 버전, owner, 세션, 작업공간을 유지합니다.
 
 아래 네 장은 v8 명령과 필드를 정의하는 Workshop 명세입니다. 이전 예시와 다르면 이 명세를 따릅니다.
 
@@ -17,7 +17,7 @@ Coordinator와 작업자가 Workshop 명령, 작업 필드, `edit.json`, 반환�
 - [편집 시간, 제목, 자막, 내장 효과와 소리](EFFECTS.ko.md) · `contract`는 `"1.5"`, `output`은 `{"width":1920,"height":1080,"fps":"25/1"}`, `music`은 `[]`입니다. 아래 공통 컷과 PTS 필드는 유지합니다.
 - [등장 기록, 추적과 가림 확인](FACES.ko.md) · 배정된 프로필을 씁니다. 본편에서 새 그림은 [오프라인 렌더러](renderer/README.ko.md)를 씁니다.
 
-v8의 [키네틱 타이포그래피와 고정 핀](EFFECTS.ko.md#kinetic-type)은 아래 구계약의 지명 전용 예시와 구분합니다. 발화만 `captions[]`에 연결합니다. 제목·부제·소제목·회고는 `titles[]`의 `style_ref`로 움직이고, 소제목이 사라진 뒤 지명에 `pin:true`를 씁니다. [편집본과 실제 파일 확인](../docs/delivery.ko.md#story-checks)은 각각 해당 판에서 진행합니다.
+v8의 [키네틱 타이포그래피와 고정 핀](EFFECTS.ko.md#kinetic-type)은 아래 구계약의 지명 전용 예시와 구분합니다. 발화만 `captions[]`에 연결합니다. 제목·부제·소제목은 `titles[]`의 `style_ref`로 움직이고, 소제목이 사라진 뒤 지명에 `pin:true`를 씁니다. [편집본과 실제 파일 확인](../docs/delivery.ko.md#story-checks)은 각각 해당 판에서 진행합니다. 1.5.6부터 양쪽 시안에서 [주 영상 컷의 하단 독백과 반응](EFFECTS.ko.md#cut-accents)은 `diary[]`, `reactions[]`로 지정합니다. `kick`과 `bounce`는 `captions[].motion` 전용입니다.
 
 v8의 첫 조사에는 [`survey` 또는 `observe --overview`](COVERAGE.ko.md)를 씁니다. [`confirm_faces`와 `reuse_faces`](FACES.ko.md)는 확인한 구간별로 처리합니다. [`task --budget`과 `task --metrics`](BALANCED.ko.md)는 owner가 제작 시간과 실제 보고된 사용량을 조회할 때 씁니다.
 
@@ -27,7 +27,7 @@ v8의 첫 조사에는 [`survey` 또는 `observe --overview`](COVERAGE.ko.md)를
 - `task --run ID --budget`
 - `task --run ID --metrics [--compact]`
 
-1.5.5에서 선택된 balanced 감독은 `survey --compact --compare`로 [중복 자료를 대조](COVERAGE.ko.md)할 수 있습니다. [`limits.narrow_task`](BALANCED.ko.md#sound-tails)는 최초 조사 중 사용자가 제외한 끝소리에만 씁니다. `coverage --compact`는 진행 조회용입니다. 인계 전에는 전체 `coverage`를 실행하고 실제 출력도 확인합니다. 이전 설치본에서는 그 판의 명세에 있는 명령만 씁니다.
+1.5.5부터 선택된 balanced 감독은 `survey --compact --compare`로 [중복 자료를 대조](COVERAGE.ko.md)할 수 있습니다. [`limits.narrow_task`](BALANCED.ko.md#sound-tails)는 최초 조사 중 사용자가 제외한 끝소리에만 씁니다. `coverage --compact`는 진행 조회용입니다. 인계 전에는 전체 `coverage`를 실행하고 실제 출력도 확인합니다. 이전 설치본에서는 그 판의 명세에 있는 명령만 씁니다.
 
 `--seen`과 `--changes`는 선택된 balanced 감독이 원본 화면을 요청할 때만 씁니다. `observe --source`에 `--overview`를 붙일 때도 사용할 수 있습니다. 페이지·참조·편집 표본은 [조사 명세](COVERAGE.ko.md), `result.handoff`, `usage.cache_write`, 복구와 `shown.value.delivered_at`은 [인계 명세](BALANCED.ko.md)를 따릅니다.
 

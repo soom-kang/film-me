@@ -2,11 +2,11 @@
 
 **English** · [한국어](EFFECTS.ko.md) · [Workshop edit contract](README.md)
 
-These fields apply to 1.5 only. Use the original contract when resuming an earlier Run. Both Pilot directors and the director of a combination cut use the same built-in presets and permitted sound IDs. The director chooses the timing, words and framing.
+These fields apply to 1.5 only. Use the original contract when resuming an earlier Run. Both Pilot directors and the director of a combination cut use the same built-in presets and permitted sound IDs. The director chooses the timing, words and framing. **Runs started on 1.5.6** support `diary[]`, `reactions[]` and speech-only `kick` and `bounce` from both Pilots onward. Keep the palettes of 1.5.0–1.5.5 and the original placement of existing `aside` styles.
 
 ## Edit clock
 
-Keep `output` at `{"width":1920,"height":1080,"fps":"25/1"}` and `music` at `[]`. Picture and sound intervals include their start and exclude their end. An edit frame spans 40 ms or 1,920 samples per channel at 48 kHz. The optional 12.5 fps preview displays globally even edit frames after compositing. An odd boundary on a standalone file keeps that file at 25 fps. Audio always follows the edit clock.
+Keep `output` at `{"width":1920,"height":1080,"fps":"25/1"}` and `music` at `[]`. Picture and sound intervals include their start and exclude their end. An edit frame spans 40 ms or 1,920 samples per channel at 48 kHz. In 1.5.6 only the full `balanced` feedback copy offers 12.5 fps. It displays globally even edit frames after compositing. An odd total frame count retains 25 fps. Audio always follows the edit clock.
 
 - Use original PTS and `time_base`. Set `video.cadence` to 25 or omit it. `video.speed` defaults to `"1/1"`. Use `"1/2"` or `"5/12"` only for inserts without simultaneous audio on that cut. The latter requires consecutive source frames exactly 1/60 s apart and frame-aligned endpoints. Sixty frames take 2.4 s. Keep speech at real speed.
 - Use ordinary cuts from the same event for cutaways. Place the incoming or outgoing audio independently for J and L cuts. `transition` accepts `cut` or `dissolve` across a real picture overlap. Use `video.fade_in_ms`, `video.fade_out_ms` and [Zoom](README.md#zoom) on the edit clock.
@@ -29,11 +29,11 @@ Keep the [caption timing](README.md#captions) rules and distinguish speech, diar
 | Field | Allowed values and checks |
 | --- | --- |
 | `captions[].emphasis` | One nonempty phrase appearing exactly once on one line. Workshop highlights those characters. |
-| `captions[].motion` | `none`, `rise-small`, `soft` or `pop`. The caption can move while a word is highlighted. Choose motion here or on the referenced style. The minimum hold after motion or for static emphasis is 400 ms. Assess reading time separately. |
+| `captions[].motion` | Choose `none`, `rise-small`, `soft`, `pop`, `kick` or `bounce`. Set `kick` and `bounce` directly on speech only. Specify other motion on either the caption or its style once. A phrase may change color while the whole caption moves. Leave 400 ms after motion or for static emphasis and check real reading time. |
 | `titles[].pin` | Boolean, default `false`. Draws the built-in vector pin beside a stationary upper-left title for at least 800 ms. Keep the default left alignment and top margin. Exclude this title from composites. |
-| `graphics[]` for Pilot and combination | Only `id`, `engine:"type"`, `preset` (`plain`, `aside`, `place`), `font:"local-ko-01"` and a named `motion` as above. Link by `style_ref`. Custom overrides, motion arrays, overlays, composites and graphic code are unavailable. |
+| `graphics[]` for Pilot and combination | Only `id`, `engine:"type"`, `preset` (`plain`, `aside`, `place`), `font:"local-ko-01"` and `motion` (`none`, `soft`, `rise-small`, `pop`). Link by `style_ref`. Custom overrides, motion arrays, overlays, composites and graphic code are unavailable. |
 
-Check the actual line breaks, contrast, place spelling and motion at playback size. Review both sides of every overlap, including all masks. The six built-in demonstrations work locally. Additional artwork for a full edit follows the [offline VM procedure](renderer/README.md). Workshop sends 25 fps jobs for 1.5 and retains 30 fps jobs for earlier contracts. The VM renderer hash and returned stream must match. Hold the affected effect if the compatible VM is unavailable. Never run the bundle on the host.
+Check the actual line breaks, contrast, place spelling and motion at playback size. Review both sides of every overlap, including all masks. Built-in treatments work locally. Additional artwork for a full edit follows the [offline VM procedure](renderer/README.md). Workshop sends 25 fps jobs for 1.5 and retains 30 fps jobs for earlier contracts. The VM renderer hash and returned stream must match. Hold the affected effect if the compatible VM is unavailable. Never run the bundle on the host.
 
 <a id="speech-and-diary-lines"></a>
 <a id="diary"></a>
@@ -45,14 +45,39 @@ Check the actual line breaks, contrast, place spelling and motion at playback si
 
 | Reading order | Edit and movement | Check in the actual output |
 | --- | --- | --- |
-| Main title → subtitle | After the teaser, raise the title with `plain` and `rise-small` on a separate title shot. Clear it, then introduce a smaller subtitle with `place` and `soft` only when it adds context. | Both entries are unpinned. `place` sets the look only. Verify `effect:"title"` against the main title ID, words and time. Subtitles, headings and diary lines also qualify as title candidates. |
+| Main title → subtitle | After the teaser, raise the title with `plain` and `rise-small` on a separate title shot. Clear it, then introduce a smaller subtitle with `place` and `soft` only when it adds context. | Both entries are unpinned. `place` sets the look only. Verify `effect:"title"` against the main title ID, words and time. Subtitles and headings also qualify as title candidates. Diary entries are excluded. |
 | Scene or arrival heading → place | Cue a short `plain` heading with `rise-small` or `pop` on a transition action. Clear the arrival heading, then put the verified, shareable place name and `pin:true` on a separate entry. | Check `location` against the fixed upper-left pin and name. Let the viewer read the name once. Keep motion styles off the pin. |
 | Speech → listener’s expression | Bind lower `captions[]` to `audio_cut_id` and source `speech_in_ms` and `speech_out_ms`. Time with `cue`. Use `emphasis` to color the phrase and a motion such as `pop` to animate the whole caption. | Check `caption` for the phrase accent and `kinetic` for spoken caption movement separately. Motion in `titles[]` counts toward neither. Check the end of the line and the reaction. |
-| View → diary line → view | For a grounded reflection use light `aside` type at upper left with `soft` or `none`. Omit speech fields. | Link its ID and edit time to source evidence and the context added in `story.md`. Leave time on the same view after the line clears. |
+| View → diary line → view | Place the speaker's reflection in [`diary[]`](#cut-accents) on a main picture cut. Workshop draws `( 자막내용 )` at bottom center. | Record speaker, basis, item ID and edit times in `story.md`. Leave room to return to the view and credit only `diary`. |
 
 Keep **all `titles[]` intervals separate across the entire edit**. Each entry allows two lines and 80 characters. Clear it at `out_ms`. The next entry can start at that boundary. Preserve [speech timing](README.md#captions) and move headings or diary lines if they compete with dialogue.
 
-At 25 fps, allowing 400 ms after the last motion requires at least 15 frames from entry for `soft`, 16 for `rise-small` and 17 for `pop`. A fixed pin and name need at least 20 frames (800 ms). Shorten the wording or extend the view if reading still feels rushed. See [wording for each scene](../docs/creative-direction.md#kinetic-type) and [evidence for a diary line](../docs/creative-direction.md#diary).
+At 25 fps, allowing 400 ms after the last motion requires at least 15 frames from entry for `soft`, 16 for `rise-small` or `kick`, 17 for `pop` and 18 for `bounce`. A fixed pin and name need at least 20 frames (800 ms). Shorten the wording or extend the view if reading still feels rushed. See [wording for each scene](../docs/creative-direction.md#kinetic-type) and [evidence for a diary line](../docs/creative-direction.md#diary).
+
+Use `kick` for a decisive line. It peaks at 80 ms, recoils and settles at 240 ms. For repeated calls, `bounce` makes a large jump and a smaller one and settles at 320 ms. Both lines move together. Choose a shorter motion or another spoken phrase if time is tight. In 1.5.6 a `kinetic` check must overlap a changing pose on the speech caption. A still reading hold alone earns no motion credit.
+
+<a id="cut-accents"></a>
+
+## Diary lines and reactions on a main picture cut
+
+In 1.5.6, put optional `diary` and `reactions` lists directly on `sequences[].cuts[]`. Every entry requires a unique `id` across the edit, including sequence IDs, and integer `in_ms` and `out_ms` on the **absolute edit clock**. Align to 40 ms. Keep the full half-open interval inside the visible cut. Omit both lists on audio-only cuts and overlays. Use only the fields below and keep notes in `story.md`.
+
+**`diary[]`** requires `text`. Optional `motion` accepts `soft` (default, at least 15 frames) or `none` (at least 10). Enter one or two nonempty lines without enclosing parentheses. Workshop trims each line, encloses the whole thought in one pair with a single inner space on each side, and checks 80 characters including the line break and a safe line width. Both lines share the default speech font and bottom-center baseline. Internal parentheses stay intact. Separate it from all `captions[]` including speech carried from adjacent cuts, all `titles[]` including pins, and every other diary entry. Omit speech references, `style_ref`, position and pin. Keep audible self-talk and narration in `captions[]`.
+
+**`reactions[]`** requires `kind` and the geometry below. Optional `strength` accepts `bold` (default) or `light`. Bold increases stroke width, ray reach or camera movement. Points are final-screen width and height fractions `[x,y]` from the top left, each in 0–1. `radius` is a fraction of screen height greater than zero and at most 0.5. Both fill and outline of `impact` and `ring` extend outside this clear circle. Increasing strength preserves the inner space.
+
+| `kind` | Length at 25 fps | Geometry and movement |
+| --- | --- | --- |
+| `shake` | 6–10 frames | No geometry. Two decaying swings within the current view. The first and last frames retain their original framing. |
+| `impact` | 6–14 frames | Rays spread out from a clear area defined by `center` and `radius`. |
+| `arrow` | 10–40 frames | Draw quickly from `tail` to a distinct `tip` pointing at the object. |
+| `ring` | 10–40 frames | Draw a hollow circle around `center` at `radius` and hold briefly. |
+
+- Use one visible main layer. Keep clear of overlapping dissolve frames and `composites[]`. Only one `shake` and one `impact` may coincide. Shake also excludes fixed protection masks, overlays and framing with empty margins.
+- `shake` adds at most 4% magnification within the current zoom window. Meet the `video.zoom` peak separately. Mask in source space before moving the view, then draw shapes, text and pins, followed by topmost protection. Recheck [masking](FACES.md) and off-screen decisions after zoom or shake changes. Text and pins stay steady.
+- Shapes stay fixed to the screen. Adjust clipped shapes or marks that obscure their targets. Shorten or reposition a mark if its target moves away. Keep faces, masking, type and gestures clear. No custom text, sound, paths, filters or code in reactions. Correct the indicated cut, item and interval and inspect the new revision.
+- Exclude frames that topmost protection masks cover completely, individually or in combination, from diary and reaction evidence. Move the item if no visible frames remain or a diary lacks 400 uninterrupted milliseconds after settling. Keep protection in place. Inspect partial obstructions of expressions and text in the actual output.
+- Reserve following marks and light effects for permitted [full-film composites](../docs/graphics.md) after approval 1. Keep them separate from required native events. Hold affected handoffs if a required treatment is unavailable. Freeze frames from video, free speed ramps and motion blur remain unsupported.
 
 <a id="timing"></a>
 
@@ -60,7 +85,7 @@ At 25 fps, allowing 400 ms after the last motion requires at least 15 frames fro
 
 | Cue | Supported choice | Limits and checks |
 | --- | --- | --- |
-| Unexpected word | Use `emphasis` on its spoken phrase with `pop` or `rise-small`. Clear with `out_ms` after reading. | Preserve speech sync. If the keyword comes late, divide at real spoken phrases. Emphasis is visible from the caption's first frame. |
+| Unexpected word | Use `emphasis` on its spoken phrase with `kick`, `pop` or `rise-small`. Clear with `out_ms` after reading. | Preserve speech sync. If the keyword comes late, divide at real spoken phrases. Emphasis is visible from the caption's first frame. |
 | A feeling unfolds | Enter with `soft` or leave still. In the full edit, `type` keys can ease position and opacity. | Minimum opacity is 0.6. Allow at least 400 ms after the last motion. There is no dedicated exit preset or complete text fade-out. |
 | Changing expression | Start `video.zoom` in the original framing. Use `ease:"cut"` on the target key for a punch-in, then `smooth` back to both people. | `at_ms` is cut-relative. Peak scale must reach 1.3 or more. Center both axes at 0.5 for a return to 1×. Recheck sharpness, the listener and mask edges. |
 | Fleeting action | Revisit the source span briefly under a distinct cut ID or use [supported slow motion](#edit-clock). | Make the replay evident. Avoid accidental double speech or cues. Check masks at the new placement. Keep conversation at real speed. |

@@ -18,7 +18,7 @@ from .core import (
     inside, legacy_only, lock, numbered, parse_json, publish, read_bytes, ready, regular,
     run_dir, safe_name, scratch, write_json,
 )
-from .edit import acting, load_plan, scene_edges, timeline, visible
+from .edit import acting, load_plan, mask_edges, scene_edges, timeline, visible
 from .library import (
     BLOCK, FRAME_BYTES, TAGS, TO_709, clip_audio, identity, source_input, source_path, tone,
 )
@@ -96,10 +96,10 @@ def fading(cut, offset, count, fps):
 
 def covers(layers, low, high, width, height, fps):
     """자막과 오버레이보다 위에 놓이는 검은 면."""
-    for x, y, w, h, begin, end in (m for cut in layers for m in cut.masks):
+    for mask in (m for cut in layers for m in cut.masks):
+        begin, end = mask[-2:]
         if begin < high and end > low:
-            left, top = 2 * math.floor(x * width / 2), 2 * math.floor(y * height / 2)
-            right, bottom = 2 * math.ceil((x + w) * width / 2), 2 * math.ceil((y + h) * height / 2)
+            left, top, right, bottom = mask_edges(mask, width, height)
             yield (f"drawbox=x={left}:y={top}:w={right - left}:h={bottom - top}:"
                    f"color=black:t=fill{during(begin - low, end - low, high - low, fps)}")
 
@@ -132,19 +132,32 @@ def subtitles(plan, low, high, width, height, only_id=None):
 
     def say(begin, end, style, text):
         end = min(end, high + int(plan.fps)) - low
-        events.append(f"Dialogue: 0,{stamp(max(0, begin - low))},{stamp(end)},"
+        events.append(f"Dialogue: {layer},{stamp(max(0, begin - low))},{stamp(end)},"
                       f"{style},,0,0,0,,{text}")
 
     events, place_style, styled = [], [], {}
     scale = 1080 / min(width, height)
     canvas = round(width * scale), round(height * scale)
+    # A composite asking for one text layer must never inherit the screen graphics.
+    layer = 0
+    if only_id is None:
+        for mark in plan.reactions:
+            if mark.kind != "shake" and mark.f0 < high and low < mark.f1:
+                for begin, end, graphic in mark.poses:
+                    if begin < high and low < end:
+                        say(begin, end, "Bottom", graphic)
+        if events:
+            layer = 1
     taken = {effect[key] for effect in acting(plan, low, high) for key in ("title_id", "caption_id")
              if effect.get(key)}
-    for item in [*plan.captions, *plan.titles]:
+    diary_ids = {d.id for d in plan.diary}
+    for item in [*plan.captions, *plan.titles, *plan.diary]:
         if item.id != only_id if only_id is not None else item.id in taken:
             continue
         if item.f0 < high and item.f1 > low:
             text = lettering.words(item)
+            if item.id in diary_ids:
+                text = r"{\q2}" + text
             place = "title" if item in plan.titles else "top" if item.top else "bottom"
             motion, pin = getattr(item, "motion", None), getattr(item, "pin", False)
             name = {"title": "Place"}.get(place, place.capitalize())

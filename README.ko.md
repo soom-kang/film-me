@@ -1,10 +1,12 @@
 # Film Me
 
-[English](README.md) · **한국어** · [문서 찾아보기](docs/README.ko.md) · 1.5.5 · [v1.5.5 업데이트 노트](docs/updates-v1.5.5.ko.md)
+[English](README.md) · **한국어** · [문서 찾아보기](docs/README.ko.md) · 1.5.6 · [v1.5.6 업데이트 노트](docs/updates-v1.5.6.ko.md)
 
 **Film Me는 Mac에서 여행과 일상 촬영분을 한국어 브이로그로 만듭니다.** 원본은 그대로 두고 시안, 전체 시사본, 최종 파일 `master.mp4`를 로컬에 저장합니다.
 
-Film Me 1.5.5는 Film Flow `1.5.5`, workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`과 함께 씁니다. 기존 작품은 원래 버전, owner, 세션과 작업공간에서 이어 갑니다.
+Film Me 1.5.6은 Film Flow `1.5.6`, workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`과 함께 씁니다. 기존 작품은 원래 버전, owner, 세션과 작업공간에서 이어 갑니다.
+
+두 시안부터 [하단 괄호 독백과 리액션](workshop/EFFECTS.ko.md#cut-accents)을 비교합니다. [Film Flow v1.5.6](https://github.com/soom-kang/film-flow/releases/tag/v1.5.6)을 설치하고 새 작품에서 사용하세요.
 
 <a id="한-편이-만들어지는-과정"></a>
 <a id="mac-준비하기"></a>
@@ -74,4 +76,4 @@ $film-flow
 
 ## Film Flow
 
-[Film Flow의 역할](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/architecture.ko.md) · [Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/film-me.ko.md) · [첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/workflow.ko.md) · [역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/models.ko.md) · [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/observation.ko.md) · [제작을 운영하는 Skill](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/skills.ko.md)
+[Film Flow의 역할](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/architecture.ko.md) · [Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/film-me.ko.md) · [첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/workflow.ko.md) · [역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/models.ko.md) · [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/observation.ko.md) · [제작을 운영하는 Skill](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/skills.ko.md)

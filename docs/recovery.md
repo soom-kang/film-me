@@ -1,6 +1,6 @@
 # Recovering after a failure
 
-**English** · [한국어](recovery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.5
+**English** · [한국어](recovery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.6
 
 When rendering or a tool call stops, Film Me preserves read-only originals in `input/`, every finished edit, Pilot, preview, and master file, and all unrelated scenes. You fix the cause and resume from the narrowest affected checkpoint without overwriting completed work.
 
@@ -21,7 +21,7 @@ Read [the v8 command reference](../workshop/BALANCED.md) and run `workshop task 
 
 ## Failure causes and safe resume points
 
-| v1.5.5 interruption | Keep | Resume |
+| v1.5.6 interruption | Keep | Resume |
 |---|---|---|
 | Interrupted `survey` with unchanged permissions and inputs | `completed`, the `cursor` and first-page `skipped` | Repair the read failure. Resume issuance at the failed `offset`. Reopen a lost page or a failed `phase:page_check` at `page_offset`. |
 | `replan_required:true`, including a source replacement during issuance or page checks | `completed_count` and the cause | Workshop withholds the paths. Discard the cursor and recheck the revision, assignment and limits before planning the remaining work. |
@@ -59,4 +59,4 @@ Stop when a task remains `unknown`, when a required Director or offline render V
 
 ## Keep reading
 
-[Resume or restart](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/recovery.md) · [Workspace and records](workspace.md) · [Workshop CLI and edit.json](../workshop/README.md) · [Earlier contracts](legacy.md)
+[Resume or restart](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/recovery.md) · [Workspace and records](workspace.md) · [Workshop CLI and edit.json](../workshop/README.md) · [Earlier contracts](legacy.md)

@@ -508,9 +508,12 @@ def allowed(role, item, pts, roles, privacy):
 
 
 def composition(plan, cut, turn):
-    return [label(cut.entry), cut.entry["sha256"], cut.id, cut.f0, cut.f1, cut.picks,
-            cut.crop, cut.fit, cut.zoom, turn, edit.acting(plan, cut.f0, cut.f1),
-            [getattr(cut, k, None) for k in ("x", "y", "w")]]
+    layout = [label(cut.entry), cut.entry["sha256"], cut.id, cut.f0, cut.f1, cut.picks,
+              cut.crop, cut.fit, cut.zoom, turn, edit.acting(plan, cut.f0, cut.f1),
+              [getattr(cut, k, None) for k in ("x", "y", "w")]]
+    if getattr(cut, "shake", None):
+        layout.append(["shake", sorted(cut.shake.items())])
+    return layout
 
 
 def outside(cut, scene, n, evidence, spot):
@@ -518,7 +521,7 @@ def outside(cut, scene, n, evidence, spot):
     if not scene.get("framing") or evidence.get("outside") != scene["framing"]:
         return False
     size = orientation.upright(cut.entry["video"], scene["rotate"])
-    zoom = edit.zoom_at(cut.zoom, (n - cut.f0) * 40)
+    zoom = edit.framing(cut, n, 25)
     layout = orientation.layout(size, 0, cut.crop, cut.fit, (1920, 1080), zoom)
     x, y, w, h = spot[:4]
     # 회전한 타원과 부드러운 외곽 전체가 들어가는 원으로 검사한다.
@@ -823,6 +826,7 @@ def analyze(run, record, task, plan, profile, *, height=None, frozen=None, obser
     inherited = recovery(record, task, recover, policy) if recover else None
     if previous:
         require(previous["edit"] == plan.digest and previous["task"] == task["id"]
+                and (not plan.has_reactions or previous.get("visual") == plan.visual_key)
                 and previous["policy"] == policy and not previous["pending"], "invalid_face_binding")
         proofs = previous["proofs"]
     else:
@@ -834,6 +838,8 @@ def analyze(run, record, task, plan, profile, *, height=None, frozen=None, obser
                "policy": policy, "scenes": [], "proofs": [], "links": [], "pending": [],
                "appearances": {},
                "settings": {"mask": MASK, "detect": DETECT, "link": LINK}}
+    if plan.has_reactions:
+        binding["visual"] = plan.visual_key
     plan.face_binding = binding
     resolved, spots = {}, defaultdict(list)
     plan.reused_face_cuts = 0

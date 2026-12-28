@@ -22,6 +22,7 @@ On each picture cut and permitted source overlay, add one `presence` row per con
 - Mark `visible` even for a face missed by detection. Mark `absent` only after checking the image. An unexplained face conflicts with absence. Missing, uncertain (`uncertain`) or unsupported appearances need review. Audio alone cannot establish presence.
 - Run `.venv/bin/python -m workshop face-track --run example --task dir-a --edit` in the assigned Director session. The optional `--profile` must match the assignment. Start without effects. The owner checks local evidence and confirms roles. Use only the resulting analysis and track aliases for this assignment.
 - After verifying that the final framing fully removes a face, keep `visible` and put the current `framing` ID in `outside`. The exception requires a confirmed track entirely outside the canvas, including margins, on every affected frame of a simple cut without tilt or composites. Recheck after any framing or revision change.
+- In 1.5.6, [`shake`](EFFECTS.md#cut-accents) combines framing and movement on every edit frame. Recheck `outside`, automatic and manual masks and both joins when zoom or shake changes. Screen graphics never count as masking evidence.
 
 ```json
 {

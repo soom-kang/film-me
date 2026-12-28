@@ -9,7 +9,7 @@ from .core import (
     RATE, WorkflowIssue, balanced, contract_fields, digest, file_digest, inside, nearest, now, parse_json,
     private_dir, read_bytes, run_dir, scratch, stable_digest, write_json,
 )
-from .workflow import draft, ident, live, policy, ranges, require
+from .workflow import draft, effect_windows, ident, live, policy, ranges, require, requirements
 
 OUTPUTS = {"pilot": 720, "micro": 720, "balanced": 540, "conform": 720, "detail": 1080,
            "master": 1080}
@@ -184,6 +184,8 @@ def snapshot(args):
 
 
 def apply_masks(run, record, task, plan, profile, height):
+    if plan.has_reactions and task.get("adopted"):
+        require(task.get("visual") == plan.visual_key, "snapshot_changed")
     if not record["brief"]["face_roles"]:
         face_tracks.analyze(run, record, task, plan, task["profile"], height=task["height"])
         plan.face_binding.update(profile=profile, height=height)
@@ -403,6 +405,21 @@ def ready_scope(run, record, task, plan, spans, purpose):
     return {"pending": [], "sources": labels(plan)}
 
 
+def extract_effects(record, task, plan, active):
+    """Freeze only the effects in these pieces. An interim edit has no adopted placements yet."""
+    result = {}
+    for key, item in requirements(record["brief"], active["profile"]).items():
+        if "effect" not in item:
+            continue
+        if active["purpose"] == "supplement":
+            windows = task["effects"].get(key, [])
+        else:
+            windows = effect_windows(plan, item["effect"], active["spans"], item.get("reaction_kind"))
+        result[key] = [[cut, max(a, start), min(b, end)] for cut, a, b in windows
+                       for start, end in active["ranges"] if a < end and start < b]
+    return result
+
+
 def extract(run, body):
     from . import deliveries
     purpose, key = body["purpose"], ident(body["id"])
@@ -422,6 +439,8 @@ def extract(run, body):
     profile, place = task["profile"], task["output"]
     h = src["format"]["height"] if purpose == "supplement" else src["height"]
     fmt = spec(profile, body.get("height", h if profile == "balanced" else None), body.get("fps"))
+    if effects.supports_reactions(record):
+        require(fmt["fps"] == "25", "fixed_check_format")
     if purpose in ("mask_check", "supplement"):
         require(fmt["fps"] == "25" and fmt["height"] == h, "fixed_check_format")
     directory = protected.edit_folder(run, *place.split("/"))
@@ -436,6 +455,9 @@ def extract(run, body):
         else:
             plan = draft(run, record, task)
             require(src["edit"] == plan.digest, "snapshot_changed")
+            if plan.has_reactions:
+                _, kept = snapshot_data(run, record, task, src["snapshot"])
+                require(kept["faces"].get("visual") == plan.visual_key, "snapshot_changed")
         spans = ranges(body["ranges"], plan.frames)
         masks = []
         if purpose != "supplement":
@@ -475,6 +497,8 @@ def extract(run, body):
                   "spans": {c.id: [c.f0, c.f1] for c in plan.cuts},
                   "edit": plan.digest, "full_ready": False, "extract_id": key,
                   "reader": "user" if purpose in ("interim", "supplement") else "internal"}
+        if plan.has_reactions and active["reader"] == "user":
+            active["effects"] = extract_effects(record, task, plan, active)
         if plan.recovered_segments:
             active["recovered_segments"] = plan.recovered_segments
         write_json(made / "binding.json", active, mode=0o400)

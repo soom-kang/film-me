@@ -1,6 +1,6 @@
 """자막과 지명의 글자 스타일.
 
-감독은 모양과 움직임만 고른다. 글자와 시각은 확인한 대사와 지명에서만 오고, 모두 ASS 하나로 그린다.
+발화, 독백과 제목은 각자의 근거와 시간을 유지하고 모두 ASS 하나로 그린다.
 움직임은 출력 프레임마다 값을 계산하므로 시사본과 Master가 같은 곡선을 쓴다. 좌표는 1080p 기준이다.
 """
 
@@ -36,6 +36,14 @@ MOTIONS = {
 }
 KINETIC = {**MOTIONS, "pop": ((0, 0, 4, 1, 0.92, "smooth"), (120, 0, 0, 1, 1.1, "smooth"),
                               (280, 0, 0, 1, 1, "smooth"))}
+# Only direct motion on a spoken caption may use these presets. Keep the legacy palette intact.
+SPEECH = {
+    "kick": ((0, 0, 6, 1, 0.91, "smooth"), (80, 0, -5, 1, 1.10, "smooth"),
+             (160, 0, 2, 1, 0.97, "smooth"), (240, 0, 0, 1, 1, "smooth")),
+    "bounce": ((0, 0, 0, 1, 1, "smooth"), (80, 0, -32, 1, 1.06, "smooth"),
+               (160, 0, 0, 1, 0.98, "smooth"), (240, 0, -14, 1, 1.03, "smooth"),
+               (320, 0, 0, 1, 1, "smooth")),
+}
 ACCENT = r"{\1c&H59D7FF&}"
 # ASS vector coordinates on the 1920 × 1080 canvas. The inner contour winds backwards.
 PIN = (r"{\an7\pos(72,62)\p1\bord2\shad0\1c&H4545EF&\3c&HFFFFFF&}"
@@ -44,7 +52,7 @@ PIN = (r"{\an7\pos(72,62)\p1\bord2\shad0\1c&H4545EF&\3c&HFFFFFF&}"
        r"b 21 24 24 21 24 17 b 24 13 21 10 17 10{\p0}")
 
 
-def bind(item, raw, where, fps, *, title=False):
+def bind(item, raw, where, fps, *, title=False, speech=False, diary=False):
     """Validate the built-in presets before observation, adoption or rendering."""
     item.pin, item.emphasis = raw.get("pin", False), None
     if type(item.pin) is not bool:
@@ -60,14 +68,15 @@ def bind(item, raw, where, fps, *, title=False):
     item.motion = item.style.keys if item.style else ()
     if "motion" in raw:
         name = raw["motion"]
-        if not isinstance(name, str) or name not in KINETIC or item.motion:
+        motions = KINETIC | SPEECH if speech else KINETIC
+        if not isinstance(name, str) or name not in motions or item.motion:
             raise WorkshopError(f"{where}: 움직임은 스타일 또는 자막에 내장 motion 한 개만 적으세요.")
-        item.motion = KINETIC[name]
+        item.motion = motions[name]
     look = item.style.look if item.style else {}
     if item.pin and (item.motion or look.get("align", "left") != "left"
                      or look.get("margin_y", 60) != 60):
         raise WorkshopError(f"{where}: 핀은 움직이지 않는 좌상단 지명에만 쓸 수 있습니다.")
-    if not (item.motion or item.emphasis or item.pin):
+    if not (diary or item.motion or item.emphasis or item.pin):
         return
     hold = (item.f1 - item.f0) * 1000 / fps - (item.motion[-1][0] if item.motion else 0)
     if hold < (800 if item.pin else 400):

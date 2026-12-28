@@ -18,7 +18,7 @@ from .core import (
     WorkshopError, file_digest, nearest, parse_json, read_bytes, regular, safe_name, write_json,
 )
 from .edit import (
-    EASES, link_dissolves, need, number, to_frames, turn_of, visible, window, zoom_at,
+    EASES, framing, link_dissolves, need, number, to_frames, turn_of, visible, window,
 )
 from .library import DEMUXERS, TAGS, TO_709, label
 from .subject import CANVAS, FRAME
@@ -345,7 +345,7 @@ def shifts(plan, effect):
         before, size = turn, orientation.upright(cut.entry["video"], turn[0])
         (x, y, wide, _), (left, top, shown, _) = (
             orientation.layout(size, turn[1], cut.crop, cut.fit, CANVAS, zoom)["place"]
-            for zoom in (None, zoom_at(cut.zoom, Fraction(n - cut.f0) * 1000 / plan.fps)))
+            for zoom in (None, framing(cut, n, plan.fps)))
         gain = shown / wide
         moves.append((gain, left - x * gain, top - y * gain))
     return moves

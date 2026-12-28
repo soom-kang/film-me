@@ -5,7 +5,7 @@ from datetime import datetime
 from fractions import Fraction
 from types import SimpleNamespace
 
-from . import effects, library, production as p
+from . import effects, library, production as p, reactions
 from .core import (
     Busy, ExecutionError, WorkflowIssue, WorkshopError, digest, file_digest, inside, now, parse_json,
     read_bytes, run_dir, safe_name, stable_digest, worded,
@@ -72,6 +72,10 @@ def stamp(value):
     return parsed
 
 
+def elements_for(record):
+    return ELEMENTS | {"diary", "reaction"} if effects.supports_reactions(record) else ELEMENTS
+
+
 def brief(run, record, body, stack, publish):
     p.shape(body, {"requested_at", "brief_revision", "requirements"},
             {"sfx_ids", "face_roles", "privacy", "direction_notes", "source"})
@@ -92,10 +96,17 @@ def brief(run, record, body, stack, publish):
     items = body["requirements"]
     require(isinstance(items, list) and items, "requirements_required")
     ids([i["id"] for i in items])
+    allowed = elements_for(record) | {"title"}
     for item in items:
-        p.shape(item, {"id", "profiles", "target", "evidence"}, {"effect"})
+        fields = {"effect"}
+        if "reaction" in allowed and item.get("effect") == "reaction":
+            fields.add("reaction_kind")
+        p.shape(item, {"id", "profiles", "target", "evidence"}, fields)
         if "effect" in item:
-            require(item["effect"] in ELEMENTS | {"title"}, "invalid_effect")
+            require(isinstance(item["effect"], str) and item["effect"] in allowed, "invalid_effect")
+        if "reaction_kind" in item:
+            require(isinstance(item["reaction_kind"], str) and item["reaction_kind"] in reactions.KINDS,
+                    "invalid_reaction_kind", requirement_id=item["id"])
         require(ids(item["profiles"]) and set(item["profiles"]) <= set(PROFILES)
                 and worded(item["target"], item["evidence"]), "invalid_requirement")
     notes = p.words(body["direction_notes"], "direction_notes") if "direction_notes" in body else ""
@@ -151,10 +162,10 @@ def update_limits(run, record):
             invalidate(record, task, "limits_changed")
 
 
-def combination(body):
+def combination(body, record):
     base = body.get("base_label")
     elements, adjustments = body.get("elements", {}), body.get("adjustments", {})
-    require(base in LABELS and isinstance(elements, dict) and elements.keys() <= ELEMENTS
+    require(base in LABELS and isinstance(elements, dict) and elements.keys() <= elements_for(record)
             and all(v in LABELS for v in elements.values()) and isinstance(adjustments, dict)
             and adjustments.keys() <= ADJUSTMENTS and all(
                 v in ("lower", "same", "higher") for v in adjustments.values()), "invalid_direction")
@@ -254,7 +265,7 @@ def assignment(run, record, body, place, inputs, worker):
                     invalidate(record, same[0], "pilot_retry")
                     attrs["retry_of"] = same[0]["id"]
             else:
-                mix = combination(body)
+                mix = combination(body, record)
                 pair_data = deliveries.pair_record(run, record, pair)
                 source = p.pick(record, pair_data["members"][mix["base_label"]]["task"])
                 require(worker in (None, source["session"]) and body["model"] == source["model"]
@@ -318,13 +329,20 @@ def story(document):
     return stable_digest(clean)
 
 
-def effect_windows(plan, spec, cuts):
+def effect_windows(plan, spec, cuts, reaction_kind=None):
     """Only structural claims. Cutaway context and timing still require a viewer."""
     rows = []
     for cut in plan.cuts:
         if cut.id not in cuts:
             continue
-        if spec in ("caption", "kinetic"):
+        if spec == "diary":
+            windows = [span for d in plan.diary if d.cut == cut.id for span in d.shown]
+        elif spec == "reaction":
+            windows = [span for r in plan.reactions if r.cut == cut.id
+                       and (reaction_kind is None or r.kind == reaction_kind) for span in r.shown]
+        elif spec == "kinetic" and plan.has_reactions:
+            windows = [span for caption in plan.captions for span in caption.moving]
+        elif spec in ("caption", "kinetic"):
             windows = [(item.f0, item.f1) for item in plan.captions
                        if item.emphasis and spec == "caption" or item.motion and spec == "kinetic"]
         elif spec in ("location", "title"):
@@ -348,8 +366,10 @@ def director_handoff(run, record, task, body, plan):
     from .profiles import snapshot_data
 
     key = ident(body["handoff"])
-    snap, _ = snapshot_data(run, record, task, key)
+    snap, kept = snapshot_data(run, record, task, key)
     require(snap["edit"] == plan.digest and not snap["pending_ranges"], "snapshot_changed")
+    if plan.has_reactions:
+        require(kept["faces"].get("visual") == plan.visual_key, "snapshot_changed")
     home = f"{p.BASE}/{run}/{task['output']}"
     path = f"{home}/handoff.json"
     require(path in task["outputs"], "handoff_required")
@@ -396,7 +416,8 @@ def before_adoption(run, record, task, body):
     profiles_used = {profile, "conform"} if profile == "balanced" else {profile}
     for item in record["brief"]["requirements"]:
         if not profiles_used.isdisjoint(item["profiles"]) and "effect" in item:
-            windows = effect_windows(plan, item["effect"], placements.get(item["id"], []))
+            windows = effect_windows(plan, item["effect"], placements.get(item["id"], []),
+                                     item.get("reaction_kind"))
             require(windows, "missing_effect", review=True, requirement_id=item["id"])
             task["effects"][item["id"]] = windows
     if record["brief"]["face_roles"]:
@@ -412,6 +433,8 @@ def before_adoption(run, record, task, body):
         require(file_digest(run_dir(run) / place / "handoff.json") == task["handoff_sha256"],
                 "handoff_changed")
     task["edit_digest"] = plan.digest
+    if plan.has_reactions:
+        task["visual"] = plan.visual_key
     task["adoption"] = "ad" + stable_digest([run, task["id"], plan.digest, task.get("snapshot"),
                                             placements, task["details"], task["policy"]])[:30]
 

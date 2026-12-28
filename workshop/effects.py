@@ -7,7 +7,7 @@ from array import array
 from datetime import date
 from types import SimpleNamespace
 
-from . import lettering
+from . import lettering, reactions
 from .core import (
     RATE, WorkflowIssue, WorkshopError, cache_dir, cache_key, digest, inside,
     open_regular, parse_json, ready, run_record, safe_name, scratch, stable_digest, write_json,
@@ -19,6 +19,11 @@ SAMPLES_MS = RATE // 1000
 SAMPLES_FRAME = RATE // 25
 PRESETS = [*lettering.PRESETS, *lettering.KINETIC, "emphasis", "pin", "zoom", "cut", "dissolve",
            "fade"]
+
+
+def supports_reactions(record):
+    """Use the sealed version, never the latest installed version, for existing films."""
+    return record.get("skill_version") == "1.5.6"
 
 
 def _home(run):
@@ -61,7 +66,7 @@ def permitted(row):
         return False
 
 
-def _palette(home, ids, *, snapshot=None):
+def _palette(record, home, ids, *, snapshot=None):
     if (not isinstance(ids, list) or not all(isinstance(i, str) and safe_name(i, "asset_id") == i
                                              for i in ids) or len(ids) != len(set(ids))):
         raise WorkshopError("Brief의 sfx_ids는 중복 없는 효과음 ID 목록이어야 합니다.")
@@ -93,9 +98,11 @@ def _palette(home, ids, *, snapshot=None):
                 raise WorkshopError("작품에 저장할 효과음 목록이 1 MiB를 넘습니다.")
     result = {"version": 1, "presets": PRESETS, "sfx": sounds}
     terms = [stable_digest(row) for row in rights]
-    signature = stable_digest([result, terms, lettering.PRESETS, lettering.KINETIC,
-                               lettering.ACCENT, lettering.PIN])
-    return result | {"sha256": signature}
+    signature = [result, terms, lettering.PRESETS, lettering.KINETIC, lettering.ACCENT, lettering.PIN]
+    if supports_reactions(record):
+        result.update(version=2, presets=[*PRESETS, "diary", *lettering.SPEECH, *reactions.KINDS])
+        signature.extend([lettering.SPEECH, reactions.KINDS, reactions.STRENGTHS, reactions.REVISION])
+    return result | {"sha256": stable_digest(signature)}
 
 
 def brief_palette(run, record, body, stack, publish):
@@ -103,36 +110,37 @@ def brief_palette(run, record, body, stack, publish):
     home = _home(run)
     if record.get("sfx_default") != "vlog":
         ids = body.get("sfx_ids", [])
-        return ids, _palette(home, ids)
+        return ids, _palette(record, home, ids)
 
     old = record["brief"]
     ids = body.get("sfx_ids", (old or {}).get("sfx_ids", []))
     if old is not None or body.get("sfx_ids") == []:
-        return ids, _palette(home, ids)
+        return ids, _palette(record, home, ids)
     target = inside(home, home)
     if os.path.lexists(target):
-        return ids, _palette(home, ids)
+        return ids, _palette(record, home, ids)
 
     if "sfx_ids" not in body:
         if not inside(VLOG, "media").exists():
-            return [], _palette(home, [])
+            return [], _palette(record, home, [])
         ids = parse_json(_stock(VLOG, "pilot.json"), "브이로그 추천 효과음").get("sfx_ids")
         if not ids:
             raise WorkshopError("media/sfx/vlog/pilot.json에 추천 효과음 ID가 없습니다.")
 
     staged = stack.enter_context(scratch(run)) / "sfx"
     staged.mkdir(mode=0o700)
-    result = _palette(f"{VLOG}/pack", ids, snapshot=staged)
+    result = _palette(record, f"{VLOG}/pack", ids, snapshot=staged)
     publish.append((staged, target))
     return ids, result
 
 
 def palette(run):
     """Workers and renders only ever read the selection frozen in this Run."""
-    brief = run_record(run)[1].get("brief")
+    record = run_record(run)[1]
+    brief = record.get("brief")
     if not isinstance(brief, dict):
         raise WorkshopError("효과음 허용 여부를 판단할 Brief가 없습니다.")
-    result = _palette(_home(run), brief.get("sfx_ids", []))
+    result = _palette(record, _home(run), brief.get("sfx_ids", []))
     if brief.get("palette") != result["sha256"]:
         raise WorkflowIssue("blocked", "palette_changed")
     return result
@@ -173,7 +181,17 @@ def events(plan):
 
 
 def freeze(plan):
-    return {"palette": plan.palette, "sfx": events(plan)} if plan.balanced else {}
+    if not plan.balanced:
+        return {}
+    frozen = {"palette": plan.palette, "sfx": events(plan)}
+    if plan.diary:
+        frozen["diary"] = [{"cut": d.cut, "id": d.id, "frames": [d.f0, d.f1],
+                            "text": d.text, "motion": d.motion} for d in plan.diary]
+    if plan.reactions:
+        frozen["reactions"] = [{"cut": r.cut, "id": r.id, "frames": [r.f0, r.f1],
+                                "kind": r.kind, "strength": r.strength, "poses": stable_digest(r.poses)}
+                               for r in plan.reactions]
+    return frozen
 
 
 def clip(run, event):

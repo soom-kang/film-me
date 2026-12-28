@@ -30,8 +30,8 @@ from .core import (
 )
 from .direct import Direct, Frames
 from .edit import (
-    OUTPUT, acting, composer, cue, in_ms, load_plan, range_scope, shown_art, timeline, turn_of,
-    visible, zoom_at,
+    OUTPUT, acting, composer, cue, framing, in_ms, load_plan, range_scope, shown_art, timeline,
+    turn_of, visible,
 )
 from .guard import (
     Guard, frozen_rows, holds_place, job_record, overlap, packet_views, received, subtract,
@@ -119,7 +119,7 @@ def permit_graphics(run, data, bond):
 
 def families(plan):
     """이 편집의 글자에 쓰는 글꼴 이름."""
-    items = (*plan.captions, *plan.titles) if plan.creative else ()
+    items = (*plan.captions, *plan.titles, *plan.diary) if plan.creative else ()
     return sorted({item.style.font if item.style else lettering.BASIC for item in items})
 
 
@@ -264,8 +264,7 @@ def art_input(job):
 def draw(plan, cut, n, canvas, read=True):
     """전체 출력의 n번째 프레임에서 이 컷이 쓰는 변환."""
     index = cut.picks[n - cut.f0]
-    moment = Fraction(n - cut.f0) * 1000 / plan.fps
-    zoom = zoom_at(cut.zoom, moment)
+    zoom = framing(cut, n, plan.fps)
     if plan.single:
         tracks = plan.guard.tracks(cut.entry)
         pts = None if tracks.still else tracks.pts[index]

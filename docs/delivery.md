@@ -1,8 +1,8 @@
 # Finding your final film file
 
-**English** · [한국어](delivery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.5
+**English** · [한국어](delivery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.6
 
-Film Me 1.5.5 delivers one `output/film-flow/RUN_ID/rNN/aNN/master.mp4` at 1080p25 by default. Captions as separate files, chapters and shorter edits are on request.
+Film Me 1.5.6 delivers one `output/film-flow/RUN_ID/rNN/aNN/master.mp4` at 1080p25 by default. Captions as separate files, chapters and shorter edits are on request.
 
 1. Compare the anonymous Pilots at matching moments. Select a base and any elements to borrow from the other cut. An optional combination can clarify that choice before Approval 1.
 2. Give feedback on the full `balanced` file. It can be 540p or 360p at 25 or 12.5 fps. If 12.5 fps skips a text movement or reaction, the Coordinator checks a 25 fps output of the same edit before sharing. Approval 2 applies only to the complete 720p25 `conform` screening with every agreed 1080p25 detail.
@@ -67,14 +67,16 @@ Stop before accepting if you still want any cut, sound, caption, or effect chang
 
 - [ ] Can a newcomer follow the setup, choices and outcome of each episode and orient themselves across time and place changes?
 - [ ] Do lines and late reactions, setups and callbacks, and changes of feeling still connect?
-- [ ] Do [diary lines](creative-direction.md#diary) add context or reflection that speech skips? Are their evidence and voice clear and their appearance distinct from speech, titles and pins?
+- [ ] Are the evidence and voice of each [diary line](creative-direction.md#diary) clear? Does it appear at bottom center on the usual caption baseline in a single pair of parentheses as `( 자막내용 )`, separate in time from speech, titles and pins? Check both inner spaces even over two lines and leave time to read after the motion settles.
 
 ### 3. Effects and humor
 
-- [ ] Did a surprise, expression or recurring action pass unnoticed? Would different timing or a callback bring it out?
+- [ ] In each Pilot and every full-film episode, did the [bold treatment](creative-direction.md#beats) follow the first reversal through to later reactions and repeated gestures? Revisit any flat moments of surprise, mistakes, reveals, details and actions at their edit times.
+- [ ] Do [native reactions](../workshop/EFFECTS.md#cut-accents) land on the shared moment and intended target? Check framing and masking across `shake` and keep text and pins steady. Do the open center of `impact`, the `arrow` tip and the `ring` direct the eye without covering expressions or gestures?
 - [ ] Can you see both the **colored phrase** and **whole-caption motion** on the actual spoken line? Does the surprise land on time, with the text clearing for the listener’s expression and laughter?
 - [ ] Does the scene heading enter on a visible action? After [each movement](../workshop/EFFECTS.md#kinetic-type) settles, is there at least 400 ms of hold and enough time to finish reading?
-- [ ] Are cues, zooms in and out, punch-ins, slow inserts, replays and transitions effective where needed? Do they preserve the meaning of an action? Compare requested treatments with [supported controls](../workshop/EFFECTS.md#timing).
+- [ ] Do punch-ins on key lines, quick zooms on expressions, dramatic pushes and returns to both people or a wide view land on their cues? Check masks and the viewer’s focus through each move.
+- [ ] Do cues, slow inserts, replays and transitions follow the action and preserve its meaning and the ends of words? Distinguish effects seen or heard from requests beyond the [supported controls](../workshop/EFFECTS.md#timing).
 
 ### 4. Pace and reading time
 
@@ -91,7 +93,7 @@ Stop before accepting if you still want any cut, sound, caption, or effect chang
 
 ### Evidence and repairs
 
-In existing notes, record **revision and file · edit time · observation · problem and fix · recheck** at relevant points. Explain inapplicable items. Never waive an agreed requirement. Keep the separate [output confirmation](../workshop/BALANCED.md#output-checks). Check a detail showing only a subtitle, heading or reflection against the continuity requirement mapped to that cut. Credit the main title and the fixed pin only where each appears.
+In existing notes, record **revision and file · edit time · observation · problem and fix · recheck** at relevant points. Explain inapplicable items. Never waive an agreed requirement. Keep the separate [output confirmation](../workshop/BALANCED.md#output-checks). Verify `diary` and `reaction` where the item is actually displayed on the assigned cut. Check subtitles, headings or reflections without their own effect requirement against the continuity requirement mapped to that cut. Credit the main title and the fixed pin only where each appears.
 
 - **Picture.** Follow the roles, IDs, times and cues in `story.md` to the actual text. A single image cannot establish motion. Inspect multiple frames in sequence before entry, through movement and settling, during the reading hold and after clearance into the next reaction. Report the range and cadence of samples. Read at normal speed when possible. If reading room remains uncertain, shorten the line or extend the picture. Check any movement or reaction lost at 12.5 fps in a 25 fps output of the same edit before sharing. Retain [mask checks](../workshop/FACES.md) on every required frame and all detail comparisons.
 - **Sound.** Follow the [required cue procedure](../workshop/EFFECTS.md#sound-evidence). Without direct listening, compare timed waveforms or spectra of the actual decoded output and the matching authorized source for onset, distinctive pattern and release. Transcript or level changes alone are insufficient. Once the cue and timing are identified this way, use `technical / verified` if no listening judgment remains, or `technical / listen_pending` if only mix taste remains. Give listening times and reasons in the latter case. Hold delivery if a required cue, its timing, dialogue meaning or a required listening judgment remains uncertain.
@@ -107,4 +109,4 @@ In existing notes, record **revision and file · edit time · observation · pro
 
 ## Keep reading
 
-[Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/production.md) · [Workspace and records](workspace.md) · [Recovering a local job](recovery.md)
+[Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/production.md) · [Workspace and records](workspace.md) · [Recovering a local job](recovery.md)

@@ -1,6 +1,6 @@
 # Source time and edit time
 
-**English** · [한국어](editing.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.5
+**English** · [한국어](editing.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.6
 
 Speech and picture meet when `edit.json` maps source PTS ranges onto absolute edit milliseconds at 25 fps. Source timing slices each recording, and edit timing aligns picture, sound, and captions.
 
@@ -54,7 +54,7 @@ Show the caption on the first edit frame at or after speech begins. Keep it visi
 
 Watch until the listener looks away or the laughter settles. Trim repetition and restore the preceding exchange if the reason for the laugh disappears. At a change of place, carry the last words over a wide view and a small action, or bring the new location sound in early. Give a change of feeling its original pause before deciding on a transition.
 
-Use `cue` only for speech. Animate the [title, subtitle and arrival heading](../workshop/EFFECTS.md#kinetic-type) as separate entries. Fix the pin in place after the heading clears. Leave time on the view after a diary line. Check motion or a reaction missed at 12.5 fps in a 25 fps output of the same edit. Keep sync speech at normal speed and reactions in order when [shaping a reversal](../workshop/EFFECTS.md#timing).
+Use `cue` only for speech. Animate the [title, subtitle and arrival heading](../workshop/EFFECTS.md#kinetic-type) as separate entries. Fix the pin in place after the heading clears. Put [bottom diary lines and reactions](../workshop/EFFECTS.md#cut-accents) on main picture cuts at absolute edit times. Leave time on the view after a diary line. If 12.5 fps misses a move or reaction, render and inspect the entire edit at 25 fps before delivery. Keep sync speech at normal speed and reactions in order when [shaping a reversal](../workshop/EFFECTS.md#timing).
 
 ## When to stop and next step
 

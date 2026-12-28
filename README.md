@@ -1,10 +1,12 @@
 # Film Me
 
-**English** · [한국어](README.ko.md) · [Explore the guides](docs/README.md) · 1.5.5 · [v1.5.5 release notes](docs/updates-v1.5.5.md)
+**English** · [한국어](README.ko.md) · [Explore the guides](docs/README.md) · 1.5.6 · [v1.5.6 release notes](docs/updates-v1.5.6.md)
 
 **Film Me makes Korean travel and everyday vlogs on your Mac.** It reads the originals without modifying them and renders the Pilot, full preview and final `master.mp4` locally.
 
-Film Me 1.5.5 pairs with Film Flow `1.5.5`, workflow `v8`, Workshop contract `1.5` and engine `7`. Keep existing films on their original versions, owner, sessions and workspace.
+Film Me 1.5.6 pairs with Film Flow `1.5.6`, workflow `v8`, Workshop contract `1.5` and engine `7`. Keep existing films on their original versions, owner, sessions and workspace.
+
+Compare [bottom diary lines and reactions](workshop/EFFECTS.md#cut-accents) from both Pilots onward. Install [Film Flow v1.5.6](https://github.com/soom-kang/film-flow/releases/tag/v1.5.6) for new films.
 
 <a id="how-a-film-is-made"></a>
 <a id="set-up-a-mac"></a>
@@ -74,4 +76,4 @@ Never create or restore validation or test code. The [same rules](AGENTS.md) app
 
 ## Film Flow
 
-[What Film Flow directs](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/architecture.md) · [Working with Film Me](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/film-me.md) · [From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/workflow.md) · [Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/models.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/observation.md) · [Operating skills](https://github.com/soom-kang/film-flow/blob/v1.5.5/docs/skills.md)
+[What Film Flow directs](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/architecture.md) · [Working with Film Me](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/film-me.md) · [From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/workflow.md) · [Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/models.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/observation.md) · [Operating skills](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/skills.md)

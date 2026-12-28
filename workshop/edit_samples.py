@@ -23,7 +23,8 @@ def page_key(batch, picture):
     return cache_key(plan.run, "edit-survey-v1", batch.cursor, batch.tools, batch.task["height"],
                      batch.task["policy"], batch.target.scope, effects.events(plan),
                      plan.digest, plan.bindings, batch.face_preview, fonts, library.MODEL, library.SMALL,
-                     {name: job["sha256"] for name, job in plan.jobs.items()})
+                     {name: job["sha256"] for name, job in plan.jobs.items()},
+                     *([plan.visual_key] if plan.has_reactions else []))
 
 
 def receipts(run, task, *, create=False):

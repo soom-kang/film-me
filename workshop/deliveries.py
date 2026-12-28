@@ -189,7 +189,7 @@ def direction(run, record, body, said):
     p.shape(body, {"decision", "text", "pair_id", "base_label"},
             {"elements", "adjustments", "micro_render_id", "difference_text"})
     pair = pair_record(run, record, body["pair_id"])
-    mix = combination(body)
+    mix = combination(body, record)
     place = pair["members"][mix["base_label"]]["place"]
     depends = [m["place"] for m in pair["members"].values()]
     task = p.pick(record, pair["members"][mix["base_label"]]["task"])
@@ -238,6 +238,7 @@ def check_output(record, task, row, checks):
     spans = row["spans"] if extracts else task["spans"]
     full = row["purpose"] == "full"
     wanted = requirements(record["brief"], profile)
+    windows = row.get("effects", {}) if extracts else task["effects"]
     required = set(wanted) if not extracts else set()
     if profile == "pilot":
         required.update(m["id"] for m in task["common"]["moments"])
@@ -255,9 +256,16 @@ def check_output(record, task, row, checks):
         require(check["result"] != "missing", "missing_effect", review=True)
         if not extracts and key in task["placements"]:
             require(cut in task["placements"][key], "incorrect_placement")
-        if not extracts and key in task["effects"]:
-            require(any(cut == anchor and low < b and a < high for anchor, low, high in task["effects"][key]),
-                    "effect_outside_check", review=True)
+        if extracts and effects.supports_reactions(record) and wanted.get(key, {}).get("effect"):
+            require(key in windows, "effect_outside_check", review=True)
+        if key in windows:
+            overlap = [(max(a, low), min(b, high)) for anchor, low, high in windows[key]
+                       if cut == anchor and low < b and a < high]
+            require(overlap, "effect_outside_check", review=True)
+            if (not extracts and row["format"]["fps"] == "25/2" and effects.supports_reactions(record)
+                    and wanted.get(key, {}).get("effect") in ("diary", "reaction", "kinetic")):
+                require(any(start + start % 2 < end for start, end in overlap),
+                        "proxy_frame_missing", review=True)
         if key in wanted and wanted[key].get("effect"):
             sound = wanted[key]["effect"] == "sfx"
             require((check["method"] in ("technical", "listening")) if sound
