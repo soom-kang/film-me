@@ -247,7 +247,7 @@ def sampled(run, cut, clock, scope, engine, preset, privacy, access, prior):
     key = stable_digest([scope["source_revision"], scope["sha256"], scope["time_base"],
                          turn, size, engine.model, engine.version, DETECT, picture])
     # The same cut often returns with new role confirmations or mask geometry.
-    # Keep only source detections and tracks. Rebuild all edit-frame decisions below.
+    # This key covers detections and tracks only. Frame decisions have separate dependencies.
     sample_key = stable_digest([key, scope, preset, privacy, cut.presence, LINK])
     if prior and prior.get("sample_key") == sample_key:
         return {k: prior[k] for k in ("sample_key", "hash", "tracks", "samples", "model",
@@ -681,6 +681,13 @@ def layers(plan):
     return [*plan.cuts, *plan.overlays]
 
 
+def review_layers(plan, spans):
+    """Check whole touched layers. An active composition may read beyond the requested frames."""
+    if not spans or edit.acting(plan, spans[0][0], spans[-1][1]):
+        return layers(plan)
+    return [cut for cut in layers(plan) if any(cut.f0 < b and a < cut.f1 for a, b in spans)]
+
+
 def shown(plan):
     """합성·디졸브에 남는 층을 포함해 실제 표시한 컷만 센다."""
     edges = {f for c in plan.cuts for f in (c.f0, c.f1)} | edit.scene_edges(plan)
@@ -768,8 +775,34 @@ def confirmations(record, task, profile):
             and p["profile"] == profile and p["place"] == task["output"]]
 
 
+def resolved_key(binding, cut, scene, clock, links, masks):
+    """Identify one completed 25 fps decision, including the actual source picks and role bindings."""
+    layout = binding.get("layouts", {}).get(cut.id)
+    if not layout:
+        return None
+    return stable_digest(["resolved-v1", binding["task"], binding["profile"], binding["height"],
+                          binding["policy"], layout, scene, links, masks,
+                          [b.analysis for b in cut.blurs],
+                          [] if clock.still else [clock.pts[i] for i in cut.picks]])
+
+
+def resolved_spots(cut, rows):
+    """Only restore automatic coordinates from the verified snapshot of this same task."""
+    from .blur import facts
+
+    if len(rows) != len(cut.blurs) or any(
+            row != facts(cut, item) | {"spots": row["spots"]}
+            or len(row["spots"]) != item.f1 - item.f0
+            for row, item in zip(rows, cut.blurs)):
+        return False
+    for row, item in zip(rows, cut.blurs):
+        if item.selection != "manual":
+            item.spots = row["spots"]
+    return True
+
+
 def analyze(run, record, task, plan, profile, *, height=None, frozen=None, observe=False,
-            recover=None):
+            recover=None, review_spans=None, checked=None):
     """배정·원본·권한 확인 뒤에 호출한다. 공개 가능 여부는 호출자가 pending과 출력 확인으로 정한다."""
     from . import production
 
@@ -802,6 +835,22 @@ def analyze(run, record, task, plan, profile, *, height=None, frozen=None, obser
                "appearances": {},
                "settings": {"mask": MASK, "detect": DETECT, "link": LINK}}
     plan.face_binding = binding
+    resolved, spots = {}, defaultdict(list)
+    plan.reused_face_cuts = 0
+    if checked is not None:
+        earlier = checked["faces"]
+        require(not frozen and not observe and review_spans is None
+                and profile == task["profile"] == "balanced"
+                and earlier["task"] == task["id"] and earlier["profile"] == profile
+                and earlier["height"] == height, "invalid_face_binding")
+        resolved = earlier.get("resolved", {})
+        for row in checked["blurs"]:
+            spots[row["cut"]].append(row)
+    if review_spans is not None:
+        require(review_spans and not observe and not frozen and profile == task["profile"]
+                and height == task["height"], "invalid_mask_review")
+        # A scoped pass is for the private 25 fps check only. It can never be frozen.
+        binding["observation"] = True
     if not roles:
         require(not any(cut.blurs or cut.presence for cut in layers(plan)), "mask_not_requested")
         return result
@@ -818,8 +867,11 @@ def analyze(run, record, task, plan, profile, *, height=None, frozen=None, obser
     book = load_book(run) if observed is not None else None
     read_source = source_reader(run)
     access = production.source_scope([*task["inputs"], *production.leaned(task)])
-    scopes = {cut.id: scope_of(plan, cut) for cut in layers(plan)}
-    if not observe and profile == "balanced" and not previous:
+    selected = review_layers(plan, review_spans)
+    need_layouts = (not observe and profile == "balanced" and not previous
+                    and (review_spans is None or task.get("face_base")))
+    scopes = {cut.id: scope_of(plan, cut) for cut in (layers(plan) if need_layouts else selected)}
+    if need_layouts:
         binding["layouts"] = layouts(plan, visible, access, engine, scopes)
     inherited_scenes = {s["cut"]: s for s in inherited["scenes"]} if inherited else {}
     reusable_sources = set()
@@ -828,7 +880,8 @@ def analyze(run, record, task, plan, profile, *, height=None, frozen=None, obser
         reusable_sources = production.matching_picture_grants(owner["inputs"], task["inputs"])
     old_scenes = {s["cut"]: s for s in previous["scenes"]} if previous else {}
     shared, rebound = [], 0
-    for cut in layers(plan):
+    for cut in selected:
+        pending_start, mask_start = len(result["pending"]), len(result["masks"])
         scope, clock = scopes[cut.id]
         prior = None
         if inherited:
@@ -921,9 +974,22 @@ def analyze(run, record, task, plan, profile, *, height=None, frozen=None, obser
                                                   "reason": "track_rebind_required",
                                                   "from_frame": item.f0, "to_frame": item.f1})
         if not observe:
-            completed, pending = windows(cut, scene, clock, links, roles, privacy,
-                                         bool(previous and profile != previous["profile"]),
-                                         visible[cut.id])
+            # Check source evidence, selectors and current owner decisions above even on a hit.
+            # Never reuse a pending, temporary, outside-frame or composited decision.
+            key = None
+            if need_layouts and review_spans is None and len(result["pending"]) == pending_start:
+                key = resolved_key(binding, cut, scene, clock, links, result["masks"][mask_start:])
+            old_check = resolved.get(cut.id)
+            if (key and old_check and old_check["key"] == key
+                    and resolved_spots(cut, spots[cut.id])):
+                completed, pending = old_check["completed"], []
+                plan.reused_face_cuts += 1
+            else:
+                completed, pending = windows(cut, scene, clock, links, roles, privacy,
+                                             bool(previous and profile != previous["profile"]),
+                                             visible[cut.id])
+            if key and not pending:
+                binding.setdefault("resolved", {})[cut.id] = {"key": key, "completed": completed}
             result["completed_ranges"] += completed
             result["pending"].extend(pending)
             if pending and observed is not None and not reuse:
@@ -943,6 +1009,8 @@ def analyze(run, record, task, plan, profile, *, height=None, frozen=None, obser
     if result["pending"]:
         result["pending_ranges"] = len(result["pending"])
         result["reason"] = result["pending"][0]["reason"]
+    if review_spans is not None:
+        return result
     data = {"task": task["id"], "place": task["output"], "run": run, "profile": profile,
             "scenes": binding["scenes"]}
     basis = "src" + stable_digest(data)[:32]

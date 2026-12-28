@@ -2,13 +2,13 @@
 
 import math
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from fractions import Fraction
 
 from . import library, production, samples
 from .core import (
     RATE, WorkflowIssue, WorkshopError, balanced, digest, inside, nearest, now, parse_json,
-    open_regular, private_dir, read_bytes, run_record, safe_name, stable_digest,
+    lock, open_regular, private_dir, read_bytes, run_dir, run_record, safe_name, stable_digest,
 )
 from .guard import merge, overlap, subtract
 
@@ -33,8 +33,6 @@ def register(run, task, result, metadata, bundle, output):
 
 def _observation_record(run, task, evidence_id, *, book=None, record=None):
     """배정과 발급 기록을 확인한다. 이 단계의 시각 색인만으로는 표본을 재사용하지 않는다."""
-    if not isinstance(evidence_id, str) or not re.fullmatch("[a-f0-9]{32}", evidence_id):
-        raise WorkshopError("관찰 근거 ID를 확인하세요.")
     record = record or run_record(run)[1]
     live = production.pick(record, task["id"])
     if (not production.v8(record) or live["expired"] or not task["session"]
@@ -42,6 +40,27 @@ def _observation_record(run, task, evidence_id, *, book=None, record=None):
             or any(live[key] != task[key] for key in ("session", "request", "inputs", "output"))):
         raise WorkshopError("관찰 배정이 만료되었습니다.")
     production.transport(record["limits"], task["model"], "해당 관찰 근거를 쓸 수 없습니다.")
+    book = book or library.load_book(run)
+    grants = production.source_scope(live["inputs"])
+    current = _issued(run, live, evidence_id, record, book, grants)
+    if live.get("sound_narrowings"):
+        # A narrowed survey has no base. Even a picture-only sheet can depend on
+        # a mixed receipt, possibly through multiple earlier --seen requests.
+        visited = {evidence_id}
+        todo = list(current[0]["picture"].get("references", {}))
+        while todo:
+            ref = todo.pop()
+            if ref in visited:
+                continue
+            visited.add(ref)
+            linked, _, _ = _issued(run, live, ref, record, book, grants)
+            todo.extend(linked["picture"].get("references", {}))
+    return current
+
+
+def _issued(run, live, evidence_id, record, book, grants):
+    if not isinstance(evidence_id, str) or not re.fullmatch("[a-f0-9]{32}", evidence_id):
+        raise WorkshopError("관찰 근거 ID를 확인하세요.")
     home = f"{production.BASE}/{run}/{live['output']}"
     root = inside(f"{home}/observations/{evidence_id}", home)
     try:
@@ -52,19 +71,35 @@ def _observation_record(run, task, evidence_id, *, book=None, record=None):
         proof, result = samples.read_observation(receipt, root, "source")
     except (OSError, KeyError, TypeError, ValueError, WorkshopError):
         raise WorkshopError("이 배정에서 발급한 원본 관찰을 확인할 수 없습니다.") from None
-    book = book or library.load_book(run)
     if not library.current(book, result["source"]):
         raise WorkshopError("관찰한 원본이 현재 판과 다릅니다.")
     entry = library.find(book, result["source"].split("/")[0])
     span = "all" if entry["kind"] == "still" else [[result["from_ms"], result["to_ms"]]]
     requested = {kind: [] if result[kind]["status"] == "not_requested" else span for kind in TRACKS}
+    if requested["sound"] and any(production.barred({"sources": change["excluded"]}, entry, requested)
+                                  for change in live.get("sound_narrowings", ())):
+        raise WorkflowIssue("blocked", "excluded_sound_receipt")
     if production.barred(record["limits"], entry, requested):
         raise WorkshopError("사용자가 제한한 관찰 구간입니다.")
     if result["sound"].get("file"):
         production.audio_route(live, live.get("audio_tool"))
     from .observe import within
-    within(production.source_scope(live["inputs"]), entry, requested)
+    within(grants, entry, requested)
     return result, root, proof["files"]
+
+
+def permitted_seen(run, record, task, seen, book):
+    """Discard only stale tail references before deriving the replay key."""
+    allowed = []
+    for ref in seen:
+        try:
+            _observation_record(run, task, ref, book=book, record=record)
+        except WorkflowIssue as error:
+            if error.reason != "excluded_sound_receipt":
+                raise
+        else:
+            allowed.append(ref)
+    return allowed
 
 
 def _verify_files(root, files):
@@ -93,6 +128,42 @@ def picture_base(record, task):
                     ("role", "profile", "session", "model", "direction", "policy", "height"))):
             return prior
     raise WorkflowIssue("blocked", "invalid_picture_base")
+
+
+def repeated_speech(run, record, book, task, rows):
+    """Only shorten a transcript already covered by this Director's latest adopted edit."""
+    if not task.get("base") or not any(row["sound"].get("content_id") for row in rows):
+        return {}
+    try:
+        prior = picture_base(record, task)
+    except WorkflowIssue:
+        return {}
+    index = {tag: ref for row in prior["coverage"]["ranges"]
+             for tag, ref in row.get("speech_windows", {}).items()}
+    grants = production.source_scope(task["inputs"])
+    matches = {}
+    for row in rows:
+        sound = row["sound"]
+        tag = sound.get("content_id")
+        if (tag not in index or sound.get("shortfall_pts")
+                or not sound["transcript"]["segments"]):
+            continue
+        # The sealed index is only a lookup hint. Confirm the original receipt and text.
+        issued, root, files = _observation_record(run, prior, index[tag], book=book, record=record)
+        if not all(issued[k] == row[k] for k in ("source", "from_ms", "to_ms")):
+            continue
+        # A former mixed bundle may include pictures outside today's explicit grant.
+        picture = grants.get(row["source"], {}).get("picture", [])
+        if (issued["picture"]["status"] != "not_requested" and picture != "all"
+                and subtract([[row["from_ms"], row["to_ms"]]], picture)):
+            continue
+        original = issued["sound"]
+        if (original.get("content_id") == tag and not original.get("file")
+                and not original.get("shortfall_pts")
+                and samples.summary(issued)["sound"]["transcript"] == sound["transcript"]):
+            _verify_files(root, files)
+            matches[tag] = index[tag]
+    return matches
 
 
 def picture_matches(run, task, entry, result, hashes, *, seen, previous, cache):
@@ -276,6 +347,13 @@ def observed(row, book, task, lookup):
         result["reason"] = production.words(row["reason"], "reason")
     else:
         require(not subtract([[a, b]], covered + holes))
+        if track == "sound" and task.get("profile") == "balanced":
+            for ref in refs:
+                sound = lookup(ref)["sound"]
+                if (sound.get("content_id") and not sound.get("file") and not sound.get("shortfall_pts")
+                        and sound["transcript"]["status"] == "ok" and sound["transcript"]["segments"]
+                        and not subtract([sound["source_pts"]], result["spans"])):
+                    result.setdefault("speech_windows", {})[sound["content_id"]] = ref
     return result
 
 
@@ -545,6 +623,22 @@ def scoped(run, record, task, plan, ranges):
     status = "blocked" if blocked else "review" if missing or not used else "ready"
     return {"status": status, "reason": None if status == "ready" else "coverage_incomplete",
             "pending": result["pending"], "sources": sorted(used)}
+
+
+def progress(run):
+    """A ledger summary cannot attest to the current files or make a preview ready."""
+    with lock(run_dir(run), wait=True):
+        record = production.read_ledger(run, owned=True)
+        if not production.v8(record):
+            raise WorkshopError("coverage는 계약 1.5에서만 씁니다.")
+        result, _, _ = totals(record, library.load_book(run))
+    pending = result.pop("pending")
+    result["mix_count"] = len(result.pop("mix_checks"))
+    result["pending_by_reason"] = dict(Counter(row["reason"] for row in pending))
+    result.update(progress_only=True, verified=False, hashing=None)
+    if result["status"] == "ready":
+        result.update(status="review", reason="coverage_verification_required")
+    return result
 
 
 def report(run, record):

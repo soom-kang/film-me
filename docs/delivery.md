@@ -1,8 +1,8 @@
 # Finding your final film file
 
-**English** · [한국어](delivery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.2
+**English** · [한국어](delivery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.3
 
-Film Me 1.5.2 delivers one `output/film-flow/RUN_ID/rNN/aNN/master.mp4` at 1080p25 by default. Captions as separate files, chapters and shorter edits are on request.
+Film Me 1.5.3 delivers one `output/film-flow/RUN_ID/rNN/aNN/master.mp4` at 1080p25 by default. Captions as separate files, chapters and shorter edits are on request.
 
 1. Compare the anonymous Pilots at matching moments. Select a base and any elements to borrow from the other cut. An optional combination can clarify that choice before Approval 1.
 2. Give feedback on the full `balanced` file. It can be 540p or 360p at 25 or 12.5 fps. If an expression drops out at 12.5 fps, ask to see that passage at 25 fps. Approval 2 applies only to the complete 720p25 `conform` screening with every agreed 1080p25 detail.
@@ -57,4 +57,4 @@ The owner matches each moment in the anonymous copies to the chart. On the full 
 
 ## Keep reading
 
-[Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/production.md) · [Workspace and records](workspace.md) · [Recovering a local job](recovery.md)
+[Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/production.md) · [Workspace and records](workspace.md) · [Recovering a local job](recovery.md)

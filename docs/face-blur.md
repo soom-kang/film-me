@@ -1,6 +1,6 @@
 # Blur a face for part of a shot
 
-**English** · [한국어](face-blur.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.2
+**English** · [한국어](face-blur.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.3
 
 For **contract 1.5**, record only roles to mask in the Brief. In a couple’s vlog, use standard face-only blur for the established male partner and preserve shared scenes and dialogue. Never infer the role from gender or appearance alone. Omit `presence` and `face_blur` if there are no such roles. Masks change the rendered picture only. Models may see the original. Apply transfer restrictions first.
 
@@ -14,6 +14,8 @@ For **contract 1.5**, record only roles to mask in the Brief. In a couple’s vl
 For exact fields, runtime requirements, manual alternatives and recovery, see [face masks](../workshop/FACES.md) and [owner confirmations](../workshop/BALANCED.md). The command cannot judge whether the result is sufficient.
 
 ## Cuts to revisit on a revision
+
+Within one balanced assignment, group manual proposals from the same snapshot into separate ranges in one `mask_check`. Inspect every frame in each range at 25 fps. After recording the decisions, run `face-track` on the whole edit. Workshop can reuse a resolved cut when its layout, source frames, permissions, tracking and confirmations still match. The detailed metrics distinguish this count (`reused_face_cuts`) from matches against an adopted base (`reused_cuts`).
 
 The owner locates outstanding cuts with `task --run ID --analysis BASIS --pending --compact` and compares the detailed evidence with real frames. Grouping decisions in `confirm_faces` still requires reviewing each interval.
 

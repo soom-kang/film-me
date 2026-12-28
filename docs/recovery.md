@@ -1,6 +1,6 @@
 # Recovering after a failure
 
-**English** · [한국어](recovery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.2
+**English** · [한국어](recovery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.3
 
 When rendering or a tool call stops, Film Me preserves read-only originals in `input/`, every finished edit, Pilot, preview, and master file, and all unrelated scenes. You fix the cause and resume from the narrowest affected checkpoint without overwriting completed work.
 
@@ -21,10 +21,11 @@ Read [the v8 command reference](../workshop/BALANCED.md) and run `workshop task 
 
 ## Failure causes and safe resume points
 
-| v1.5.2 interruption | Keep | Resume |
+| v1.5.3 interruption | Keep | Resume |
 |---|---|---|
-| Interrupted `survey` | `completed` results and first-page `skipped` entries | With unchanged assignment and settings, use the same `cursor` and failed `offset`. Reopen a lost page from `page_offset`. |
-| Source sound always ends at the same tick | Returned spans and `shortfall_pts` | Compare adjacent windows and stop repeating the request. Leave gaps unverified until recovery or a user decision to exclude them. |
+| Interrupted `survey` with unchanged permissions and inputs | `completed`, the `cursor` and first-page `skipped` | Repair the read failure. Resume issuance at the failed `offset`. Reopen a lost page or a failed `phase:page_check` at `page_offset`. |
+| `replan_required:true`, including a source replacement during issuance or page checks | `completed_count` and the cause | Workshop withholds the paths. Discard the cursor and recheck the revision, assignment and limits before planning the remaining work. |
+| Source sound always ends at the same tick | Returned spans, `shortfall_pts` and any `tail_ms` hint | Check adjacent windows and retry once with a different start and sound only. Keep the gap unverified until recovered or [explicitly excluded](../workshop/BALANCED.md#sound-tails). |
 | FFmpeg exit 244 | Edit, sound mix and completed outputs | For spans over 60 frames without scene composites or graphic overlays, Workshop retries once in pieces of up to 60 frames. Inspect actual joins. For `segment_failed`, identify the affected range and cause. |
 
 Follow the [survey recovery](../workshop/COVERAGE.md) and [render recovery](../workshop/BALANCED.md) procedures.
@@ -57,4 +58,4 @@ Stop when a task remains `unknown`, when a required Director or offline render V
 
 ## Keep reading
 
-[Resume or restart](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/recovery.md) · [Workspace and records](workspace.md) · [Workshop CLI and edit.json](../workshop/README.md) · [Earlier contracts](legacy.md)
+[Resume or restart](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/recovery.md) · [Workspace and records](workspace.md) · [Workshop CLI and edit.json](../workshop/README.md) · [Earlier contracts](legacy.md)

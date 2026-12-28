@@ -1,6 +1,6 @@
 # What each session can open
 
-**English** · [한국어](models.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.2
+**English** · [한국어](models.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.3
 
 Report only what an authorized tool actually returned to this session. A saved file, a path in an Orca request or a player on the Mac tells you nothing about what the model saw or heard. Do not probe access with a trial call.
 
@@ -53,4 +53,4 @@ Retry a tool error once while the assignment stays valid. Stop immediately if in
 
 ## Keep reading
 
-[Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/models.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/observation.md) · [Reading observations](observation.md)
+[Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/models.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/observation.md) · [Reading observations](observation.md)

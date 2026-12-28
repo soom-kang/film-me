@@ -36,7 +36,7 @@ def within(allowed, entry, wanted):
             raise WorkshopError("배정받은 원본 판이나 화면·소리 구간을 벗어납니다.")
 
 
-def references(args, record, task):
+def references(args, record, task, *, book=None):
     """표본 참조는 선택된 감독의 원본 모음에서만 명시적으로 요청한다."""
     from . import coverage
 
@@ -50,6 +50,10 @@ def references(args, record, task):
             or len(seen) != len(set(seen))):
         raise WorkshopError("표본 참조는 본편 감독의 원본 화면 모음에만 사용합니다. 근거 ID는 최대 48개입니다.")
     prior = coverage.picture_base(record, task) if changes else None
+    if seen and task.get("sound_narrowings"):
+        seen = coverage.permitted_seen(args.run, record, task, seen, book or library.load_book(args.run))
+        if not seen and not prior:
+            return None
     key = stable_digest([seen, [prior["id"], prior["coverage"]["sha256"]] if prior else None])
     return SimpleNamespace(key=key, prior=prior, seen=seen, cache={})
 
@@ -131,17 +135,33 @@ def assignment(args, record):
     return task
 
 
-def inputs(run, record, task, book):
-    """배정 시의 기준 컷과 원본 revision을 재구성한다."""
+def check_base(run, record, task, book, *, batch=None):
+    """Recheck the live base even when a page can reuse the same explicit grants."""
     if task["base"]:
         base = production.spot(task["base"], "pilot", "revisions")
-        cuts, given = production.grounds(run, record, base, list(task["cuts"]), task["inputs"], book=book)
+        data = None
+        if batch is not None:
+            data = production.edit_bytes(run, base)
+            if batch.entries is not None:
+                # Binding, limits and source register already matched for this window.
+                if data != batch.base_data:
+                    raise WorkshopError("묶음 관찰 중 기준 편집이 바뀌었습니다.")
+                library.assert_current(run, batch.base_entries)
+                return
+            batch.base_data = data
+        cuts, given = production.grounds(run, record, base, list(task["cuts"]), task["inputs"],
+                                         book=book, data=data)
         if task.get("mask_recovery"):
-            _, given = production.grounds(run, record, base, [], task["inputs"], book=book)
+            _, given = production.grounds(run, record, base, [], task["inputs"], book=book, data=data)
         if (cuts, given) != (task["cuts"], task["basis"]):
             raise WorkshopError("배정 뒤 기준 판이나 맡긴 컷이 바뀌었습니다.")
     elif task["basis"] or task["cuts"]:
         raise WorkshopError("배정의 기준 판을 확인할 수 없습니다.")
+
+
+def inputs(run, record, task, book, *, batch=None):
+    """배정 시의 기준 컷과 원본 revision을 재구성한다."""
+    check_base(run, record, task, book, batch=batch)
     used = {}
     latest = {item["id"]: item for item in book["sources"]}
     for row in [*task["inputs"], *production.leaned(task)]:
@@ -156,10 +176,13 @@ def inputs(run, record, task, book):
             raise WorkshopError("배정한 원본 판이 바뀌었습니다. 최신 배정을 확인하세요.")
         used[name] = entry
     library.assert_current(run, used.values())
+    if batch is not None and task["base"]:
+        batch.base_entries = [used[row["source"].partition("/")[0]] for row in production.leaned(task)
+                              if row["revision"] is not None]
     return used
 
 
-def source(args, record, task, book, target):
+def source(args, record, task, book, target, *, grants=None):
     if task and not any(row["source"].partition("/")[0] == args.source for row in task["inputs"]):
         raise WorkshopError("배정받은 원본이 아닙니다.")
     entry = library.find(book, args.source)
@@ -172,12 +195,12 @@ def source(args, record, task, book, target):
     if production.barred(record["limits"], entry, wanted):
         raise WorkshopError("사용자가 쓰지 말라고 한 원본이나 구간입니다.")
     if task:
-        within(production.source_scope(task["inputs"]), entry, wanted)
+        within(grants if grants is not None else production.source_scope(task["inputs"]), entry, wanted)
     target.entry = entry
     target.path = library.source_path(args.run, entry)
 
 
-def edit(args, task, book, target):
+def edit(args, task, book, target, *, prior=None):
     """원본을 디코드하기 전, 편집이 참조하는 컷과 오버레이부터 배정과 대조한다."""
     kind, name = task["output"].split("/")
     target.directory = protected.edit_folder(args.run, kind, name)
@@ -185,6 +208,11 @@ def edit(args, task, book, target):
     if os.path.lexists(inside(f"{base}/{task['output']}", base)):
         raise WorkshopError("이미 결과를 만든 판입니다. 작업 중인 편집만 관찰하세요.")
     target.data = read_bytes(target.directory / "edit.json", "edit.json")
+    if prior is not None:
+        if target.data != prior.data or target.directory != prior.directory:
+            raise WorkshopError("묶음 관찰 중 편집이 바뀌었습니다.")
+        target.scope = prior.scope
+        return
     document = parse_json(target.data, "edit.json")
     target.scope = production.source_scope([*task["inputs"], *production.leaned(task)])
     try:
@@ -240,15 +268,24 @@ def snapshot(args):
     return observation_state(args)[0]
 
 
-def observation_state(args):
-    """Run 잠금 안에서만 호출한다. 작업, 승인, 렌더 상태를 갱신하지 않는다."""
+def binding(args, *, batch=None):
+    """Check the live session and grants under the Run lock, without opening media."""
     directory, record = direct_record(args.run)
     task = assignment(args, record)
-    target, book = observation_target(args, directory, record, task)
+    if batch is not None and (task != batch.task or record["limits"] != batch.limits
+                              or record["owner"] != batch.owner):
+        raise WorkshopError("묶음 관찰 중 배정이나 제한이 바뀌었습니다.")
+    return directory, record, task
+
+
+def observation_state(args, *, batch=None):
+    """Run 잠금 안에서만 호출한다. 작업, 승인, 렌더 상태를 갱신하지 않는다."""
+    directory, record, task = binding(args, batch=batch)
+    target, book = observation_target(args, directory, record, task, batch=batch)
     return target, record, book
 
 
-def observation_target(args, directory, record, task):
+def observation_target(args, directory, record, task, *, batch=None):
     """같은 Run 잠금 안에서 확인한 배정과 원본 목록을 한 번만 읽는다."""
     base = f"{production.BASE}/{args.run}"
     home = inside(f"{base}/{task['output']}", base) if task else directory
@@ -257,15 +294,20 @@ def observation_target(args, directory, record, task):
     if not target.root.is_dir():
         raise WorkshopError("관찰 자료를 놓을 배정 폴더가 없습니다.")
     try:
-        book = library.load_book(args.run)
-        if task:
-            target.used = inputs(args.run, record, task, book)
+        book = library.load_book(args.run, page=batch.catalog if batch else None)
+        if batch is not None and batch.entries is not None:
+            # The same validated book, grants and limits within this page.
+            # source() reopens the requested file. Edits also use protected.unchanged.
+            check_base(args.run, record, task, book, batch=batch)
+            target.used = batch.entries
+        elif task:
+            target.used = inputs(args.run, record, task, book, batch=batch)
         if args.preview:
             preview(args, record, task, target)
         elif args.edit:
-            edit(args, task, book, target)
+            edit(args, task, book, target, prior=getattr(batch, "target", None))
         else:
-            source(args, record, task, book, target)
+            source(args, record, task, book, target, grants=batch.grants if batch else None)
     except (WorkshopError, OSError, KeyError, TypeError, ValueError):
         if args.preview:
             raise WorkshopError("현재 배정한 전체 시사본과 일치하지 않습니다. Coordinator가 판을 확인하세요.") from None
@@ -308,15 +350,13 @@ def collect(args, *, batch=None):
     options(args)
     run = safe_name(args.run, "RUN_ID")
     with lock(run_dir(run), wait=True):
-        target, record, book = observation_state(args)
+        target, record, book = observation_state(args, batch=batch)
         overview = getattr(args, "overview", False)
         if overview and not target.balanced:
             raise WorkshopError("관찰 모음은 계약 1.5에서만 씁니다.")
-        if batch is not None and (target.task != batch.task or target.limits != batch.limits):
-            raise WorkshopError("묶음 관찰 중 배정이나 제한이 바뀌었습니다.")
         refs = batch.refs if batch is not None else None
         if batch is None and (getattr(args, "seen", None) or getattr(args, "changes", False)):
-            refs = references(args, record, target.task)
+            refs = references(args, record, target.task, book=book)
         if refs and refs.prior and coverage.picture_base(record, target.task) != refs.prior:
             raise WorkshopError("표본을 참조한 기준 판이 달라졌습니다.")
         repeat = None
@@ -335,13 +375,15 @@ def collect(args, *, batch=None):
             if receipt:
                 issued = coverage.evidence(run, target.task, repeat, book=book, record=record)
                 samples.finish_receipt(receipt)
-                return {"path": f"observations/{repeat}", **samples.summary(issued)}
+                return {"path": f"observations/{repeat}", **samples.summary(issued, entry=target.entry)}
 
     def validate():
         with lock(run_dir(run), wait=True):
-            # Between the two full assignment checks each private cache operation
-            # touches just this track's source. Reopen that file and its live grant.
-            # Keep the full dependency check for assignments based on another edit.
+            if batch is not None:
+                if observation_state(args, batch=batch)[0] != target:
+                    raise WorkshopError("묶음 관찰 중 입력이 바뀌었습니다.")
+                return
+            # Each private source cache operation reopens the live file and its grant.
             if overview and target.task and not target.task["base"]:
                 _, current = direct_record(run)
                 same = (assignment(args, current) == target.task and current["limits"] == target.limits
@@ -371,7 +413,7 @@ def collect(args, *, batch=None):
                 if receipt:
                     issued = edit_samples.issued(run, target, edit_key, receipt)
                     with lock(run_dir(run), wait=True):
-                        if snapshot(args) != target:
+                        if observation_state(args, batch=batch)[0] != target:
                             raise WorkshopError("편집 관찰 자료를 다시 여는 중 배정이 바뀌었습니다.")
                         protected.unchanged(target.directory, plan)
                         samples.finish_receipt(receipt)
@@ -447,7 +489,7 @@ def collect(args, *, batch=None):
             evidence["sheets"] = int("sheet" in result["picture"])
         write_json(bundle / "observation.json", result, new=True, mode=0o400)
         with lock(run_dir(run), wait=True):
-            current, record, book = observation_state(args)
+            current, record, book = observation_state(args, batch=batch)
             if current != target:
                 raise WorkshopError("관찰 중 배정이나 입력이 바뀌어 자료를 놓지 않았습니다.")
             if refs and refs.prior and coverage.picture_base(record, target.task) != refs.prior:
@@ -466,7 +508,7 @@ def collect(args, *, batch=None):
                     issued = coverage.evidence(run, target.task, repeat, book=book, record=record)
                     if receipt and issued == result:
                         samples.finish_receipt(receipt)
-                        return {"path": f"observations/{repeat}", **samples.summary(issued)}
+                        return {"path": f"observations/{repeat}", **samples.summary(issued, entry=target.entry)}
                 if edit_receipt is not None and (receipt := samples.published_receipt(edit_receipt, output)):
                     issued = edit_samples.issued(run, target, edit_key, receipt)
                     samples.finish_receipt(receipt)
@@ -478,5 +520,5 @@ def collect(args, *, batch=None):
                 edit_samples.register(edit_receipt, bundle, result, output)
             else:
                 os.rename(bundle, output)
-    value = samples.summary(result) if overview else result
+    value = samples.summary(result, entry=target.entry) if overview else result
     return {"path": output.relative_to(target.root).as_posix(), **value}

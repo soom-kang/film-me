@@ -85,6 +85,12 @@ To revise the latest adopted edit with required masks, set `reuse_faces: true` o
 
 `reused_cuts` counts matched cuts and `rebound_selectors` counts reconnected automatic selectors. A custom composition excludes the overlapping intervals from reuse. Unrelated cuts remain eligible. Revisit temporary masks, outside-frame claims, custom compositions and cuts without compatible records. Reconcile every displayed frame, actual output and required user decisions on the new revision. Keep the existing conform recovery route separate.
 
+### Rechecking one assignment
+
+For a repeated balanced `face-track`, Workshop checks current evidence, source access, selectors and role decisions. It can reuse a resolved cut's 25 fps decisions and automatic coordinates from the same task's verified snapshot only when the source picks, visible frames, composition and overlapping layers, permissions, model settings, tracks, masks and confirmations match. A pending, temporary, outside-frame or composited cut runs again. Missing reuse metadata also triggers fresh calculation. `task --metrics` records `reused_face_cuts` in the event separately from `reused_cuts` carried from an adopted base.
+
+An internal `mask_check` analyzes the touched layers and hashes their sources, including overlapping audio and caption speech. An active composition across the requested envelope keeps the full path. The scoped result cannot become a snapshot or authorize delivery. Inspect the full proposed range at 25 fps. Keep the complete face pass and actual output checks.
+
 ## Local runtime
 
 `auto` resolves to `fast` in pilot, micro and balanced, and `natural` in conform. Sampling uses source PTS at roughly five or two to three 25 fps frame intervals. Privacy and uncertain movement use denser sampling. FilmVision applies the frozen, feathered ellipse on each layer before rotation and layout. Scene cutoffs, movement, smoothing, strength and blur margins are initial settings. Inspect results especially at crossings, in profile, in reflections and near edges. A successful command cannot establish that a face is unrecognizable.

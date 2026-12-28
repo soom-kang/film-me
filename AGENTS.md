@@ -11,7 +11,7 @@ film-me는 여행·일상 영상을 한국어 브이로그로 편집하는 독�
 
 ## 기준 문서
 
-1. 역할, 모델, 제작 단계, 작업 배정은 대응하는 `film-flow`의 Skill이 정한다. 새 작품에는 Film Flow와 Film Me 1.5.2, workflow v8을 사용한다.
+1. 역할, 모델, 제작 단계, 작업 배정은 대응하는 `film-flow`의 Skill이 정한다. 새 작품에는 Film Flow와 Film Me 1.5.3, workflow v8을 사용한다.
 2. 명령, 옵션, `edit.json` 필드는 [workshop/README.md](workshop/README.md)만 따른다. 거기에 없는 옵션을 추측해 쓰지 않는다.
 3. 프로젝트 스킬 27개의 목록, 출처, 지금 쓸 수 있는 범위는 [docs/skills.md](docs/skills.md)에 있다. 스킬 본문은 `.agents/skills/`에 두고 `.claude/skills/`는 상대 링크로만 연결한다. 설치한 원문, 링크, `skills-lock.json`은 사용자가 요청할 때만 고친다.
 
@@ -19,7 +19,7 @@ film-me는 여행·일상 영상을 한국어 브이로그로 편집하는 독�
 
 | 사용자의 요청 | 처리 |
 | --- | --- |
-| 새 작품 | Film Flow와 Film Me `1.5.2`, workflow `v8`, 계약 `1.5`, 엔진 `7`과 Orca 진입 지침을 대조한다. `mode`는 없다 |
+| 새 작품 | Film Flow와 Film Me `1.5.3`, workflow `v8`, 계약 `1.5`, 엔진 `7`과 Orca 진입 지침을 대조한다. `mode`는 없다 |
 | “이어서 해 줘” | 원래 owner, 작업공간, 버전, 계약으로 재개한다. 계약 1.0~1.3은 [기존 Run 재개 전용](#기존-run-재개-전용) 규칙을 따른다 |
 | “같은 촬영분으로 새로 만들어 줘” | 이전 요청이 완료 또는 취소됐을 때 새 ID로 시작한다. 지정 원본 경로와 연출 메모만 가져온다 |
 
@@ -91,6 +91,9 @@ Coordinator는 다음 내부 명령으로 Run을 열고 작업을 배정한다. 
 ## 관찰과 보고
 
 [조사 명세](workshop/COVERAGE.ko.md)에 따라 명시적으로 배정된 원본은 `survey --assigned --compact`로 나누어 살핀다. 처음 원본을 살피는 owner와 Audience, 세부 확인과 허용된 WAV 요청에는 `observe`를 쓴다. 허용한 모든 화면·소리·사진에 관찰 근거와 감독의 사용·제외 판단을 `coverage.json`에 연결한다. 필수 소리 판단이 남으면 허용된 청취 수단이 있을 때 `review`, 없을 때 `blocked`다.
+
+- 최초 조사에서 반복되는 [끝소리 누락](workshop/BALANCED.ko.md#sound-tails)은 편집표와 조사표를 쓰기 전에 알린다. 사용자가 명시적으로 제외하고 Workshop이 같은 배정의 `narrowed.task`를 반환한 경우에만 갱신한 범위로 이어 간다. `stop_and_cancel`을 우선한다.
+- `replan_required:true`이면 이전 경로와 cursor를 쓰지 않고 배정·제한과 원본 판을 다시 확인한다. 선택된 balanced 감독이 자료를 다시 살필 때는 `survey --compact --compare`로 같은 표본을 찾고 현재 근거를 남긴다. `coverage --compact`는 진행 조회에만 쓰고 인계에는 전체 검사를 유지한다.
 
 - Coordinator는 작업자가 스킬을 열지 않아도 되도록 요청에 해당 역할의 명령, 허용 범위와 도구, 메모와 종료 조건을 적는다. 실제 세션을 배정에 기록하기 전에 작업자는 관찰하지 않는다. `--task` 생략은 원래 owner가 `prepare`에서 최초로 원본을 살필 때만 허용한다. 아직 배정이 없거나 Scout·Close look만 맡겼고 모두 종료됐을 때다.
 - Scout는 `survey` 또는 `observe --source`로 사건을 찾고 짧거나 모호한 반응은 Close look에 넘긴다. 비교 시안은 두 후보를 모두 배정한 뒤 같은 판과 구간의 화면 표본, 허용된 전사와 음량을 똑같이 쓴다. 감독은 컷 양쪽의 표정과 말끝을 대조하고 `survey --edit --compact`로 자기 편집을 처음부터 인접한 구간으로 나눠 살핀다.

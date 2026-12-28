@@ -1,6 +1,6 @@
 # 관찰 결과를 읽는 법
 
-[English](observation.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.2
+[English](observation.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.3
 
 v8의 첫 조사는 명시적으로 배정된 원본을 `survey --assigned --compact`로 살피는 방식이 기본입니다. 화면 모음을 시간순으로 읽고, 대화나 표정이 모호하면 `observe`로 구간을 좁힙니다. 최초 owner 관찰과 Audience, 허용된 WAV 요청에는 `observe`를 씁니다. 계약 1.4는 원래의 `observe`를 유지합니다. [조사 명세](../workshop/COVERAGE.ko.md#ranges)에서 원본 근거와 사용·제외 판단을 연결하는 방법을 확인하세요.
 
@@ -51,9 +51,13 @@ workshop observe --run jeju --task viewer --preview --from-ms 0 --to-ms 20000 --
 
 ## 1.5의 원본 근거
 
+owner와 Audience의 첫 관찰은 `observe --overview`로 시작합니다. 같은 자료를 다시 볼 때 선택된 balanced 감독은 `survey --compact`에 [`--compare`](../workshop/COVERAGE.ko.md)를 붙여 현재 근거 ID와 바뀐 대사, 빠진 구간을 확인할 수 있습니다. `same_as`로 표시한 전사의 본문은 현재 관찰에 남아 있습니다. [읽히지 않는 끝소리](../workshop/BALANCED.ko.md#sound-tails)는 편집 전에 확인합니다. 제외는 사용자만 결정합니다.
+
+owner가 진척만 파악할 때는 `coverage --compact`로 채택된 조사 기록을 조회합니다. 전체 `coverage`와 실제 출력 확인은 유지합니다.
+
 첫 조사는 [모음 화면과 이어 보기](../workshop/COVERAGE.ko.md#evidence)를 이용합니다. 한 창은 `observe --overview`, 명시적으로 배정받은 원본은 `survey --assigned`, 일부만 볼 때는 `survey --sources`, 감독의 편집은 `survey --edit`으로 봅니다. `--compact`에서는 `columns` 순서로 읽고 배정 폴더의 `observations/<id>/`에서 각 창을 찾습니다. 일반 응답은 `path`를 씁니다. 모음 화면은 실제로 열어 보고 컷 경계, 표정, 가림, 작은 글씨는 개별 PNG를 확인합니다. 위의 상세 필드는 각 창의 `observation.json`에 남습니다. 선택된 balanced 감독은 원본 모음에 `--seen` 또는 `--changes`를 쓸 수 있습니다. 모음에서 생략한 표본은 `picture.references`로 찾고 이전 검토가 불확실하면 개별 PNG를 다시 엽니다. 사용·제외 판단은 감독이 남깁니다.
 
-`survey --assigned`의 첫 페이지는 발급 중 실패해도 `skipped`에 있는 원본을 알려 줍니다. `completed`를 확인하고 같은 권한과 조건에서 실패한 `offset`부터 재개합니다. 복구할 때는 발급 기록과 파일을 그대로 둡니다.
+`survey --assigned`의 첫 페이지는 발급 중 실패해도 `skipped`에 있는 원본을 알려 줍니다. `completed`를 확인하고 같은 권한과 조건에서 실패한 `offset`부터 재개합니다. `phase:page_check`이면 `page_offset`으로 돌아갑니다. `replan_required:true`이면 기존 cursor를 버리고 권한과 배정부터 다시 확인합니다. 발급 기록과 파일은 그대로 둡니다.
 
 편집 화면 표본은 각 창의 [`face_preview`](../workshop/FACES.ko.md)를 확인합니다. `snapshot`이면 현재 가림을 적용한 판의 ID를 대조합니다. `draft`에서는 자동 가림이 빠져 있으므로 구도만 확인합니다. 이 필드는 원본 관찰과 소리만 요청한 결과에는 없습니다. 축약 응답은 `face_preview`를 페이지에서 한 번 표시합니다. 단순 구간의 편집 조사는 표본 프레임만 합성하고 `--sound`는 인코딩 전 믹스를 조사합니다. 상세 연결부는 `observe --edit`로, 전달 파일은 실제 출력으로 확인합니다.
 
@@ -69,4 +73,4 @@ owner는 `workshop coverage --run jeju`로 [남은 구간](../workshop/COVERAGE.
 
 ## 함께 읽기
 
-[영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/observation.ko.md) · [세션별로 열 수 있는 자료](models.ko.md) · [장면 메모 양식](../style/MOMENT.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)
+[영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/observation.ko.md) · [세션별로 열 수 있는 자료](models.ko.md) · [장면 메모 양식](../style/MOMENT.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)

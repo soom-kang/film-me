@@ -4,7 +4,7 @@ import json
 import os
 from fractions import Fraction
 
-from . import blur, coverage, effects, face_tracks, library, observe, production as p, protected, render
+from . import blur, coverage, edit, effects, face_tracks, library, observe, production as p, protected, render
 from .core import (
     RATE, WorkflowIssue, balanced, contract_fields, digest, file_digest, inside, nearest, now, parse_json,
     private_dir, read_bytes, run_dir, scratch, stable_digest, write_json,
@@ -136,8 +136,11 @@ def snapshot(args):
     with protected.working(run, kind, directory):
         plan = draft(run, record, task)
         if faces:
+            checked = None
+            if profile == "balanced" and task.get("snapshot"):
+                _, checked = snapshot_data(run, record, task, task["snapshot"])
             result = face_tracks.analyze(run, record, task, plan, profile, height=task["height"],
-                                         recover=recovery(run, record, task))
+                                         recover=recovery(run, record, task), checked=checked)
         else:
             result = no_faces(run, record, task, plan)
         gaps = sound_gaps(plan)
@@ -161,6 +164,7 @@ def snapshot(args):
             current_task["snapshot"] = key
             p.event(current, args.command, started, task=task["id"], frame_llm_tokens=0,
                     pending_ranges=result["pending_ranges"], reused_cuts=result.get("reused_cuts", 0),
+                    reused_face_cuts=plan.reused_face_cuts,
                     rebound_selectors=result.get("rebound_selectors", 0),
                     unplaced_sound_count=len(gaps))
         if len(json.dumps(result, ensure_ascii=False).encode()) > 768:
@@ -388,6 +392,14 @@ def ready_scope(run, record, task, plan, spans, purpose):
         require(result["status"] == "ready", result["reason"] or "coverage_required",
                 review=result["status"] == "review")
         return result
+    if purpose == "mask_check" and not edit.acting(plan, spans[0][0], spans[-1][1]):
+        # Include both sides of dissolves, overlay inputs, J/L cuts and caption speech.
+        sources = {library.label(c.entry) for c in face_tracks.review_layers(plan, spans)}
+        for a, b in spans:
+            sources.update(source for source, _, _ in coverage.used_tracks(plan, a, b))
+            first, last = nearest(a / plan.fps * RATE), nearest(b / plan.fps * RATE)
+            sources.update(library.label(c.entry) for c in plan.clips if c.s0 < last and first < c.s1)
+        return {"pending": [], "sources": sorted(sources)}
     return {"pending": [], "sources": labels(plan)}
 
 
@@ -420,15 +432,17 @@ def extract(run, body):
             past = protected.revive_direct(run, "revisions", directory, room / "frozen", rendition=home)
             require(past.sealed == src["binding_sha256"], "parent_changed")
             plan = past.plan
-            masks = []
             require(not plan.face_binding["pending"], "mask_review", review=True)
         else:
             plan = draft(run, record, task)
             require(src["edit"] == plan.digest, "snapshot_changed")
-            report = face_tracks.analyze(run, record, task, plan, profile, height=fmt["height"],
-                                         recover=recovery(run, record, task))
-            masks = report["masks"]
         spans = ranges(body["ranges"], plan.frames)
+        masks = []
+        if purpose != "supplement":
+            report = face_tracks.analyze(run, record, task, plan, profile, height=fmt["height"],
+                                         recover=recovery(run, record, task),
+                                         review_spans=spans if purpose == "mask_check" else None)
+            masks = report["masks"]
         if purpose == "mask_check":
             masks = [m for m in masks if any(a <= m["from_frame"] < m["to_frame"] <= b for a, b in spans)]
             require(masks, "mask_proposal_required")
@@ -470,6 +484,10 @@ def extract(run, body):
             latest = p.pick(current, task["id"])
             require(extract_source(run, current, latest, body) == src and key not in current["extracts"]
                     and not os.path.lexists(home), "extract_changed")
+            if purpose != "supplement":
+                require(latest == task and current["limits"] == record["limits"]
+                        and face_tracks.confirmations(current, latest, profile)
+                        == face_tracks.confirmations(record, task, profile), "assignment_changed")
             require(ready_scope(run, current, latest, plan, spans, purpose) == scope, "scope_changed")
             protected.unchanged(directory, plan)
             p.recheck(run, current, scope["sources"])

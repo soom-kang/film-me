@@ -62,7 +62,23 @@ For `--changes`, Workshop narrows the earlier evidence by actual picture times b
 
 The selected Director can compare a newly permitted balanced observation's `picture.content_id` and source `sound.content_id` against their own inspected material separately. Refer only to matching samples and record the current ID and actual scope inspected. Edit picture comparisons require current masks or no mask request. Sample equality does not establish intervening frames, sound or the actual output. Never open expired folders.
 
-Source `sound.shortfall_pts` lists the requested PTS left uncovered by the returned interval. Compare adjacent windows and try a narrow overlapping sound-only request within the grant. If the endpoint persists, stop repeating and leave the gap unverified. Exclusions need the user's decision and a `limits` record.
+`phase:page_check` indicates a failure after issuance and before returning the page. Keep `completed` and first-page `skipped`. After repairing a temporary failure such as `source_unreadable`, reopen at `page_offset` if still authorized under the same conditions.
+
+During issuance or page checks, `source_changed` triggers `replan_required:true` even before the source register updates. Whenever this flag is set, Workshop returns an empty `completed` list and reports the number of completed windows in `completed_count`. Discard the old `cursor` and recheck the assignment, limits and current revision.
+
+### Resolve gaps before editing
+
+Source `sound.shortfall_pts` lists the requested PTS left uncovered by the returned interval. The `tail_ms` hint appears only in the response, preserving receipt and sample identity across Pilot comparisons.
+
+During an overview or survey, `sound.tail_ms` gives an outward-rounded source interval when a successful return stops short of the recorded sound end. Check `shortfall_pts` against adjacent windows and retry once with a different start within the grant, using `--no-picture --sound`. A result with no samples cannot locate the last good tick. Report the exact residual and rounding to the owner before creating `edit.json` or `coverage.json`. A repeated endpoint proves neither silence nor permission to omit it. Follow [the sound-tail procedure](BALANCED.md#sound-tails) after a user decision.
+
+### Revisiting material
+
+At page entry and before returning a page, Workshop checks the full assignment. Each window rechecks the session, grants, limits and bytes of the source register and applicable edit files. Only identical contents within the page can reuse prior parsing. The requested file, base sources and current edit dependencies are checked again, including on cache hits.
+
+The selected balanced Director may add `--compare` to `survey --compact` when revisiting personally inspected material. It adds a nullable `picture_content_id` column and the available source `sound.content_id`. An exact repeat of a fully covered transcript in the same Director's latest matching adopted `base` returns `transcript.same_as` (prior evidence ID) and `segment_count`. Workshop checks the original receipt, source version, interval, sound fingerprint and text.
+
+New, changed, partially covered or unindexed transcripts retain their text. The text also stays visible for sound shortfalls or when the current assignment excludes pictures in the earlier bundle. The current `observation.json` always contains the requested result. Reopen it if uncertain. Cite the current evidence and record the actual inspection. This display option leaves the cursor and issuance unchanged.
 
 <a id="ranges"></a>
 
@@ -113,6 +129,8 @@ A required listening gap needs a valid listening record and Director judgment be
 <a id="report"></a>
 
 ## Read the owner report
+
+`coverage --run ID --compact` reads adopted records and the source register without opening media, refreshing tasks or verifying content. It reports counts, `pending_by_reason`, `mix_count`, `progress_only:true` and `verified:false`. A complete ledger still returns `2 review` with `coverage_verification_required`. Blocked records return `3 blocked`. Use the full command for missing spans and handoff.
 
 ```bash
 .venv/bin/python -m workshop coverage --run example

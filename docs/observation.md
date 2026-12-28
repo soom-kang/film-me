@@ -1,6 +1,6 @@
 # Reading an observation
 
-**English** · [한국어](observation.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.2
+**English** · [한국어](observation.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.3
 
 Start a v8 survey of explicitly assigned sources with `survey --assigned --compact`. Read sheets in time order and use `observe` to narrow down unclear dialogue or reactions. Initial owner observations, Audience and permitted WAV requests use `observe`. Contract 1.4 retains its original `observe` procedure. See [coverage](../workshop/COVERAGE.md#ranges) for linking source evidence to keep and drop decisions.
 
@@ -51,9 +51,13 @@ For `S001`, record the transcribed words and the delayed expression separately. 
 
 ## Source evidence in 1.5
 
+Use `observe --overview` for the first owner or Audience window. For repeat work the selected balanced Director can add [`--compare`](../workshop/COVERAGE.md) to `survey --compact`. Check current IDs, changed text and gaps. A transcript marked `same_as` keeps its full text in the current observation. Resolve [unreadable sound tails](../workshop/BALANCED.md#sound-tails) before editing. Only the user can exclude them.
+
+Use `coverage --compact` for an owner progress question. The counts include adopted work only. Full `coverage` and final output checks remain required.
+
 Use [ordered sheets](../workshop/COVERAGE.md#evidence) on the first pass. Use `observe --overview` for one window, `survey --assigned` for explicit grants, `survey --sources` for a subset and `survey --edit` for the Director's own edit. With `--compact`, read `columns` and find each window at `observations/<id>/` in the assignment. Otherwise use `path`. Open each sheet and inspect individual PNGs at cuts, expressions, masks and small lettering. Each window's `observation.json` retains the detail fields above. The selected balanced Director can use `--seen` or `--changes` on source sheets. Inspect `picture.references` for omitted tiles and open the full PNGs if the earlier review is unclear. A skipped tile never decides coverage.
 
-Keep first-page `skipped` from `survey --assigned` even on an issuance error. Check `completed` and resume at the failed `offset` with unchanged permissions and settings. Leave both the receipt and the observation files in place.
+Keep first-page `skipped` from `survey --assigned` even on an issuance error. Check `completed` and resume at the failed `offset` with unchanged permissions and settings. Reopen at `page_offset` for `phase:page_check`. With `replan_required:true` discard the cursor and check the assignment and permissions first. Leave both the receipt and the observation files in place.
 
 For edit pictures, check [`face_preview`](../workshop/FACES.md) for each window, shared across a compact page. For `snapshot`, match the ID to the current mask preview. A `draft` omits automatic masks and is for composition only. Source observations and sound-only results omit this field. Simple edit survey spans compose only selected frames. `--sound` checks the pre-encode mix. Inspect detailed joins with `observe --edit` and verify the delivery file separately.
 
@@ -69,4 +73,4 @@ Frames never equal continuous playback, and created files never prove inspection
 
 ## Keep reading
 
-[What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/observation.md) · [Inputs each session can open](models.md) · [Moment notes](../style/MOMENT.md) · [Workshop CLI and edit.json](../workshop/README.md)
+[What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/observation.md) · [Inputs each session can open](models.md) · [Moment notes](../style/MOMENT.md) · [Workshop CLI and edit.json](../workshop/README.md)

@@ -62,7 +62,23 @@ v8에서 `observe`에 `--overview`를 붙이면 해당 창의 표본을 순서�
 
 선택된 감독은 새로 허용된 balanced 관찰의 `picture.content_id`와 원본 `sound.content_id`를 자신이 이미 살핀 자료와 트랙별로 비교할 수 있습니다. 일치하는 표본만 이전 판단을 참조하고 지금 받은 ID와 실제 확인 범위를 적습니다. 편집 화면은 현재 가림이 적용됐거나 가림 요청이 없을 때만 비교합니다. 표본 일치로 사이 프레임이나 소리, 실제 출력까지 확인하지 않습니다. 만료된 폴더를 열지 않습니다.
 
-원본 `sound.shortfall_pts`는 요청 범위에서 실제 반환 구간을 뺀 PTS 목록입니다. 이웃 창을 대조하고 허용된 소리만 좁게 겹쳐 재요청합니다. 같은 끝점에서 멈추면 반복을 중단하고 남은 부분을 미확인으로 적습니다. 제외에는 사용자 결정과 `limits` 기록이 필요합니다.
+`phase:page_check`는 창 발급 뒤 페이지를 반환하기 전의 오류입니다. `completed`와 첫 페이지의 `skipped`를 보관합니다. `source_unreadable` 등 일시적인 오류를 고치고 권한과 조건이 같으면 `page_offset`부터 다시 엽니다.
+
+창 발급이나 페이지 확인 중 `source_changed`가 발생하면 원본 목록이 갱신되기 전에도 `replan_required:true`가 적용됩니다. 이 표시가 있으면 Workshop은 `completed`를 빈 목록으로 돌려주고 완료한 창 수를 `completed_count`에 남깁니다. 기존 `cursor`를 버리고 배정·제한과 현재 판을 다시 확인합니다.
+
+### 편집 전에 끝소리 확인
+
+원본 `sound.shortfall_pts`는 요청 범위에서 실제 반환 구간을 뺀 PTS 목록입니다. `tail_ms`는 응답에만 표시하므로 이전 시안과 비교할 때 발급 기록이나 표본 지문이 바뀌지 않습니다.
+
+모음이나 조사에서 소리를 일부 받았지만 기록된 끝에 도달하지 못하면 `sound.tail_ms`에 누락된 원본 구간이 나옵니다. 시작 시각은 밀리초 단위로 내리고 끝 시각은 올립니다. 이웃 창의 `shortfall_pts`를 대조한 뒤 허용 범위 안에서 시작점을 바꿔 `--no-picture --sound`로 한 번 더 확인합니다. 표본이 전혀 없으면 마지막 유효 시각을 알 수 없습니다. `edit.json`이나 `coverage.json`을 쓰기 전에 실제 누락 구간과 밀리초로 표시한 범위의 차이를 owner에게 알립니다. 끝점이 같아도 무음이나 제외 허락으로 해석하지 않습니다. 사용자가 결정한 뒤 [끝소리 처리 절차](BALANCED.ko.md#sound-tails)를 따릅니다.
+
+### 같은 자료를 다시 볼 때
+
+Workshop은 페이지 시작과 반환 직전에 전체 배정을 검사합니다. 매 창에서 세션과 배정, 제한을 확인하고 원본 목록과 해당 편집표의 바이트를 대조합니다. 같은 페이지에서 일치하는 내용만 해석 결과를 재사용합니다. 캐시를 쓸 때도 요청한 원본, 기준 판의 원본과 현재 편집의 의존 파일을 확인합니다.
+
+선택된 balanced 감독은 직접 살핀 자료를 다시 볼 때 `survey --compact`에 `--compare`를 붙일 수 있습니다. `picture_content_id` 열에는 값이 없으면 null이 들어가며 원본 소리에 지문이 있으면 `sound.content_id`도 표시합니다. 같은 감독이 최근 채택한 `base`에서 구간 전체를 조사했고 전사가 같으면 `transcript.same_as`에 이전 근거 ID, `segment_count`에 문장 수가 나옵니다. Workshop이 발급 기록·원본 판·구간·소리 지문·문구를 대조합니다.
+
+새 전사, 변경분, 일부만 확인한 구간, 소리가 누락된 창, 색인이 없는 구간은 본문을 표시합니다. 이전에 함께 발급한 화면을 현재 배정에서 볼 수 없어도 본문을 표시합니다. 현재 `observation.json`에는 요청한 결과를 그대로 남깁니다. 모호하면 열어서 확인하고 현재 근거 ID와 실제로 살핀 범위를 기록합니다. 표시 옵션은 발급과 cursor에 영향을 주지 않습니다.
 
 <a id="ranges"></a>
 
@@ -113,6 +129,8 @@ Scout와 Close look은 자기 `packets/NAME/` 아래에 `coverage.json`을 씁�
 <a id="report"></a>
 
 ## Owner가 집계를 읽는 법
+
+`coverage --run ID --compact`는 채택 기록과 원본 목록으로 건수, `pending_by_reason`, `mix_count`, `progress_only:true`, `verified:false`를 돌려줍니다. 원본 파일을 열거나 작업을 갱신하거나 내용을 검증하지 않습니다. 기록이 모두 갖춰져도 `2 review`와 `coverage_verification_required`가 나오며 차단 사유가 있으면 `3 blocked`입니다. 미결 구간 확인과 인계에는 전체 명령을 씁니다.
 
 ```bash
 .venv/bin/python -m workshop coverage --run example

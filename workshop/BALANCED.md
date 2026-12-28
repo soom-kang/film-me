@@ -1,12 +1,12 @@
 # Workshop 1.5 · Balanced Preview
 
-**English** · [한국어](BALANCED.ko.md) · [Workshop contract](README.md) · 1.5.2
+**English** · [한국어](BALANCED.ko.md) · [Workshop contract](README.md) · 1.5.3
 
 Only the original Coordinator session (owner) issues production commands and records decisions. The Director writes the assigned edit and requests analysis. The user works in chat. In this chapter `workshop` means `.venv/bin/python -m workshop` from the Film Me root. Replace example IDs and paths with actual records. Wait for each handoff.
 
 ## Start and resume
 
-Use matching Film Flow and Film Me `1.5.2`, workflow `v8`, contract `1.5`, engine `7`, no `mode`. Check the installed package, project and Orca instructions and the live `gpt-6.3-astra xhigh` Coordinator before starting. Hold new starts on any mismatch. Keep older Runs on their original installation, sessions and workspace. Do not edit seals or move approvals.
+Use matching Film Flow and Film Me `1.5.3`, workflow `v8`, contract `1.5`, engine `7`, no `mode`. Check the installed package, project and Orca instructions and the live `gpt-6.3-astra xhigh` Coordinator before starting. Hold new starts on any mismatch. Keep older Runs on their original installation, sessions and workspace. Do not edit seals or move approvals.
 
 | Owner command | Purpose |
 | --- | --- |
@@ -25,6 +25,18 @@ Use matching Film Flow and Film Me `1.5.2`, workflow `v8`, contract `1.5`, engin
 2. Submit `action=brief` with `requested_at` (ISO timestamp with offset or `"unknown"`), new `brief_revision` and nonempty `requirements`. Each requirement has a unique `id`, applicable `profiles` from `pilot`, `micro`, `balanced`, `conform`, and nonempty `target` and `evidence` text. Include full-film obligations on both full profiles where applicable. Use separate IDs for required demonstrations. For a specific effect include `requirements[].effect` as `caption` (emphasis), `kinetic`, `sfx`, `zoom`, `transition` (including cutaways), `location` (pin) or `title` (without a pin). Omit it for a story judgment. Give candidates a neutral description.
 3. Optional fields are `source`, `direction_notes`, `sfx_ids`, `face_roles` and `privacy`. Omit `sfx_ids` for the [local vlog shortlist](EFFECTS.md#preparing-vlog-sounds) on a new film’s first Brief. Provide specific allowed IDs to replace it, or `[]` and no SFX obligation to disable cues. Pass only the returned `presets` and `sfx` choices to candidates. `face_roles` and `privacy` default to empty. In a couple’s vlog, add the established male partner’s role to `face_roles` for standard face-only masking. Each explicit stronger mask exception needs `role, source_revision, time_base, start_pts, end_pts`. Use a new Brief revision for changes.
 4. For the default `$film-flow` direction the Coordinator includes separate requirements for the six treatments above on `pilot`, `balanced` and `conform`. Add the highlight opening and `title` separately on the two full profiles only. Scope `micro` to the combination under discussion. Apply explicit requests and limits first. Never record defaults as user quotes or approvals.
+
+<a id="sound-tails"></a>
+
+### Sound tails during the first survey
+
+Pause issuance and obtain the user's exact exclusion first. The owner can include `narrow_task` (the active task ID) in `action=limits`. Preserve all previous `sources` in order, `models` and `external:true`. Append one `track:"sound"` row per affected alias with its reason and a single `ranges` interval from inside the current grant through the registered sound end in ms. Leave a nonempty grant. A missing tail stays pending until the user decides.
+
+This applies only to the selected, bound, live balanced Director with unchanged direction and policy, no base, no draft, no coverage file and no affected adopted dependency. Success returns `narrowed.task` and `narrowed.sound` keyed by source revision. The ledger stores the former grants, exclusions and time. Reconnecting shows `narrowed_at`. Keep the same session, Dispatch and request. Deliver only the revised bounds to that Director, discard the old cursor and resume with the affected sources and remaining work. Keep valid receipts. Replace any request that crossed the restriction, including its picture if it was a mixed request. Old files do not confer access.
+
+An audio stream that starts late retains its valid opening requests. A request crossing the excluded sound or a picture referencing that request through earlier sheets cannot serve as evidence. Workshop drops these references from `--seen` and issues the required pictures. On `excluded_sound_receipt` cite a new ID within the current grant.
+
+If ineligible, Workshop still applies valid limits and reports affected assignments in `stop_and_cancel`. A null `narrowed` does not authorize resumption. Recover a lost response by repeating the last identical `limits` request while the same conditions hold. Never revive an expired request. Use the usual cancellation and new assignment route if needed.
 
 ### Time and usage
 

@@ -1,6 +1,6 @@
 # 최종 영상 파일 확인하기
 
-[English](delivery.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.2
+[English](delivery.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.3
 
 v8의 기본 납품물은 1080p25 `output/film-flow/RUN_ID/rNN/aNN/master.mp4` 한 편입니다. 별도 자막 파일, 챕터와 짧은 편집은 요청할 때만 만듭니다.
 
@@ -57,4 +57,4 @@ v8의 기본 납품물은 1080p25 `output/film-flow/RUN_ID/rNN/aNN/master.mp4` �
 
 ## 함께 읽기
 
-[승인과 수정](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/production.ko.md) · [작업공간과 기록](workspace.ko.md) · [중단된 로컬 작업 복구](recovery.ko.md)
+[승인과 수정](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/production.ko.md) · [작업공간과 기록](workspace.ko.md) · [중단된 로컬 작업 복구](recovery.ko.md)

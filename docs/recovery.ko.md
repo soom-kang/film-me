@@ -1,6 +1,6 @@
 # 제작이 멈췄을 때 이어 가는 법
 
-[English](recovery.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.2
+[English](recovery.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.3
 
 렌더나 도구 실행이 멈추면 Film Me는 `input/`의 읽기 전용 원본, 이미 완료한 모든 편집, 시안, 시사본, 납품본과 무관한 장면을 그대로 보존합니다. 원인을 해결한 뒤 완료된 파일을 덮어쓰지 않고 영향을 받은 가장 좁은 지점에서 재개합니다.
 
@@ -21,10 +21,11 @@ Film Me 루트에서 실행하는 `.venv/bin/python -m workshop`을 아래에서
 
 ## 실패 원인과 안전한 재개 지점
 
-| v1.5.2에서 멈춘 지점 | 보존할 내용 | 이어 갈 작업 |
+| v1.5.3에서 멈춘 지점 | 보존할 내용 | 이어 갈 작업 |
 |---|---|---|
-| `survey` 도중 중단 | `completed`의 결과와 첫 페이지의 `skipped` | 배정과 조건이 그대로면 같은 `cursor`와 실패한 `offset`으로 잇습니다. 응답을 받지 못한 페이지는 `page_offset`부터 봅니다. |
-| 원본 소리가 늘 같은 시각에서 끊김 | 실제 반환 구간과 `shortfall_pts` | 이웃 구간을 대조한 뒤 반복 요청을 멈춥니다. 복구하거나 사용자가 제외를 결정할 때까지 미확인으로 둡니다. |
+| 권한과 입력이 같은 상태에서 `survey` 중단 | `completed`, `cursor`와 첫 페이지의 `skipped` | 읽기 오류를 고친 뒤 발급 중이었다면 실패한 `offset`부터 잇습니다. `phase:page_check` 오류 또는 응답 유실은 `page_offset`부터 다시 엽니다. |
+| 발급·페이지 확인 중 원본 교체 등으로 `replan_required:true` 표시 | `completed_count`와 중단 사유 | Workshop이 이전 경로를 숨깁니다. 기존 `cursor`를 버리고 원본 판, 배정과 제한을 확인한 뒤 남은 작업을 다시 계획합니다. |
+| 원본 소리가 늘 같은 시각에서 끊김 | 실제 반환 구간과 `shortfall_pts`, 표시된 경우 `tail_ms` | 이웃 구간과 대조하고 시작을 바꿔 소리만 한 번 더 요청합니다. 복구하거나 [사용자가 제외를 결정](../workshop/BALANCED.ko.md#sound-tails)할 때까지 미확인으로 둡니다. |
 | FFmpeg 244 | 편집표와 소리 믹스, 완료한 출력 | 60프레임을 넘고 별도 장면 합성이나 그림 장식이 없는 구간은 Workshop이 60프레임 이하로 나눠 한 번 재처리합니다. 실제 연결점을 봅니다. `segment_failed`이면 해당 범위와 원인을 확인합니다. |
 
 자세한 절차는 [조사 재개](../workshop/COVERAGE.ko.md)와 [출력 복구](../workshop/BALANCED.ko.md)를 따릅니다.
@@ -57,4 +58,4 @@ Film Me 루트에서 실행하는 `.venv/bin/python -m workshop`을 아래에서
 
 ## 함께 읽기
 
-[작업 재개와 재제작](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/recovery.ko.md) · [작업공간과 기록](workspace.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md) · [이전 계약으로 재개하기](legacy.ko.md)
+[작업 재개와 재제작](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/recovery.ko.md) · [작업공간과 기록](workspace.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md) · [이전 계약으로 재개하기](legacy.ko.md)

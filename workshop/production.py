@@ -337,7 +337,9 @@ def told(task):
     """Coordinator에게 돌려줄 상태. 지시문과 파일 정보는 되풀이하지 않는다."""
     return {"task": task["id"], "role": task["role"], "state": task["state"],
             "session": task["session"], "output": task["output"], "cuts": sorted(task["cuts"]),
-            "expired": task["expired"], "adopted": task["adopted"]}
+            "expired": task["expired"], "adopted": task["adopted"],
+            **({"narrowed_at": task["sound_narrowings"][-1]["at"]}
+               if task.get("sound_narrowings") else {})}
 
 
 def summary(record):
@@ -384,10 +386,14 @@ def laid(cut):
             if isinstance(row, dict) and isinstance(row.get("source"), str)]
 
 
-def cuts_of(run, place):
-    """판에 적힌 컷마다의 편집 revision, 컷과 오버레이가 실제로 쓰는 원본의 ID와 버전, 읽은 편집."""
+def edit_bytes(run, place):
     home = f"{BASE}/{run}/{place}"
-    edit = parse_json(read_bytes(inside(f"{home}/edit.json", home), "edit.json"), "edit.json")
+    return read_bytes(inside(f"{home}/edit.json", home), "edit.json")
+
+
+def cuts_of(run, place, *, data=None):
+    """판에 적힌 컷마다의 편집 revision, 컷과 오버레이가 실제로 쓰는 원본의 ID와 버전, 읽은 편집."""
+    edit = parse_json(edit_bytes(run, place) if data is None else data, "edit.json")
     versions, loose = edit.get("sources"), edit.get("effects", [])
     sequences = edit.get("sequences")
     if (not isinstance(versions, dict) or not isinstance(loose, list) or not isinstance(sequences, list)
@@ -752,13 +758,13 @@ def cut_media(book, versions, cut):
         yield source(name), {"picture": "all", "sound": []}
 
 
-def grounds(run, record, base, names, inputs, *, book=None):
+def grounds(run, record, base, names, inputs, *, book=None, data=None):
     """기준 판에서 이 요청이 기대는 컷과 원본. cuts를 적지 않았으면 판 전체다.
 
     만료와 제한을 볼 때만 쓰고, 맡길 자료인 inputs에는 더하지 않는다. 같은 원본의 새 버전을 sources로 함께
     맡겼으면 옛 버전이 바뀐 것은 이미 아는 일이므로 새 버전만 지켜본다.
     """
-    rows, versions, edit = cuts_of(run, base)
+    rows, versions, edit = cuts_of(run, base, data=data)
     if not all(isinstance(item, str) and item in rows for item in names):
         raise WorkshopError("기준 판에 없는 컷이 있습니다.")
     if book is None:
@@ -1067,9 +1073,78 @@ def cancel(run, record, body):
     return finish(task, "cancelled", False)
 
 
+def narrow_survey(run, record, book, limits, task_id):
+    """Keep a bound first survey only for explicit, additive sound tail exclusions."""
+    from .guard import extent, merge, subtract
+    from .workflow import live, policy
+
+    prior = record["limits"]
+    start = len(prior["sources"])
+    extra = limits["sources"][start:]
+    if (limits["sources"][:start] != prior["sources"]
+            or not limits["external"] or not prior["external"]
+            or prior["models"] != limits["models"] or not isinstance(task_id, str)
+            or task_id != record.get("active_edit")):
+        return None
+    task = pick(record, task_id)
+    live(record, task)
+    approval = next((a for a in record["approvals"] if a["approval"] == 1), None)
+    if (task.get("profile") != "balanced" or not task["dispatch"] or task["base"]
+            or task["cuts"] or task.get("basis") or task.get("snapshot") or task["ended_at"]
+            or task["adopted"] is not None or task["output"] in record["edits"]
+            or not approval or stable_digest(approval) != task["direction"]
+            or policy(record["brief"], "balanced") != task["policy"]):
+        return None
+    home = inside(f"{BASE}/{run}/{task['output']}", f"{BASE}/{run}")
+    if not home.is_dir() or {"edit.json", "coverage.json"}.intersection(os.listdir(home)):
+        return None
+    if limits == prior:
+        # Recover a lost response without reapplying or broadening the grant.
+        history = task.get("sound_narrowings")
+        if not history or history[-1]["limits"] != stable_digest(limits):
+            return None
+        changed = history[-1]["before"]
+        return {"task": task_id, "sound": {row["source"]: row["sound"] for row in task["inputs"]
+                                            if row["source"] in changed}}
+    if not extra:
+        return None
+    # Do not retain an assignment that depends on a newly invalid decision.
+    if any(other["adopted"] and not other["expired"] and any(
+            barred(limits, {"id": row["source"].partition("/")[0]}, row)
+            for row in [*other["inputs"], *leaned(other)]) for other in record["tasks"]):
+        return None
+    grants = {row["source"]: row for row in task["inputs"]}
+    changed = {}
+    for item in extra:
+        if item.get("track") != "sound" or item["ranges"] == "all" or len(item["ranges"]) != 1:
+            return None
+        entry = library.find(book, item["source"])
+        source = library.label(entry)
+        row, span = grants.get(source), extent(entry, "sound")
+        a, b = item["ranges"][0]
+        if (not row or not span or source in changed or row["revision"] != entry["revision"]
+                or not span[0] < a < b == span[1]):
+            return None
+        # "all" also permits mixed windows beginning before the first audio tick.
+        # Preserve the entire original request domain outside the exact exclusion.
+        before = [list(library.limits(entry))] if row["sound"] == "all" else merge(row["sound"])
+        if not any(lo < a and b <= hi for lo, hi in before):
+            return None
+        changed[source] = {**row, "sound": subtract(before, [[a, b]])}
+    revised = [changed.get(row["source"], row) for row in task["inputs"]]
+    if any(barred(limits, {"id": row["source"].partition("/")[0]}, row) for row in revised):
+        return None
+    # Keep the original request identity. Each receipt is checked against the live grants.
+    task.setdefault("sound_narrowings", []).append({
+        "at": now(), "limits": stable_digest(limits), "excluded": extra,
+        "before": {key: grants[key]["sound"] for key in changed}})
+    task["inputs"] = revised
+    return {"task": task_id, "sound": {key: row["sound"] for key, row in changed.items()}}
+
+
 def limit(run, record, body):
     """사용자가 정한 제한 전체를 바꿔 적고, 이미 보낸 요청 가운데 어긋나는 것을 알린다."""
-    shape(body, {"sources", "models", "external"})
+    shape(body, {"sources", "models", "external"}, {"narrow_task"} if v8(record) else ())
     rows, book = [], library.load_book(run)
     if (not isinstance(body["sources"], list) or type(body["external"]) is not bool
             or not isinstance(body["models"], list) or not worded(*body["models"])):
@@ -1093,7 +1168,15 @@ def limit(run, record, body):
         rows.append({"source": item["source"], "ranges": span or "all", **reason})
     limits = {"sources": rows, "models": body["models"], "external": body["external"]}
     previous = record["limits"]
+    narrowed = None
+    if "narrow_task" in body:
+        try:
+            narrowed = narrow_survey(run, record, book, limits, body["narrow_task"])
+        except (WorkshopError, OSError):
+            # An optimization must never prevent a valid restriction from taking effect.
+            narrowed = None
     record["limits"], hit = limits, []
+    expired = {t["id"] for t in waiting(record) if t["expired"]}
     for task in waiting(record):
         banned = not {task["model"], task["model"].split()[0]}.isdisjoint(limits["models"])
         if banned or not limits["external"] or any(
@@ -1105,7 +1188,12 @@ def limit(run, record, body):
     if v8(record) and limits != previous:
         from .workflow import update_limits
         update_limits(run, record)
-    return {"limits": limits, "stop_and_cancel": hit}
+        hit.extend(t["id"] for t in waiting(record)
+                   if t["expired"] and t["id"] not in expired and t["id"] not in hit)
+    result = {"limits": limits, "stop_and_cancel": hit}
+    if "narrow_task" in body:
+        result["narrowed"] = narrowed if narrowed and narrowed["task"] not in hit else None
+    return result
 
 
 # 사용자의 결정

@@ -1,6 +1,6 @@
 # 필요한 구간에서만 얼굴 가리기
 
-[English](face-blur.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.2
+[English](face-blur.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.3
 
 **계약 1.5**에서는 Brief에 가릴 역할만 적습니다. 두 주인공의 관계가 확인된 브이로그에서는 남자 주인공의 얼굴만 기본 강도로 가려 대화와 함께 나온 장면을 살립니다. 성별이나 외모만으로 역할을 추정하지 않습니다. 대상이 없으면 `presence`와 `face_blur`를 생략합니다. 가림은 출력 화면에만 적용됩니다. 모델은 원본을 볼 수 있으므로 전송 제한부터 적용하세요.
 
@@ -14,6 +14,8 @@
 필드, 실행 환경과 수동 대안, 복구는 [얼굴 가림 명세](../workshop/FACES.ko.md)와 [owner의 확인](../workshop/BALANCED.ko.md)을 보세요. 명령 성공만으로 충분히 가려졌다고 판단할 수 없습니다.
 
 ## 수정판에서 다시 볼 컷
+
+같은 balanced 배정에서 한 편집판의 수동 가림 제안을 구간별로 나눠 한 번의 `mask_check`에 담습니다. 각 구간은 25 fps로 모든 프레임을 봅니다. 판단을 기록한 뒤 편집 전체에 `face-track`을 다시 실행합니다. 구도와 원본 프레임, 권한, 추적 조건, 확인 기록이 모두 같은 컷은 처리 결과를 재사용할 수 있습니다. 상세 통계는 이 컷 수(`reused_face_cuts`)와 이전 채택본에서 이어받은 컷 수(`reused_cuts`)를 구분합니다.
 
 owner는 `task --run ID --analysis BASIS --pending --compact`로 남은 컷을 찾고 상세 근거와 실제 화면을 대조합니다. 여러 결정을 `confirm_faces`로 함께 기록해도 각 구간의 확인은 필요합니다.
 

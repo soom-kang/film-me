@@ -123,7 +123,9 @@ def parser():
     item.add_argument("--cuts", nargs="+", help="--analysis에서 이 컷들의 트랙만 반환")
     item.add_argument("--pending", action="store_true", help="--analysis에서 미결 컷만 묶어 반환")
     item.add_argument("--compact", action="store_true", help="--metrics 합계 또는 --pending 사유별 컷 목록만 표시")
-    command("coverage", "v1.5 owner의 전체 조사 현황")
+    item = command("coverage", "v1.5 owner의 전체 조사 현황")
+    item.allow_abbrev = False
+    item.add_argument("--compact", action="store_true", help="원본 재검사 없이 채택 기록의 미결 건수만 조회")
     for name in ("face-track", "snapshot"):
         item = command(name, "v1.5 활성 감독의 편집 스냅샷 및 선택 구간 가림 분석")
         item.allow_abbrev = False
@@ -155,6 +157,7 @@ def parser():
     item.add_argument("--offset", type=int, default=0, help="다음 관찰 창의 번호. 맨 처음은 0")
     item.add_argument("--cursor", help="이전 페이지 또는 중단 시 받은 조사 조건 식별자")
     item.add_argument("--compact", action="store_true", help="공통 필드를 한 번만 표시한 관찰 목록")
+    item.add_argument("--compare", action="store_true", help="본편 감독의 --compact에 지문을 표시하고 같은 전사만 축약")
     item.add_argument("--seen", nargs="+", help="본편 감독이 이번 배정에서 이미 본 원본 근거 ID")
     item.add_argument("--changes", action="store_true", help="채택한 기준 판과 같은 원본 표본은 모음에서 참조")
     item.add_argument("--fps", type=int, default=1, help="초당 1~24장")
@@ -495,6 +498,8 @@ def direct(args):
         if command in ("snapshot", "face-track"):
             return profiles.snapshot(args)
         if command == "coverage":
+            if args.compact:
+                return coverage.progress(run)
             with production.ledger(run, wait=True) as record:
                 return coverage.report(run, record)
         if command == "neutral":

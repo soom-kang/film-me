@@ -1,12 +1,12 @@
 # Workshop CLI and edit contract
 
-**English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.2
+**English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.3
 
 Use this reference for Workshop commands, task fields, `edit.json`, returned values and recovery. The Coordinator and assigned workers run the commands. The user requests and approves the film in chat.
 
 ## Contract 1.5 · Balanced Preview
 
-Use the paired Film Flow and Film Me `1.5.2` in an authorized workspace with workflow `v8`, Workshop contract `1.5`, engine `7` and a verified Orca `gpt-6.3-astra xhigh` Coordinator. No `mode`. For an existing film, retain its original versions, owner, sessions and workspace.
+Use the paired Film Flow and Film Me `1.5.3` in an authorized workspace with workflow `v8`, Workshop contract `1.5`, engine `7` and a verified Orca `gpt-6.3-astra xhigh` Coordinator. No `mode`. For an existing film, retain its original versions, owner, sessions and workspace.
 
 These chapters of the Workshop contract define the v8 commands and fields. They take precedence over older examples.
 
@@ -17,10 +17,13 @@ These chapters of the Workshop contract define the v8 commands and fields. They 
 
 For v8 first passes use [`survey` or `observe --overview`](COVERAGE.md). Apply [`confirm_faces` and `reuse_faces`](FACES.md) only to individually reviewed ranges. The owner reads [`task --budget` and `task --metrics`](BALANCED.md) for elapsed time and reported usage.
 
-- `survey --run ID --task TASK (--assigned | --sources ALIAS ... | --edit --from-ms START --to-ms END) [--fps N] [--sound [--no-picture] [--transcribe]] [--seen ID ...] [--changes] [--compact] [--cursor TOKEN --offset N]`
+- `survey --run ID --task TASK (--assigned | --sources ALIAS ... | --edit --from-ms START --to-ms END) [--fps N] [--sound [--no-picture] [--transcribe]] [--seen ID ...] [--changes] [--compact [--compare]] [--cursor TOKEN --offset N]`
+- `coverage --run ID [--compact]`
 - `task --run ID --analysis BASIS [--pending [--compact]] [--cuts CUT ...]`
 - `task --run ID --budget`
 - `task --run ID --metrics [--compact]`
+
+In 1.5.3 the selected balanced Director can [compare repeated material](COVERAGE.md) with `survey --compact --compare`. Use [`limits.narrow_task`](BALANCED.md#sound-tails) only for user-approved sound tail exclusions during the initial survey. `coverage --compact` reports progress. Run full `coverage` before handoff and inspect the actual output. On an earlier installation use only its documented commands.
 
 Use `--seen` and `--changes` only on the selected balanced Director's source picture requests, including `observe --source` with `--overview`. See [coverage](COVERAGE.md) for paging, references and edit sampling, and [handoff](BALANCED.md) for `result.handoff`, `usage.cache_write`, recovery and `shown.value.delivered_at`.
 

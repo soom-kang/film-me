@@ -1,12 +1,12 @@
 # Workshop 1.5 · Balanced Preview
 
-[English](BALANCED.md) · **한국어** · [Workshop 명세](README.ko.md) · 1.5.2
+[English](BALANCED.md) · **한국어** · [Workshop 명세](README.ko.md) · 1.5.3
 
 작품을 시작한 Coordinator 세션(owner)이 제작 명령을 실행하고 결정을 기록합니다. 감독은 배정된 편집표를 쓰고 분석을 요청합니다. 사용자는 채팅에서 진행합니다. 이 장에서 `workshop`은 Film Me 루트의 `.venv/bin/python -m workshop`입니다. 예시 ID와 경로는 실제 기록으로 바꾸고 각 인계가 끝난 뒤 다음 명령을 실행하세요.
 
 ## 시작과 재개
 
-Film Flow와 Film Me `1.5.2`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 씁니다. `mode`는 없습니다. 시작 전에 설치된 Skill과 프로젝트·Orca 진입 지침, 실제 `gpt-6.3-astra xhigh` Coordinator를 대조하세요. 다르면 새 제작을 보류합니다. 이전 작품은 원래 설치본, 세션과 작업공간에서 이어 갑니다. 계약 표시를 고치거나 승인을 옮기지 않습니다.
+Film Flow와 Film Me `1.5.3`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 씁니다. `mode`는 없습니다. 시작 전에 설치된 Skill과 프로젝트·Orca 진입 지침, 실제 `gpt-6.3-astra xhigh` Coordinator를 대조하세요. 다르면 새 제작을 보류합니다. 이전 작품은 원래 설치본, 세션과 작업공간에서 이어 갑니다. 계약 표시를 고치거나 승인을 옮기지 않습니다.
 
 | owner 명령 | 용도 |
 | --- | --- |
@@ -25,6 +25,18 @@ Film Flow와 Film Me `1.5.2`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 
 2. `action=brief`에 `requested_at`(시차를 포함한 ISO 시각 또는 `"unknown"`), 새 `brief_revision`, 비어 있지 않은 `requirements`를 넣습니다. 요구마다 고유 `id`, `pilot`, `micro`, `balanced`, `conform` 중 적용할 단계 목록 `profiles`, 내용이 있는 `target`과 `evidence`를 적습니다. 두 전편 모두에 적용될 요구는 두 프로필에 넣고 필수 시연마다 ID를 나눕니다. 특정 효과 요구에는 `requirements[].effect`에 `caption`(강조), `kinetic`, `sfx`, `zoom`, `transition`(Cutaway 포함), `location`(핀), `title`(핀 없음) 중 하나를 지정합니다. 이야기 판단에는 이 필드를 생략합니다. 후보에게는 중립적으로 정리한 요구만 전합니다.
 3. 선택 필드는 `source`, `direction_notes`, `sfx_ids`, `face_roles`, `privacy`입니다. 새 작품의 기본 [브이로그 효과음](EFFECTS.ko.md#브이로그-효과음-준비)을 쓰려면 첫 Brief의 `sfx_ids`를 생략합니다. 특정 목록은 허용 ID로 지정하고, 효과음을 끄려면 `[]`로 지정한 뒤 해당 요구도 뺍니다. 두 감독에게는 반환된 `presets`와 `sfx` 선택지만 줍니다. `face_roles`와 `privacy`는 기본값이 빈 목록입니다. 두 사람의 브이로그에서 남자 주인공이 확인되면 해당 역할을 `face_roles`에 넣어 얼굴만 기본 강도로 가립니다. 강한 가림을 명시한 예외마다 `role, source_revision, time_base, start_pts, end_pts`가 필요합니다. 변경할 때는 새 Brief 판을 씁니다.
 4. `$film-flow`의 기본 연출에서는 Coordinator가 위 여섯 효과를 `pilot`, `balanced`, `conform`에 각각 독립된 요구로 넣습니다. 오프닝과 `title`은 두 전편에만 따로 기록합니다. `micro`에는 비교할 조합만 요청합니다. 별도 요청과 제한을 먼저 적용하며, 기본 연출을 사용자 발언이나 승인으로 기록하지 않습니다.
+
+<a id="sound-tails"></a>
+
+### 최초 조사 중 끝소리 제외
+
+발급을 잠시 멈추고 사용자가 정한 제외 구간부터 확인합니다. owner는 `action=limits`에 `narrow_task`로 현재 작업 ID를 적을 수 있습니다. 기존 `sources`의 순서와 내용, `models`와 `external:true`를 유지합니다. 해당 별칭마다 `track:"sound"` 한 행을 추가하고 사유와 `ranges` 한 구간을 적습니다. 시작은 배정 구간 안, 끝은 등록된 소리의 마지막 경계인 ms이며 배정 구간 일부가 남아야 합니다. 사용자가 결정할 때까지 누락 구간은 미결입니다.
+
+선택된 balanced 감독이 세션과 Dispatch에 연결돼 있고 방향과 정책이 유효한 진행 중 배정에만 적용합니다. 기준 판, 초안, 조사 파일, 영향을 받는 채택 결과가 없어야 합니다. 성공하면 `narrowed.task`와 원본 판별 `narrowed.sound`를 반환합니다. 이전 배정 범위·제외 사유·시각을 기록하고 재연결 시 `narrowed_at`을 보여 줍니다. 같은 세션·Dispatch·요청을 유지합니다. 변경된 범위만 감독에게 알리고 이전 cursor를 버린 뒤 해당 원본과 남은 조사부터 이어갑니다. 유효한 근거를 유지하고 제한과 겹치는 요청은 다시 발급합니다. 화면과 소리를 함께 요청했다면 화면도 새로 발급합니다. 과거 파일이 남아 있어도 접근 권한은 늘지 않습니다.
+
+소리가 늦게 시작하는 파일도 처음부터 요청한 유효한 구간을 보존합니다. 제외된 소리와 겹친 요청이나 그 요청을 간접 참조한 화면은 근거로 쓸 수 없습니다. Workshop은 `--seen`에서 해당 참조를 빼고 필요한 화면을 다시 발급합니다. `excluded_sound_receipt`가 나오면 현재 범위로 다시 발급한 ID를 씁니다.
+
+조건이 맞지 않아도 유효한 제한은 적용되며 영향을 받는 작업은 `stop_and_cancel`에 나옵니다. `narrowed`가 null이면 그 값으로 재개하지 않습니다. 응답이 유실되면 같은 조건에서 마지막 `limits` 요청을 그대로 보내 현재 범위를 다시 받을 수 있습니다. 만료된 요청은 되살리지 않고 필요하면 기존 취소·재배정 절차를 따릅니다.
 
 ### 시간과 사용량
 

@@ -269,7 +269,7 @@ def sheet(room, result):
     return digest(encoded.tobytes()), originals
 
 
-def summary(result):
+def summary(result, *, entry=None):
     """대사를 한 번만 돌려준다. 단어 시각과 100ms별 음량은 observation.json에 남긴다."""
     picture, sound = result["picture"], result["sound"]
     brief = {k: v for k, v in result.items() if k not in ("picture", "sound")}
@@ -280,6 +280,13 @@ def summary(result):
         if key in picture:
             brief["picture"][key] = picture[key]
     track = {k: v for k, v in sound.items() if k not in ("levels", "transcript")}
+    # This hint belongs to the response only. Do not change existing Pilot receipts or hashes.
+    if entry and entry["audio"] and sound["status"] == "ok" and sound.get("shortfall_pts"):
+        info = entry["audio"]
+        tick, stop = sound["shortfall_pts"][-1]
+        if stop == info["end_pts"]:
+            first = math.floor((tick * Fraction(info["time_base"]) - library.origin(entry)) * 1000)
+            track["tail_ms"] = [first, library.coverage(entry, "audio")[1]]
     if levels := sound["levels"]:
         track["peak_rms_dbfs_1s"] = [
             max((r["rms_dbfs"] for r in levels[i:i + 10] if r["rms_dbfs"] is not None), default=None)

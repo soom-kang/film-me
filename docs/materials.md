@@ -1,6 +1,6 @@
 # When to use an editing technique
 
-**English** · [한국어](materials.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.2
+**English** · [한국어](materials.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.3
 
 Film Me lists seven techniques (`M01`–`M07`). After looking at the footage, the Director can use one, adapt it or leave it out. You can describe the effect you want in chat without choosing each technique.
 

@@ -4,7 +4,7 @@ import itertools
 import sys
 from types import SimpleNamespace
 
-from . import edit_samples, library, observe, production, protected, render
+from . import coverage, edit_samples, library, observe, production, protected, render
 from .core import (
     Busy, ExecutionError, WorkflowIssue, WorkshopError, digest, direct_record, lock, run_dir, safe_name,
     stable_digest,
@@ -26,10 +26,9 @@ def windows(start, end, size, *, seam=0):
 
 def source_windows(args, batch):
     # Sound boundaries never move the picture grid. Combine only identical requests.
-    grants = production.source_scope(batch.task["inputs"])
     for alias in args.sources:
         entry = batch.entries[alias]
-        given = grants[library.label(entry)]
+        given = batch.grants[library.label(entry)]
         tracks = {}
         for kind, stream in (("picture", "video"), ("sound", "audio")):
             if (args.no_picture if kind == "picture" else not args.sound):
@@ -86,15 +85,21 @@ def page(args):
         task = observe.assignment(args, record)
         if not production.v8(record) or not task:
             raise WorkshopError("survey는 계약 1.5의 연결한 작업에서만 씁니다.")
+        if args.compare and (not args.compact or task.get("profile") != "balanced"
+                             or task["role"] != "director" or task["session"] != record["director"]):
+            raise WorkshopError("--compare는 선택된 본편 감독의 survey --compact에만 씁니다.")
         size = 30000 if args.no_picture else min(30000, 48000 // args.fps)
-        batch = SimpleNamespace(task=task, limits=record["limits"], plan=None, size=size,
-                                refs=observe.references(args, record, task), skipped=[])
+        batch = SimpleNamespace(task=task, owner=record["owner"], limits=record["limits"],
+                                catalog={}, entries=None, plan=None, size=size,
+                                grants=production.source_scope(task["inputs"]), skipped=[])
         if args.edit:
-            target, _ = observe.observation_target(args, directory, record, task)
+            target, _ = observe.observation_target(args, directory, record, task, batch=batch)
+            batch.entries = target.used
         else:
-            grants = production.source_scope(task["inputs"])
+            grants = batch.grants
             allowed = {label.partition("/")[0] for label in grants}
-            batch.entries = observe.inputs(args.run, record, task, library.load_book(args.run))
+            book = library.load_book(args.run, page=batch.catalog)
+            batch.entries = observe.inputs(args.run, record, task, book, batch=batch)
             if args.assigned:
                 args.sources = []
                 for label, grant in grants.items():
@@ -110,6 +115,7 @@ def page(args):
                                         message="현재 배정에 요청한 트랙이 없습니다.")
             if any(safe_name(s, "원본 ID") not in allowed for s in args.sources):
                 raise WorkshopError("배정받은 원본 ID만 지정하세요.")
+        batch.refs = observe.references(args, record, task, book=batch.catalog["book"])
     inputs = (["edit", digest(target.data), task.get("snapshot"), args.from_ms, args.to_ms] if args.edit
               else [[name, library.identity(batch.entries[name])] for name in args.sources])
     if batch.refs:
@@ -137,11 +143,13 @@ def page(args):
     return batch, selected
 
 
-def compact(rows, args):
+def compact(rows, args, repeated):
     """모음 경로를 ID로 한 번만 표시한다. 소리 누락과 복구한 연결점은 숨기지 않는다."""
     columns = ["id", "from_ms", "to_ms", "picture", "referenced", "sound"]
     if not args.edit:
         columns.insert(1, "source")
+    if args.compare:
+        columns.append("picture_content_id")
     result = {"columns": columns, "windows": [], "clock": rows[0]["clock"],
               "fps": None if args.no_picture else args.fps}
     if args.edit:
@@ -158,9 +166,18 @@ def compact(rows, args):
             if sound.get("peak_rms_dbfs_1s"):
                 track["peak_rms_dbfs"] = max(
                     (v for v in sound["peak_rms_dbfs_1s"] if v is not None), default=None)
-            if sound["transcript"]["status"] != "not_requested":
-                track["transcript"] = sound["transcript"]
+            speech = sound["transcript"]
+            tag = sound.get("content_id")
+            if args.compare and tag:
+                track["content_id"] = tag
+            if tag in repeated:
+                track["transcript"] = {"status": speech["status"], "same_as": repeated[tag],
+                                       "segment_count": len(speech["segments"])}
+            elif speech["status"] != "not_requested":
+                track["transcript"] = speech
         row.extend([item["from_ms"], item["to_ms"], count, picture.get("referenced", 0), track])
+        if args.compare:
+            row.append(picture.get("content_id"))
         result["windows"].append(row)
         if item.get("recovered_segments"):
             result.setdefault("recovered_segments", []).extend(item["recovered_segments"])
@@ -169,35 +186,75 @@ def compact(rows, args):
     return result
 
 
+def needs_replan(error, item, batch):
+    # The reader can detect a replacement before the CLI updates the source register.
+    if isinstance(error, WorkflowIssue) and error.reason == "source_changed":
+        return True
+    try:
+        with lock(run_dir(item.run), wait=True):
+            _, record, task = observe.binding(item, batch=batch)
+            library.load_book(item.run, page=batch.catalog)
+            if task["base"] and production.edit_bytes(item.run, task["base"]) != batch.base_data:
+                raise WorkshopError("기준 편집이 바뀌었습니다.")
+            if item.edit:
+                protected.same_edit(batch.target.directory, batch.plan)
+                protected.same_tools(batch.tools)
+            if batch.refs and batch.refs.prior and coverage.picture_base(record, task) != batch.refs.prior:
+                raise WorkshopError("기준 판이 바뀌었습니다.")
+    except (WorkshopError, OSError, KeyError, TypeError, ValueError):
+        return True
+    return False
+
+
+def interruption(error, item, batch, current):
+    """Preserve recovery offsets, but never return paths for an invalidated page."""
+    if needs_replan(error, item, batch):
+        current.update(replan_required=True, completed_count=len(current["completed"]), completed=[])
+    if isinstance(error, WorkflowIssue):
+        error.fields.update(current)
+        return error
+    if isinstance(error, Busy):
+        return WorkflowIssue("unknown", "request_in_progress", **current)
+    if isinstance(error, ExecutionError):
+        return WorkflowIssue("failed", "local_execution", **current, retryable=False, message=str(error))
+    if isinstance(error, OSError):
+        return WorkflowIssue("failed", "local_io", **current, errno=error.errno,
+                             retryable=error.errno in (4, 11, 35, 60))
+    if isinstance(error, WorkshopError):
+        reason = "survey_changed" if current.get("replan_required") else "survey_stopped"
+        return WorkflowIssue("blocked", reason, **current, message=str(error))
+    return WorkflowIssue("failed", type(error).__name__, **current, retryable=False)
+
+
 def collect(args):
     """Do not resubmit completed windows after a local failure. Never print stale media on error."""
     batch, selected = page(args)
-    rows = []
-    for index, item in enumerate(selected[:PAGE], args.offset):
-        current = {"page_offset": args.offset, "offset": index, "cursor": batch.cursor,
-                   "interval_ms": [item.from_ms, item.to_ms],
-                   "completed": [r["path"] for r in rows]}
-        if batch.skipped and not args.offset:
-            current["skipped"] = batch.skipped
-        try:
+    rows, repeated = [], {}
+    current = {"page_offset": args.offset, "cursor": batch.cursor, "completed": []}
+    if batch.skipped and not args.offset:
+        current["skipped"] = batch.skipped
+    try:
+        for index, item in enumerate(selected[:PAGE], args.offset):
+            current.update(offset=index, interval_ms=[item.from_ms, item.to_ms])
             rows.append(observe.collect(item, batch=batch))
-        except WorkflowIssue as error:
-            error.fields.update(current)
-            raise
-        except Busy:
-            raise WorkflowIssue("unknown", "request_in_progress", **current) from None
-        except ExecutionError as error:
-            raise WorkflowIssue("failed", "local_execution", **current, retryable=False,
-                                message=str(error)) from None
-        except OSError as error:
-            raise WorkflowIssue("failed", "local_io", **current, errno=error.errno,
-                                retryable=error.errno in (4, 11, 35, 60)) from None
-        except WorkshopError as error:
-            raise WorkflowIssue("blocked", "survey_stopped", **current, message=str(error)) from None
-        except Exception as error:
-            # Match the CLI's last-resort failure without losing the completed windows.
-            raise WorkflowIssue("failed", type(error).__name__, **current, retryable=False) from None
-    result = compact(rows, args) if args.compact else {"windows": rows}
+            current["completed"].append(rows[-1]["path"])
+        # On a final check failure reopen the same page, never skip to the next page.
+        current.update(offset=args.offset, phase="page_check",
+                       interval_ms=[selected[0].from_ms, item.to_ms] if args.edit else None)
+        with lock(run_dir(args.run), wait=True):
+            target, record, book = observe.observation_state(item, batch=batch)
+            library.assert_current(args.run, batch.entries.values())
+            if batch.refs and batch.refs.prior and coverage.picture_base(record, batch.task) != batch.refs.prior:
+                raise WorkshopError("표본을 참조한 기준 판이 달라졌습니다.")
+            if args.edit:
+                if batch.target != target or batch.tools != protected.tools():
+                    raise WorkshopError("묶음 관찰 중 편집이나 도구가 바뀌었습니다.")
+                protected.unchanged(target.directory, batch.plan)
+            elif args.compare and args.transcribe:
+                repeated = coverage.repeated_speech(args.run, record, book, batch.task, rows)
+        result = compact(rows, args, repeated) if args.compact else {"windows": rows}
+    except Exception as error:
+        raise interruption(error, item, batch, current) from None
     if batch.skipped and not args.offset:
         result["skipped"] = batch.skipped
     return {**result, "cursor": batch.cursor,

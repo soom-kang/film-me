@@ -1,10 +1,10 @@
 # 첫 작품을 준비하는 법
 
-[English](getting-started.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.2
+[English](getting-started.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.3
 
-Film Me 1.5.2는 허용된 Apple silicon Mac의 별도 작업공간에 준비합니다. 새 작품을 시작하기 전에 Film Flow Skill, Orca 진입 지침, Film Me 프로젝트 지침을 맞추세요. 기존 Run은 원래 설치본에서 이어 갑니다.
+Film Me 1.5.3은 허용된 Apple silicon Mac의 별도 작업공간에 준비합니다. 새 작품을 시작하기 전에 Film Flow Skill, Orca 진입 지침, Film Me 프로젝트 지침을 맞추세요. 기존 Run은 원래 설치본에서 이어 갑니다.
 
-새로 설치할 때는 [Film Me v1.5.2 소스](https://github.com/soom-kang/film-me/releases/tag/v1.5.2)와 [Film Flow v1.5.2 패키지](https://github.com/soom-kang/film-flow/releases/tag/v1.5.2)를 함께 받으세요. Film Flow의 `.zip`과 `.skill` 중 하나만 설치합니다. [기존 설치본 보관과 전역 설치](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/setup.ko.md)에 따라 작업공간에서 실제로 불러오는 버전을 확인하세요.
+새로 설치할 때는 [Film Me v1.5.3 소스](https://github.com/soom-kang/film-me/releases/tag/v1.5.3)와 [Film Flow v1.5.3 패키지](https://github.com/soom-kang/film-flow/releases/tag/v1.5.3)를 함께 받으세요. Film Flow의 `.zip`과 `.skill` 중 하나만 설치합니다. [기존 설치본 보관과 전역 설치](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/setup.ko.md)에 따라 작업공간에서 실제로 불러오는 버전을 확인하세요.
 
 [관리자가 준비할 도구](#관리자가-준비할-도구) · [Python 준비](#python-준비) · [촬영 폴더를 지정하고 작품 요청하기](#촬영-폴더를-지정하고-작품-요청하기) · [첫 응답과 중단 조건](#첫-응답과-중단-조건) · [편집 전 참고 기록](#편집-전-참고-기록)
 
@@ -28,7 +28,7 @@ Film Me 1.5.2는 허용된 Apple silicon Mac의 별도 작업공간에 준비합
 | 구분 | 준비 항목 |
 | --- | --- |
 | 기본 호스트 | Apple silicon macOS, Python 3.12.x, `uv`, `ffmpeg-full`, `ffplay` (`libass`, `zimg`, `libx264`), Swift 도구 |
-| 워크플로 | Film Flow 1.5.2 (workflow `v8`, 계약 `1.5`, 엔진 `7`, `mode` 없음), Orca (`orca-cli`, `orchestration`) |
+| 워크플로 | Film Flow 1.5.3 (workflow `v8`, 계약 `1.5`, 엔진 `7`, `mode` 없음), Orca (`orca-cli`, `orchestration`) |
 | 모델 | Coordinator `gpt-6.3-astra xhigh`, 독립된 두 Director (`gpt-6.3-astra xhigh`와 `claude-opus-5-6 xhigh`) |
 | 선택 항목 | `mlx_whisper`와 `mlx-community/whisper-large-v3-mlx`, 오프라인 렌더 VM (새 TSX·HTML용), `private/gazetteer.tsv`, `style/`, `research/`, `workshop/materials/` |
 
@@ -72,7 +72,7 @@ Coordinator는 Orca에서 `gpt-6.3-astra xhigh` 세션을 확인하고 계약 `1
 
 아래 조건에 걸리면 진행을 멈춥니다.
 
-- Orca가 `gpt-6.3-astra xhigh`를 확인하지 못하거나 Film Flow와 Film Me 버전이 `1.5.2`과 다릅니다. Brief를 보존하고 필요한 세션이나 버전을 알립니다.
+- Orca가 `gpt-6.3-astra xhigh`를 확인하지 못하거나 Film Flow와 Film Me 버전이 `1.5.3`과 다릅니다. Brief를 보존하고 필요한 세션이나 버전을 알립니다.
 - 감독 한 명이라도 쓸 수 없으면 로컬 준비를 계속하고 비교를 보류합니다. 임의로 모델을 바꾸지 않습니다.
 - 사용자 제한으로 필수 장면·효과가 막히거나 쓸 원본이 하나도 없습니다. 열리지 않는 허용 파일은 복구하거나 사용자가 명시적으로 제외할 때까지 전편 조사에서 미결로 둡니다.
 
@@ -84,8 +84,8 @@ Coordinator는 Orca에서 `gpt-6.3-astra xhigh` 세션을 확인하고 계약 `1
 
 ## 편집 전 참고 기록
 
-이 절차는 계약 `1.0`~`1.3`으로 시작한 기존 Run의 **재개 전용**입니다. 해당 Run은 `run.json`을 고치지 않고 원래 버전과 규칙으로만 이어 갑니다. 새 `1.5.2` Run에는 편집 전 참고 기록이 필요 없으며, `style/`이나 `research/` 메모가 있더라도 지정되거나 선택된 감독에게만 전달합니다.
+이 절차는 계약 `1.0`~`1.3`으로 시작한 기존 Run의 **재개 전용**입니다. 해당 Run은 `run.json`을 고치지 않고 원래 버전과 규칙으로만 이어 갑니다. 새 `1.5.3` Run에는 편집 전 참고 기록이 필요 없으며, `style/`이나 `research/` 메모가 있더라도 지정되거나 선택된 감독에게만 전달합니다.
 
 ## 함께 읽기
 
-[Film Flow 설치와 시작](https://github.com/soom-kang/film-flow/blob/v1.5.2/docs/setup.ko.md) · [촬영분 열기](ingest.ko.md) · [개인정보와 전송 제한](privacy.ko.md)
+[Film Flow 설치와 시작](https://github.com/soom-kang/film-flow/blob/v1.5.3/docs/setup.ko.md) · [촬영분 열기](ingest.ko.md) · [개인정보와 전송 제한](privacy.ko.md)

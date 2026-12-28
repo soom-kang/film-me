@@ -132,13 +132,21 @@ def trusted(entry, stored=False, direct=False, *, hashed=False):
     return entry
 
 
-def load_book(run):
+def load_book(run, *, page=None):
     number = contract(run)
     path = run_dir(run) / "sources.json"
     stored, direct = number in CONTRACTS, number in DIRECT_CONTRACTS
-    book = {}
-    if path.exists() or path.is_symlink():
-        book = parse_json(read_bytes(path, "sources.json"), "sources.json")
+    data = read_bytes(path, "sources.json") if path.exists() or path.is_symlink() else None
+    if page is not None:
+        # Only a single v8 survey page may reuse a parsed book. Reopen the file
+        # every time, even if its stat hints have not changed.
+        if number != BALANCED or data is None:
+            raise WorkshopError("묶음 관찰의 원본 목록을 확인할 수 없습니다.")
+        if page:
+            if page["run"] != run or page["data"] != data:
+                raise WorkshopError("묶음 관찰 중 원본 목록이 바뀌었습니다.")
+            return page["book"]
+    book = parse_json(data, "sources.json") if data is not None else {}
     for key in ("sources", "failures"):
         rows = book.setdefault(key, [])
         if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
@@ -157,6 +165,8 @@ def load_book(run):
                 raise WorkshopError("미결 원본의 로컬 별칭과 등록 사유를 확인하세요.")
     if direct and len({label(entry) for entry in book["sources"]}) != len(book["sources"]):
         raise WorkshopError("sources.json에 번호와 버전이 같은 원본이 두 번 있습니다.")
+    if page is not None:
+        page.update(run=run, data=data, book=book)
     return book
 
 
