@@ -22,6 +22,20 @@ Workshop은 요청 항목을 먼저 미결로 남깁니다. 각 파일을 로컬
 - 관찰과 배정 전에 사용자 제한을 적용합니다. `limits` 작업은 제한 목록 전체를 교체합니다. 각 원본 항목에 비어 있지 않은 `reason`을 적습니다. 확인된 입력은 `S001` 같은 원본 ID를 쓰고, 미결 항목 전체를 뺄 때는 발급된 미결 ID를 씁니다. 등록한 원본에서 `"track":"picture"`나 `"track":"sound"`는 한 트랙만 제한합니다. `track`을 생략하면 둘 다 제한합니다. 전체 길이는 `ranges`를 생략하고, 부분 제외는 비어 있지 않은 원본 ms의 시작 포함·끝 제외 구간 쌍을 씁니다. 배정마다 화면과 소리 허용 범위는 따로 제한합니다.
 - 감독이 `drop`을 선택해도 관찰 근거와 현재 원본 판이 필요합니다. 사용자가 명시적으로 제외한 범위만 조사 대상에서 빠집니다.
 
+<a id="listening"></a>
+
+## 팔레트 3의 청취와 구간 결정
+
+1.5.7로 시작한 작품에 적용합니다. 1.5.6과 이전 버전에는 아래 동작과 필드를 보내지 않습니다. 모든 구간은 끝을 포함하지 않습니다. 원본 별칭과 판은 `source` 하나로 적습니다. 요청·참조 ID는 Workshop 이름 규칙을 따르는 로컬 식별자입니다. 원본, 응답 본문, 파일 경로, 전사문은 넣지 않습니다.
+
+1. 진행자는 실제 수신자·목적·원본 판·트랙·범위에 대한 현재 사용자의 허용과, 해당 세션에서 소리를 반환하고 응답 근거를 대조할 수 있는 도구를 확인합니다. 먼저 허용된 Scout 한 명, 좁은 추가 조사에는 Close look을 씁니다. 전편 확대 후 선택된 `balanced` 감독도 자기 배정에서 직접 들을 수 있습니다. owner 최초 관찰, 시안·조합본, Opus에는 WAV를 주지 않습니다. Audience는 시사본만 봅니다. 한 제공사에 준 허락을 다른 역할·제공사에 옮기지 않습니다.
+2. 진행자의 `task --run ID --file FILE`에서 `action=update`에 실제 `id, session, reported_model, reported_effort`를 연결합니다. 원본 청취에는 `audio_tool`과 `audio_scope={decision_ref,purpose,sources}`를 함께 적습니다. `purpose=source_listening`입니다. 각 항목은 `{source,stream,sound}`입니다. `stream`은 등록 응답의 `tracks.sound.stream` 정수입니다. `sound`는 기존 소리 배정 안의 `all` 또는 밀리초 구간 목록입니다. 촬영 시각 공유는 별도 `capture_scope={decision_ref,sources}`이며 `sources`는 허용한 판들의 문자열 목록입니다. 두 범위 모두 기본값은 공유 안 함입니다. 허락이 끝나면 해당 범위를 `null`로 철회합니다. `unknown`이면 접근을 일시 중지합니다. 상태를 `running`으로 바꾼 뒤에도 자동으로 복구되지 않습니다. 같은 세션과 모델을 확인하고 같은 범위를 다시 연결하세요. 청취에는 원래 도구도 함께 지정합니다. 같은 배정의 철회된 범위 재개, 도구 교체나 확대는 허용하지 않습니다. 이미 채택한 자료 제한은 `limits`에 반영합니다.
+3. 청취자는 `observe --run ID --task TASK --source ALIAS --from-ms START --to-ms END --no-picture --sound --audio`를 사용합니다. 원본별 처음부터 30초 이하 인접 창을 듣고 말 경계만 필요한 만큼 겹칩니다. 빈 전사와 현장음도 포함합니다. `survey`로 WAV를 요청하거나 편집 소리로 대체하지 않습니다. 첫 스트림만 표현할 수 있어 복수 소리 스트림이 대상이면 `blocked / audio_stream_scope`입니다. 소리 없는 자료는 화면만 조사합니다.
+4. 진행자가 허용된 도구 원 응답에서 해당 세션의 호출, 실제 오디오 블록, 발급 관찰과 원본 PTS를 직접 대조합니다. 이 기능을 갖춘 호스트 연결은 확인 필요입니다. 대조 수단이 없거나 작업자의 전언·WAV·경로만 있으면 등록을 보내지 않고 `blocked / audio_return_unavailable`로 보고합니다. 진행자가 대조한 경우에만 `action=listen_returns`의 `id,task,items`를 보냅니다. 각 항목은 `{evidence_id,response_ref,tool_call_ref,block_index,start_pts,end_pts}`입니다. 블록 번호는 0부터 셉니다. 한 블록당 고유한 응답 참조 하나를 쓰고, 실제로 일치한 발급 범위만 기록합니다. 진행자, 시각, 세션, 도구, 결정 참조는 장부에서 정합니다. 같은 요청의 재접수는 원래 결과를 돌려줍니다. 다른 내용에 같은 요청·참조·세션 내 호출 블록을 쓰면 `return_conflict`입니다. 등록은 담당 진행자의 대조 기록입니다. Workshop이 외부 수신이나 이해를 증명하지 않습니다.
+5. 배정의 `moments.md`에 `### NOTE_ID` 독립 제목과 비어 있지 않은 단락으로 시각·질문·대답·웃음·여운·불명을 적습니다. `coverage.json`의 `method=heard` 행에 `return_refs` 목록과 `note_ref`를 추가하고 두 파일을 제출합니다. 같은 원본·트랙의 해당 행 `evidence`와 연결된 반환과 선언 구간의 교집합에서 `unverified`를 뺍니다. `reviewed`, 전사, 음량, WAV 발급만으로는 청취량이 늘지 않습니다.
+6. 양쪽 시안 연결 후 편집 지시 전, 전편 조사 완료와 누락 복구 후에 진행자가 `action=listen_status,task=TASK`로 조회합니다. 시안만 요청한 경우 공통 배정, 최초부터 전편이거나 전편으로 확대하면 현행 원본 전체에서 사용자 제외만 뺍니다. 유효한 채택 기록에 현재 열린 선택 감독의 청취 초안만 더합니다. 조회로 채택하지 않습니다. `ready` 뒤 편집을 시작합니다. `review / listen_required`는 `pending`에 있는 PTS만 복구합니다. `blocked / audio_unavailable`이면 허락·도구·배정을 해결합니다. 한 표본도 임의로 버리지 않습니다. [끝소리 처리](BALANCED.ko.md#sound-tails)에서 시작만 바꾸는 재시도는 한 번입니다. 사용자 제외와 갱신 없이는 범위를 줄이지 않습니다.
+7. 감독은 명시적인 `decisions`의 `range_id,decision,reason`에 필요하면 `start_pts,end_pts`를 함께 적습니다. `keep` 또는 `drop`은 허용된 관찰 범위 안에 둡니다. 생략하면 유효 행 전체입니다. 같은 판의 같은 위치에서 판단이 어긋나면 `decision_conflict`, 판단이 없으면 `decision_required`로 보완합니다. 다음 판의 판단은 명시한 부분에만 앞섭니다. 관찰자 메모를 복제하지 않습니다. 인계 전 전량 청취와 전편 감독 판단을 각각 충족하고 채택 후 `coverage --run ID`로 원본까지 확인합니다. `--compact`는 진행 조회입니다.
+
 <a id="evidence"></a>
 
 ## 관찰 근거 발급

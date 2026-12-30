@@ -1,14 +1,14 @@
 # Film Me guides
 
-**English** · [한국어](README.ko.md) · [Film Me](../README.md) · 1.5.6 · [v1.5.6 release notes](updates-v1.5.6.md)
+**English** · [한국어](README.ko.md) · [Film Me](../README.md) · 1.5.7 · [v1.5.7 release notes](updates-v1.5.7.md)
 
-For new films, follow the [direction guide](creative-direction.md) and [delivery checklist](delivery.md#story-checks). Install [Film Flow v1.5.6](https://github.com/soom-kang/film-flow/releases/tag/v1.5.6) alongside Film Me.
+For new films, follow the [direction guide](creative-direction.md) and [delivery checklist](delivery.md#story-checks). Install [Film Flow v1.5.7](https://github.com/soom-kang/film-flow/releases/tag/v1.5.7) alongside Film Me.
 
 <a id="find-an-answer"></a>
 <a id="read-by-topic"></a>
 <a id="reading-paths"></a>
 
-See the [production stages](workflow.md) for the two Pilots, first full cut and approval bundle. Film Me 1.5.6 pairs Film Flow 1.5.6 with workflow v8, Workshop contract 1.5 and engine 7.
+See the [production stages](workflow.md) for the two Pilots, first full cut and approval bundle. Film Me 1.5.7 pairs Film Flow 1.5.7 with workflow v8, Workshop contract 1.5 and engine 7.
 
 | Question | Workshop 1.5 reference |
 |---|---|
@@ -30,9 +30,9 @@ The diagram shows where each reading path starts. For a single task, use the dir
 
 | Goal | Destination |
 | --- | --- |
-| Choose the direction, approve the bundle or accept the Master | [Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/production.md) → [Delivery and acceptance](delivery.md) |
+| Choose the direction, approve the bundle or accept the Master | [Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/production.md) → [Delivery and acceptance](delivery.md) |
 | Check `observe --source`, `--sound`, or `edit.json` | [Workshop CLI and edit.json](../workshop/README.md) |
-| Check the nine stages, roles, or models | [From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/workflow.md) → [Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/models.md) |
+| Check the nine stages, roles, or models | [From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/workflow.md) → [Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/models.md) |
 | Continue existing work | [Workspace and records](workspace.md) → [Resume by contract](legacy.md) |
 
 ## Before continuing
@@ -45,7 +45,7 @@ For a first request, start with [Prepare your first film](getting-started.md). T
 
 **Make a film**
 
-[Prepare your first film](getting-started.md) → [From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/workflow.md) → [Choosing a Pilot](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/directing.md) → [Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/production.md) → [Delivery and acceptance](delivery.md)
+[Prepare your first film](getting-started.md) → [From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/workflow.md) → [Choosing a Pilot](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/directing.md) → [Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/production.md) → [Delivery and acceptance](delivery.md)
 
 - **[Prepare your first film](getting-started.md)** — Prepare a Mac for offline work and send your first chat request.
 - **[Opening footage](ingest.md)** — Check which originals were registered, skipped or changed.
@@ -57,7 +57,7 @@ For a first request, start with [Prepare your first film](getting-started.md). T
 
 **Follow the handoff**
 
-[What Film Flow directs](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/architecture.md) → [Working with Film Me](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/film-me.md) → [Inside Workshop](architecture.md) → [Files across the nine stages](workflow.md)
+[What Film Flow directs](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/architecture.md) → [Working with Film Me](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/film-me.md) → [Inside Workshop](architecture.md) → [Files across the nine stages](workflow.md)
 
 - **[Files across the nine stages](workflow.md)** — Follow a clip from the source list through the edit and into the Master.
 - **[Inside Workshop](architecture.md)** — Locate the code that reads media, records a Run and renders the edit.
@@ -68,7 +68,7 @@ For a first request, start with [Prepare your first film](getting-started.md). T
 
 **Trace an observation**
 
-[Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/models.md) → [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/observation.md) → [Inputs each session can open](models.md) → [Reading observations](observation.md) → [Workshop CLI and edit.json](../workshop/README.md)
+[Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/models.md) → [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/observation.md) → [Inputs each session can open](models.md) → [Reading observations](observation.md) → [Workshop CLI and edit.json](../workshop/README.md)
 
 - **[Reading observations](observation.md)** — Read the time range, returned samples and missing signals for each observation.
 - **[Cuts and timing](editing.md)** — Map source time to edit time and align captions with speech.

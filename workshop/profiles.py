@@ -5,9 +5,10 @@ import os
 from fractions import Fraction
 
 from . import blur, coverage, edit, effects, face_tracks, library, observe, production as p, protected, render
+from . import story_checks
 from .core import (
     RATE, WorkflowIssue, balanced, contract_fields, digest, file_digest, inside, nearest, now, parse_json,
-    private_dir, read_bytes, run_dir, scratch, stable_digest, write_json,
+    private_dir, read_bytes, run_dir, scratch, stable_digest, supports_story, write_json,
 )
 from .workflow import draft, effect_windows, ident, live, policy, ranges, require, requirements
 
@@ -243,15 +244,28 @@ def inputs(run, record, place, profile):
     if place.startswith("revisions/"):
         approval = next((r for r in record["approvals"] if r["approval"] == 1), None)
         require(approval and stable_digest(approval) == task["direction"], "direction_expired")
+    if supports_story(record):
+        from . import listening
+        listening.require_ready(run, record, library.load_book(run), task, submitted=True)
     details = confirmed_details(record, task) if profile == "conform" else []
-    return task, {"task": task["id"], "adoption": task["adoption"], "profile": profile,
-                  "policy": policy(record["brief"], profile), "direction": task.get("direction"),
-                  "snapshot": task.get("snapshot"), "details": details, "edit": given["edit"]["digest"]}
+    config = {"task": task["id"], "adoption": task["adoption"], "profile": profile,
+              "policy": policy(record["brief"], profile), "direction": task.get("direction"),
+              "snapshot": task.get("snapshot"), "details": details, "edit": given["edit"]["digest"]}
+    if supports_story(record):
+        config["story"] = story_checks.binding(task)
+    return task, config
 
 
 def complete(run, record, place, plan):
     if place.startswith("pilot/"):
-        p.recheck(run, record, [i["source"] for i in record["edits"][place]["sources"]])
+        labels_to_check = [i["source"] for i in record["edits"][place]["sources"]]
+        if plan.has_story:
+            from . import listening
+            task = p.pick(record, record["edits"][place]["task"])
+            book = library.load_book(run)
+            listening.require_ready(run, record, book, task, submitted=True)
+            labels_to_check.extend(listening.labels(record, book, task))
+        p.recheck(run, record, labels_to_check)
         return
     result = coverage.report(run, record)
     if result["status"] != "ready":
@@ -261,9 +275,13 @@ def complete(run, record, place, plan):
 
 def movie(plan, target, fmt, a, b):
     plan.display_fps = Fraction(fmt["fps"])
+    previous = len(plan.recovered_segments)
     render.assemble(plan, a, b, "preview", target, protected.segment, (fmt["width"], fmt["height"]))
     target.chmod(0o400)
-    return {"frames": [a, b], **fmt, "fps": str(plan.display_fps), "sha256": file_digest(target)}
+    result = {"frames": [a, b], **fmt, "fps": str(plan.display_fps), "sha256": file_digest(target)}
+    if plan.has_story and previous < len(plan.recovered_segments):
+        result["recovered_segments"] = plan.recovered_segments[previous:]
+    return result
 
 
 def public(row):
@@ -271,6 +289,8 @@ def public(row):
                                    "path", "details", "full_ready", "fallback")}
     if row.get("recovered_segments"):
         result["recovered_segments"] = row["recovered_segments"]
+    if "story_count" in row:
+        result["story_count"] = row["story_count"]
     return result
 
 
@@ -296,7 +316,12 @@ def preview(args):
         data = read_bytes(directory / "edit.json", "edit.json")
         plan = protected.open_direct(run, directory, data)
         require(config["edit"] == plan.digest, "edit_changed")
-        fallback = fmt["fps"] == "25/2" and plan.frames % 2 == 1
+        fallback = None
+        if fmt["fps"] == "25/2":
+            if plan.frames % 2:
+                fallback = "odd_frame_count"
+            elif plan.has_story and story_checks.proxy_missing(task["targets"]):
+                fallback = "story_frame_missing"
         if fallback:
             fmt["fps"] = "25"
         apply_masks(run, record, task, plan, profile, fmt["height"])
@@ -313,7 +338,7 @@ def preview(args):
                 require(inputs(run, current, place, profile)[1] == config, "basis_changed")
                 prior = deliveries.rendered(run, current, place, profile, key)
                 complete(run, current, place, plan)
-                return public(prior) | ({"fallback": "odd_frame_count"} if fallback else {})
+                return public(prior) | ({"fallback": fallback} if fallback else {})
         require(not os.path.lexists(home), "unregistered_output")
         full = movie(plan, made / "preview.mp4", fmt, 0, plan.frames)
         details = []
@@ -327,6 +352,11 @@ def preview(args):
         write_json(made / "timeline.json", {"rev": plan.rev, "edit_sha256": plan.digest,
                    "engine": contract_fields(run)["engine"]} | protected.timeline(plan))
         rendition = {**config, "format": fmt, "render_id": key, "detail_files": details}
+        if plan.has_story:
+            expected = story_checks.output_windows(plan, task["targets"], full)
+            for index, part in enumerate(details):
+                expected.extend(story_checks.output_windows(plan, task["targets"], part, detail_index=index))
+            rendition["story_windows"] = expected
         hashes |= {"task": task["id"], "preview_sha256": full["sha256"], "rendition": rendition,
                    "timeline_sha256": file_digest(made / "timeline.json")}
         write_json(made / "binding.json", protected.bound(plan, kind, hashes))
@@ -337,8 +367,10 @@ def preview(args):
                "purpose": profile if pilot else "full", "duration_ms": plan.frames * 40,
                "format": fmt, "path": protected.placed_at(home / "preview.mp4"), "details": details,
                "preview_sha256": full["sha256"], "binding_sha256": file_digest(made / "binding.json"),
-               "fallback": "odd_frame_count" if fallback else None,
+               "fallback": fallback,
                "full_ready": False, "at": now(), "basis": key}
+        if plan.has_story:
+            row.update(story_count=len(expected), story_windows_sha256=stable_digest(expected))
         if plan.recovered_segments:
             row["recovered_segments"] = plan.recovered_segments
         with p.ledger(run, wait=True, publish=[(made, home)]) as current:
@@ -377,6 +409,9 @@ def extract_source(run, record, task, body):
                 and parent["format"]["fps"] == "25/2", "shown_proxy_required")
         return parent
     live(record, task)
+    if supports_story(record):
+        from . import listening
+        listening.require_ready(run, record, library.load_book(run), task)
     row, _ = snapshot_data(run, record, task, body["basis"])
     require(file_digest(run_dir(run) / task["output"] / "edit.json") == row["edit"], "snapshot_changed")
     if purpose != "mask_check":
@@ -458,7 +493,7 @@ def extract(run, body):
             if plan.has_reactions:
                 _, kept = snapshot_data(run, record, task, src["snapshot"])
                 require(kept["faces"].get("visual") == plan.visual_key, "snapshot_changed")
-        spans = ranges(body["ranges"], plan.frames)
+        spans = ranges(body["ranges"], plan.frames, separate=plan.has_story and purpose in ("interim", "supplement"))
         masks = []
         if purpose != "supplement":
             report = face_tracks.analyze(run, record, task, plan, profile, height=fmt["height"],
@@ -474,7 +509,7 @@ def extract(run, body):
             require(not pending, "mask_review", review=True, pending=pending)
         scope = ready_scope(run, record, task, plan, spans, purpose)
         if purpose != "supplement":
-            protected.settle_look(plan, room / "scene", spans[0][0], spans[-1][1])
+            protected.settle_look(plan, room / "scene", spans[0][0], max(b for _, b in spans))
         made = room / "extract"
         made.mkdir(mode=0o700)
         home = private_dir(run, f"extracts/{place}/{purpose}") / key
@@ -499,6 +534,16 @@ def extract(run, body):
                   "reader": "user" if purpose in ("interim", "supplement") else "internal"}
         if plan.has_reactions and active["reader"] == "user":
             active["effects"] = extract_effects(record, task, plan, active)
+        if plan.has_story and active["reader"] == "user":
+            from . import listening
+            active["targets"] = (story_checks.clipped(task["targets"], spans) if purpose == "supplement"
+                                 else story_checks.interim(plan, spans))
+            active["story_windows"] = [row for i, piece in enumerate(pieces)
+                                       for row in story_checks.output_windows(
+                                           plan, active["targets"], piece, piece_index=i)]
+            active["listening_basis"] = listening.scope_id(listening.scope(
+                record, library.load_book(run), profile, task["inputs"]))
+            active["visual"] = plan.visual_key
         if plan.recovered_segments:
             active["recovered_segments"] = plan.recovered_segments
         write_json(made / "binding.json", active, mode=0o400)
@@ -524,6 +569,7 @@ def extract_result(row):
     return {"status": "review" if check else "ready", "reason": "mask_check_required" if check else None,
             "basis": row["basis"], "extract_id": row["extract_id"], "full_ready": False,
             "reader": row["reader"], "output_confirmed": bool(row.get("checked")),
+            **({"story_count": len(row["story_windows"])} if "story_windows" in row else {}),
             "files": [] if row["purpose"] == "work_segment" else row["pieces"],
             **({"recovered_segments": row["recovered_segments"]} if row.get("recovered_segments") else {}),
             "masks": row["masks"] if check else [],

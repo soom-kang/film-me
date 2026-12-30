@@ -1,6 +1,6 @@
 # 어떤 자료가 외부로 전송될 수 있나요?
 
-[English](privacy.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.6
+[English](privacy.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.7
 
 로컬 Workshop 도구와 스크립트는 네트워크 접속, 다운로드, 업로드, 추가 설치를 하지 않으며, MLX Whisper도 이미 기기에 있는 모델로만 실행합니다. 제작 자료가 외부로 나갈 수 있는 경로는 배정된 모델 세션의 연결뿐이며, 각 세션은 작업에 맞춰 범위를 제한한 표본만 받습니다.
 
@@ -41,4 +41,4 @@ Coordinator는 각 역할에 필요한 원본, 구간, 소리 권한만 배정�
 
 ## 함께 읽기
 
-[영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/observation.ko.md) · [얼굴 가림](face-blur.ko.md) · [작업공간과 기록](workspace.ko.md) · [이전 계약으로 재개하기](legacy.ko.md)
+[영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/observation.ko.md) · [얼굴 가림](face-blur.ko.md) · [작업공간과 기록](workspace.ko.md) · [이전 계약으로 재개하기](legacy.ko.md)

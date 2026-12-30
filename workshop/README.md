@@ -1,12 +1,12 @@
 # Workshop CLI and edit contract
 
-**English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.6
+**English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.7
 
 Use this reference for Workshop commands, task fields, `edit.json`, returned values and recovery. The Coordinator and assigned workers run the commands. The user requests and approves the film in chat.
 
 ## Contract 1.5 · Balanced Preview
 
-Use the paired Film Flow and Film Me `1.5.6` in an authorized workspace with workflow `v8`, Workshop contract `1.5`, engine `7` and a verified Orca `gpt-6.3-astra xhigh` Coordinator. No `mode`. For an existing film, retain its original versions, owner, sessions and workspace.
+Use the paired Film Flow and Film Me `1.5.7` in an authorized workspace with workflow `v8`, Workshop contract `1.5`, engine `7` and a verified Orca `gpt-6.3-astra xhigh` Coordinator. No `mode`. For an existing film, retain its original versions, owner, sessions and workspace.
 
 These chapters of the Workshop contract define the v8 commands and fields. They take precedence over older examples.
 
@@ -15,7 +15,7 @@ These chapters of the Workshop contract define the v8 commands and fields. They 
 - [Edit timing, titles, captions, local effects and sound](EFFECTS.md) · Set `contract` to `"1.5"`, `output` to `{"width":1920,"height":1080,"fps":"25/1"}` and `music` to `[]`. Retain the common cut and PTS fields below.
 - [Face presence, tracking and mask review](FACES.md) · Use the assignment's profile. Use [the offline renderer](renderer/README.md) for new artwork in a full edit.
 
-For v8 use the [kinetic type and fixed pin rules](EFFECTS.md#kinetic-type). Location-only examples below serve earlier contracts. Bind only speech to `captions[]`. Animate the title, subtitle and headings through `style_ref` in `titles[]`. Use `pin:true` for the name after the arrival heading clears. [Inspect the edit and the actual file](../docs/delivery.md#story-checks) for the current revision. From 1.5.6, both Pilots support [bottom reflections and reactions](EFFECTS.md#cut-accents) in `diary[]` and `reactions[]` on main picture cuts. Use `kick` and `bounce` only in `captions[].motion`.
+For v8 use the [kinetic type and fixed pin rules](EFFECTS.md#kinetic-type). Location-only examples below serve earlier contracts. Bind only speech to `captions[]`. Animate the title, subtitle and headings through `style_ref` in `titles[]`. Use `pin:true` for the verified public name and address after the arrival heading clears. [Inspect the edit and the actual file](../docs/delivery.md#story-checks) for the current revision. From 1.5.6, both Pilots support [bottom reflections and reactions](EFFECTS.md#cut-accents) in `diary[]` and `reactions[]` on main picture cuts. Use `kick` and `bounce` only in `captions[].motion`.
 
 For v8 first passes use [`survey` or `observe --overview`](COVERAGE.md). Apply [`confirm_faces` and `reuse_faces`](FACES.md) only to individually reviewed ranges. The owner reads [`task --budget` and `task --metrics`](BALANCED.md) for elapsed time and reported usage.
 
@@ -30,6 +30,12 @@ Since 1.5.5 the selected balanced Director can [compare repeated material](COVER
 Use `--seen` and `--changes` only on the selected balanced Director's source picture requests, including `observe --source` with `--overview`. See [coverage](COVERAGE.md) for paging, references and edit sampling, and [handoff](BALANCED.md) for `result.handoff`, `usage.cache_write`, recovery and `shown.value.delivered_at`.
 
 **Development policy** · Do not create validation or test code, including one-off commands. Preserve source and permission protections during real production. Report errors and unseen or unheard intervals. See the [project rules](../AGENTS.md).
+
+### Where palette 3 applies
+
+Films started with Film Flow and Film Me 1.5.7 use palette 3. Version 1.5.6 retains palette 2. Keep the recorded declaration and original Brief for each existing film. Do not send a new field, action or preset to an earlier Run. The [scope and policy](BALANCED.md#story-scope) apply only when the sealed version supports them.
+
+In 1.5.7 use the [pin and accent fields](EFFECTS.md#story-lettering), [required handoff](BALANCED.md#story-handoff) and [file checks](BALANCED.md#story-output) together. The `story_count` result counts review targets. It does not measure completed checks or quality.
 
 ### Reading the v7 reference
 

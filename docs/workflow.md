@@ -1,6 +1,6 @@
 # Files across the nine stages
 
-**English** · [한국어](workflow.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.6
+**English** · [한국어](workflow.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
 
 <a id="the-harbor-film"></a>
 <a id="one-message"></a>
@@ -19,18 +19,39 @@
 <a id="observation-and-comparison"></a>
 <a id="graphics-and-changes"></a>
 
-Film Flow and Film Me `1.5.6` use workflow `v8`, Workshop contract `1.5` and engine `7` in the selected workspace. Users give goals, limits and three decisions in chat. The original Coordinator runs [Workshop](../workshop/BALANCED.md). Originals stay read-only. Each assigned folder has one writer. Work below is relative to `work/film-flow/RUN_ID/` unless noted.
+Film Flow and Film Me `1.5.7` use workflow `v8`, Workshop contract `1.5` and engine `7` in the selected workspace. Users give goals, limits and three decisions in chat. The original Coordinator runs [Workshop](../workshop/BALANCED.md). Originals stay read-only. Each assigned folder has one writer. Work below is relative to `work/film-flow/RUN_ID/` unless noted.
+
+<a id="accounting"></a>
+
+## Comparing elapsed time and tokens
+
+In 1.5.7 add one row per phase and actor to the existing production notes. Record `phase, start, stop, clock, actor, input_inclusive, cache_read, cache_write, output, known_total, missing_fields`. Distinguish actual `delivery`, recorded `receipt` and older `legacy_record` clocks.
+
+| Phase | Start | Stop |
+| --- | --- | --- |
+| `pilot` | Initial request | Through the response recording first anonymous pair delivery |
+| `before_direction` | Next response | Just before the user's direction request |
+| `balanced` | Original direction request time | Through the response recording first full delivery |
+
+Report overall wall time from the initial request through delivery. Count parallel time once and include waits. Use the user's selection message time even when approval was recorded later. For Pilot-only work count through actual close and mark later phases inapplicable. Separate post-delivery analysis.
+
+- Use authorized per-actor reports. Count each response once and take deltas of cumulative counts. Include owner, listener, assistants, failures, retries and revisions. Check whether cache and reasoning are already included. Total is cache-inclusive input plus output. Subtract cache reads for the read-excluded measure. Missing actors, phases or fields make affected totals `unknown`. Report known subtotals. Never infer tokens or actual viewing from issued media.
+- At handoff or delay read `checkpoint_remaining_s` under `targets_by_finished_minutes` from `task --run ID --budget` and read `task --run ID --metrics --compact` once. Stop optional renders, repeated summaries and extra audience work first on negative remaining time or reaching prior usage. For a hard cap require known remaining allowance and a bounded next request for that resource. Otherwise continue essential investigation and review.
+- Use one sequential listener with concurrent permitted preparation unless contention slows work. Use up to 12 windows per `survey --assigned --compact` page with `cursor,next_offset`. Discard the cursor on a replan signal. For eligible full Director revisits prioritize changes via `--compare`, `--seen` or `--changes`. Narrow with `task --analysis BASIS --pending --compact`, batch pending items by revision and inspect individual evidence. Keep required full review.
+- Match source duration, permissions, listening obligations, output, models and similar waits against the first fully measured comparable run. Separate added listening cost. At maintained quality first check for no increase in elapsed time, total and read-excluded tokens. Claim a simultaneous 10% improvement only when all three unrounded measures are at most 90% of baseline.
+
+For long films also report tokens and elapsed time per permitted source hour. Omit ratios for a zero duration or incomplete measures. Final runtime and effect counts do not determine efficiency or story quality.
 
 ## Stage inputs and outputs
 
 | Stage | Input | Saved files or decision |
 | --- | --- | --- |
-| 1 Brief | Request, time, authorized footage and limits | `brief.md`, transfer notice, restrictions and versioned requirements. Distinguish [teaser, title and story](creative-direction.md#opening) from individual effects. |
+| 1 Brief | Request, time, authorized footage and limits | `brief.md`, initial `listening_scope`, transfer notice, restrictions and versioned requirements. Distinguish [teaser, title and story](creative-direction.md#opening) from individual effects. |
 | 2 Ingest | Source paths | `sources.json` and local content revisions. Keep each unreadable allowed file pending until repaired or explicitly excluded. |
-| 3 Discover | Assigned observations | Find triggers, delayed reactions, travel and wordless scenes. Link evidence and gaps in `coverage.json`. A Scout can continue surveying during the Pilots. Otherwise the selected Director completes discovery after approval 1. |
-| 4 Story | One event and ordered key moments | Both Directors receive the same permitted inputs and times for question, reply and reaction. Keep private preferences and the other cut out. |
-| 5 Pilot | Independent edits under `pilot/NAME/` | Check each output, then show two anonymous copies with a timetable. Record the selected direction as Approval 1. |
-| 6 Edit | Chosen direction and full survey | The selected Director records keep and drop decisions in `coverage.json` and `moments.md`, then places cuts in `revisions/r01/edit.json`. Link teaser payoffs, evidence for diary lines over scenery and effect opportunities in `story.md`. |
+| 3 Discover | Assigned observations | Find triggers, delayed reactions, travel and wordless scenes. Link evidence and gaps in `coverage.json`. For Pilots alone hear the shared event. For a full film hear all permitted sound. Other picture research can proceed in parallel. |
+| 4 Story | One event and ordered key moments | When `listen_status` is ready for both assignments, give both Directors the same permitted inputs and times for question, reply and reaction. Keep private preferences and the other cut out. |
+| 5 Pilot | `edit.json`, `story.md`, `handoff.json` under `pilot/NAME/` | Check each output, then show two anonymous copies with a timetable. Record the selected direction as Approval 1. |
+| 6 Edit | Chosen direction and full survey | On expansion, cover any remaining sound first. The selected Director records keep and drop decisions in `coverage.json` and `moments.md`, then places cuts in `revisions/r01/edit.json`. Link teaser payoffs, evidence for diary lines over scenery and effect opportunities in `story.md`. |
 | 7 Polish | Checked edit, sound and masks | Adopt the result. Confirm the full `balanced` file for feedback after all allowed footage has been reviewed. |
 | 8 Review | Feedback and detail ranges | A changed edit gets a new revision. Approve the delivered 720p `conform` film and all required 1080p details together as Approval 2. |
 | 9 Master | Frozen approval bundle | Accept the latest successful `output/film-flow/RUN_ID/rNN/aNN/master.mp4` as Approval 3. |
@@ -62,4 +83,4 @@ Keep the [v7 stage diagram](figures/workflow.svg) with earlier Runs. Resume each
 
 ## Keep reading
 
-[From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/workflow.md) · [Opening footage](ingest.md) · [Cuts and timing](editing.md) · [Delivery and acceptance](delivery.md)
+[From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/workflow.md) · [Opening footage](ingest.md) · [Cuts and timing](editing.md) · [Delivery and acceptance](delivery.md)

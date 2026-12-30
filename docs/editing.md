@@ -1,6 +1,6 @@
 # Source time and edit time
 
-**English** · [한국어](editing.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.6
+**English** · [한국어](editing.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
 
 Speech and picture meet when `edit.json` maps source PTS ranges onto absolute edit milliseconds at 25 fps. Source timing slices each recording, and edit timing aligns picture, sound, and captions.
 
@@ -9,6 +9,12 @@ Speech and picture meet when `edit.json` maps source PTS ranges onto absolute ed
 [Full size](figures/editing.svg) · [HTML source](figures/editing.html)
 
 In commands below, `workshop` stands for `.venv/bin/python -m workshop` at the Film Me root.
+
+## From events to edits
+
+The [palette 3 handoff](../workshop/BALANCED.md#story-handoff) links each real event to individual edit moments. Reconstruct sequence from capture clues, conversation and movement. Leave uncertain order open. Explain any editorial move and identify where the story returns. Review the complete permitted picture and audio scope, then recover missed exchanges or late reactions. Preserve breaths and trailing words whenever they carry the story.
+
+Connect arrival at each major destination and first display in a single visit. Changes inside the same shop share a pin. A return after another event starts a new visit. Introduce the destination again on arrival in the main story after a teaser. Verify the same branch's name and address separately using permitted evidence. If uncertain about the address, show only the name. Use a broader area or omit a private location. Follow the actual reaction or object with annotation and graphics. Keep audio evidence for speech tails and laughter through quiet holds.
 
 ## Source time and edit time
 

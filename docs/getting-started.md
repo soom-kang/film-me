@@ -1,10 +1,12 @@
 # Preparing your first film
 
-**English** · [한국어](getting-started.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.6
+**English** · [한국어](getting-started.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
 
-Set up Film Me 1.5.6 on an authorized Apple silicon Mac in its own workspace. Match the Film Flow Skill, Orca entry instructions and Film Me project rules before a new start. Keep existing Runs on their original installation.
+Set up Film Me 1.5.7 on an authorized Apple silicon Mac in its own workspace. Match the Film Flow Skill, Orca entry instructions and Film Me project rules before a new start. Keep existing Runs on their original installation.
 
-Install [Film Flow v1.5.6](https://github.com/soom-kang/film-flow/releases/tag/v1.5.6) for bottom diary lines and reactions. Check the version of the Skill actually loaded and the project instructions. Keep the [1.5.5 installation](https://github.com/soom-kang/film-flow/releases/tag/v1.5.5) for films started on that version.
+Install [Film Flow v1.5.7](https://github.com/soom-kang/film-flow/releases/tag/v1.5.7) for new films. Check the version of the Skill actually loaded and the project instructions. Keep the [1.5.6 installation](https://github.com/soom-kang/film-flow/releases/tag/v1.5.6) for films started on that version.
+
+[Direct listening](observation.md#listening) requires an authorized tool that returns source audio to the listener and a way for the Coordinator to verify that response. Hold editing if the host cannot provide that evidence.
 
 [Maintainer prerequisites](#maintainer-prerequisites) · [Prepare Python](#prepare-python) · [Chat user folder and first request](#chat-user-folder-and-first-request) · [First response and stop conditions](#first-response-and-stop-conditions) · [Reference records before Edit](#reference-records-before-edit)
 
@@ -27,7 +29,7 @@ Production commands and the graphics kit live in `workshop/`. Of the 27 [indexed
 | Area | Setup |
 | --- | --- |
 | Host | Apple silicon macOS, Python 3.12.x, `uv`, `ffmpeg-full`, `ffplay` (`libass`, `zimg`, `libx264`), Swift toolchain |
-| Workflow | Film Flow 1.5.6 (workflow `v8`, contract `1.5`, engine `7`, no `mode`), Orca (`orca-cli`, `orchestration`) |
+| Workflow | Film Flow 1.5.7 (workflow `v8`, contract `1.5`, engine `7`, no `mode`), Orca (`orca-cli`, `orchestration`) |
 | Models | Coordinator `gpt-6.3-astra xhigh`, two independent Directors (`gpt-6.3-astra xhigh` and `claude-opus-5-6 xhigh`) |
 | Optional | `mlx_whisper` with `mlx-community/whisper-large-v3-mlx`, offline render VM (new TSX or HTML), `private/gazetteer.tsv`, `style/`, `research/`, `workshop/materials/` |
 
@@ -69,7 +71,7 @@ The Coordinator confirms `gpt-6.3-astra xhigh` via Orca, starts contract `1.5`, 
 
 Stop when any launch check fails.
 
-- Orca cannot confirm `gpt-6.3-astra xhigh` or versions do not match `1.5.6`. The Brief stays saved while the needed session or version is named.
+- Orca cannot confirm `gpt-6.3-astra xhigh` or versions do not match `1.5.7`. The Brief stays saved while the needed session or version is named.
 - Either Director is unavailable. Continue local preparation and hold the comparison. Never substitute a model silently.
 - The user’s limits block a required scene or effect, or no usable input exists. Keep any unreadable allowed file pending for full review until repaired or explicitly excluded.
 
@@ -81,8 +83,8 @@ Extra spend, public release, delivery outside production, or changing a named mo
 
 ## Reference records before Edit
 
-This gate is **resume only** for Runs under contracts `1.0` through `1.3`. Continue them on their original version without editing `run.json`. New `1.5.6` Runs need no pre-Edit reference records, and optional `style/` or `research/` notes go only to a named or selected Director.
+This gate is **resume only** for Runs under contracts `1.0` through `1.3`. Continue them on their original version without editing `run.json`. New `1.5.7` Runs need no pre-Edit reference records, and optional `style/` or `research/` notes go only to a named or selected Director.
 
 ## Keep reading
 
-[Set up Film Flow](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/setup.md) · [Opening footage](ingest.md) · [Privacy and transfer limits](privacy.md)
+[Set up Film Flow](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/setup.md) · [Opening footage](ingest.md) · [Privacy and transfer limits](privacy.md)

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from . import library, production, protected, samples, session
 from .core import (
     WorkshopError, digest, direct_record, file_digest, inside, lock, parse_json, read_bytes, regular,
-    run_dir, run_record, safe_name, scratch, stable_digest, verified_fields, write_json,
+    run_dir, run_record, safe_name, scratch, stable_digest, supports_story, verified_fields, write_json,
 )
 from .guard import subtract
 
@@ -132,6 +132,10 @@ def assignment(args, record):
     production.staffed(record, role, task["model"], task["user_request"])
     if args.audio:
         production.audio_route(task, task.get("audio_tool"))
+        if supports_story(record) and role != "audience":
+            from . import listening
+            listening.require(args.source is not None and args.no_picture and args.sound
+                              and not args.transcribe and listening.eligible(record, task))
     return task
 
 
@@ -196,12 +200,22 @@ def source(args, record, task, book, target, *, grants=None):
         raise WorkshopError("사용자가 쓰지 말라고 한 원본이나 구간입니다.")
     if task:
         within(grants if grants is not None else production.source_scope(task["inputs"]), entry, wanted)
+    if args.audio and supports_story(record):
+        from . import listening
+        listening.authorize(record, task, entry, args.from_ms, args.to_ms)
     target.entry = entry
     target.path = library.source_path(args.run, entry)
 
 
-def edit(args, task, book, target, *, prior=None):
+def edit(args, task, book, target, *, record, prior=None, report=None, submitted=False):
     """원본을 디코드하기 전, 편집이 참조하는 컷과 오버레이부터 배정과 대조한다."""
+    if supports_story(record):
+        from . import coverage, listening
+        if prior is not None and prior.hearing:
+            coverage.unchanged_report(args.run, task, prior.hearing)
+            report = prior.hearing
+        target.hearing = listening.require_ready(args.run, record, book, task, draft=report,
+                                                submitted=submitted)
     kind, name = task["output"].split("/")
     target.directory = protected.edit_folder(args.run, kind, name)
     base = f"{production.BASE}/{args.run}/private/renders"
@@ -305,7 +319,7 @@ def observation_target(args, directory, record, task, *, batch=None):
         if args.preview:
             preview(args, record, task, target)
         elif args.edit:
-            edit(args, task, book, target, prior=getattr(batch, "target", None))
+            edit(args, task, book, target, record=record, prior=getattr(batch, "target", None))
         else:
             source(args, record, task, book, target, grants=batch.grants if batch else None)
     except (WorkshopError, OSError, KeyError, TypeError, ValueError):
@@ -344,6 +358,19 @@ def source_notes(run, target, result, evidence):
             track["content_id"] = tag[:32]
 
 
+def response(target, path, value):
+    """Add a permitted time hint only to the response, never to the observation or cache key."""
+    result = {"path": path, **value}
+    task = target.task
+    if (target.entry and task and task.get("capture_scope")
+            and library.label(target.entry) in task["capture_scope"]["sources"]
+            and task["model"] == f"{task['reported_model']} {task['reported_effort']}"):
+        hint = library.summary(target.entry, share_time=True).get("capture_hint")
+        if hint:
+            result["capture_hint"] = hint
+    return result
+
+
 def collect(args, *, batch=None):
     from . import coverage, edit_samples
 
@@ -375,7 +402,7 @@ def collect(args, *, batch=None):
             if receipt:
                 issued = coverage.evidence(run, target.task, repeat, book=book, record=record)
                 samples.finish_receipt(receipt)
-                return {"path": f"observations/{repeat}", **samples.summary(issued, entry=target.entry)}
+                return response(target, f"observations/{repeat}", samples.summary(issued, entry=target.entry))
 
     def validate():
         with lock(run_dir(run), wait=True):
@@ -508,7 +535,7 @@ def collect(args, *, batch=None):
                     issued = coverage.evidence(run, target.task, repeat, book=book, record=record)
                     if receipt and issued == result:
                         samples.finish_receipt(receipt)
-                        return {"path": f"observations/{repeat}", **samples.summary(issued, entry=target.entry)}
+                        return response(target, f"observations/{repeat}", samples.summary(issued, entry=target.entry))
                 if edit_receipt is not None and (receipt := samples.published_receipt(edit_receipt, output)):
                     issued = edit_samples.issued(run, target, edit_key, receipt)
                     samples.finish_receipt(receipt)
@@ -521,4 +548,4 @@ def collect(args, *, batch=None):
             else:
                 os.rename(bundle, output)
     value = samples.summary(result, entry=target.entry) if overview else result
-    return {"path": output.relative_to(target.root).as_posix(), **value}
+    return response(target, output.relative_to(target.root).as_posix(), value)

@@ -1,6 +1,6 @@
 # Recording events, reactions and places in `moments.md`
 
-**English** · [한국어](MOMENT.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.5
+**English** · [한국어](MOMENT.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.7
 
 Use the source clock to record each event. Write the start and end in integer milliseconds, including the start and excluding the end. Separate what you saw or heard from transcripts and levels. Name the gaps and the next owner.
 
@@ -19,6 +19,10 @@ Use the source clock to record each event. Write the start and end in integer mi
 <a id="5-interpretation"></a>
 <a id="6-research-and-references"></a>
 
+## Keep one record per event
+
+Connect an event ID to source aliases, revisions, track spans, surrounding events, evidence for order or simultaneity, conflicts and possible visits. Distinguish observed replies, silence and gestures from interpretation. Reference the decisions in `coverage.json` and editorial moves and returns in `story.md` by ID. Avoid copying transcripts and samples. For palette 3 the listener records times and observations in a unique `### note_ref` section using the actual note ID as the heading. Keep the text private.
+
 ## Reusable Blank Form
 
 Copy this Markdown block into `moments.md` for each observed event. Omit legacy approvals and registration IDs.
@@ -29,7 +33,10 @@ Copy this Markdown block into `moments.md` for each observed event. Omit legacy 
 | Field | Entry |
 | --- | --- |
 | Scope | `pilot_only` or full coverage |
-| Source and clock | `<source-id>`, `source` clock, `[start_ms, end_ms)` |
+| Event and source | Event ID, alias and revision, picture or sound track, source `[start_ms, end_ms)` |
+| Order | Before/after, simultaneous or unknown, adjacent event IDs, evidence, conflicts and return cue |
+| Listening references | Listener role, range IDs, actual PTS and time_base, permitted note ID or reason unheard |
+| Repeat observation | Interval and reason to reopen it |
 | Sampling | `<fps>` fps, `<frame-count>` PNGs opened, `at_ms` range |
 | Direct evidence | Visual actions seen in frames, plus direct audio `none` or verified `audio_tool` return |
 | Indirect evidence | 100 ms `rms_dbfs` levels and `--transcribe` text with status |

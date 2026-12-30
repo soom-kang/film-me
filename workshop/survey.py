@@ -156,6 +156,8 @@ def compact(rows, args, repeated):
         result.update(rev=rows[0]["rev"], face_preview=rows[0].get("face_preview"))
     for item in rows:
         picture, sound = item["picture"], item["sound"]
+        if item.get("capture_hint"):
+            result.setdefault("capture_hints", {})[item["source"]] = item["capture_hint"]
         key = item["path"].split("/")[-1]
         row = [key] if args.edit else [key, item["source"]]
         count = picture["count"] if picture["status"] == "ok" else picture["status"]

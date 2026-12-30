@@ -1,6 +1,6 @@
 # 관찰 결과를 읽는 법
 
-[English](observation.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.6
+[English](observation.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.7
 
 v8의 첫 조사는 명시적으로 배정된 원본을 `survey --assigned --compact`로 살피는 방식이 기본입니다. 화면 모음을 시간순으로 읽고, 대화나 표정이 모호하면 `observe`로 구간을 좁힙니다. 최초 owner 관찰과 Audience, 허용된 WAV 요청에는 `observe`를 씁니다. 계약 1.4는 원래의 `observe`를 유지합니다. [조사 명세](../workshop/COVERAGE.ko.md#ranges)에서 원본 근거와 사용·제외 판단을 연결하는 방법을 확인하세요.
 
@@ -11,6 +11,16 @@ v8의 첫 조사는 명시적으로 배정된 원본을 `survey --assigned --com
 [크게 보기](figures/observation.ko.svg) · [HTML 원본](figures/observation.ko.html)
 
 Film Me 루트에서 실행하는 `.venv/bin/python -m workshop`을 아래에서는 `workshop`으로 줄여 씁니다.
+
+<a id="listening"></a>
+
+## 편집 전 원음 청취
+
+팔레트 3에서만 전량 청취가 편집 시작 조건입니다. 제한된 시안은 공통 사건부터, 전편 요청은 허용된 전체를 대상으로 합니다. 먼저 한 명이 승인된 배정과 도구로 원본별 인접 구간을 차례로 듣고 말끝·대답·웃음·겹침과 주변 소리를 시각별로 기록합니다. 허용 길이와 유효한 실제 반환·청취 범위를 트랙의 PTS로 대조합니다. 전사·음량·WAV 발급만으로 완료할 수 없습니다.
+
+진행자는 실제 응답의 허용된 메타데이터만 확인합니다. 확인 경로가 없으면 보류합니다. 필수 범위가 비면 빠진 부분부터 복구합니다. 모두 들었어도 불분명한 말은 불명으로 둡니다. 해석에 따라 뜻이 바뀌는 연결을 보류합니다. 청취자의 개인 메모는 전송하지 않습니다. 두 후보에게는 같은 범위의 허용된 사실만 줍니다. [조사 명세](../workshop/COVERAGE.ko.md)를 따릅니다. 1.5.6의 간접 판단과 구분합니다.
+
+1.5.7의 [청취 명세](../workshop/COVERAGE.ko.md#listening)를 따릅니다. 진행자는 실제 응답 대조 후 `listen_returns`를 묶어서 기록하고 청취자는 담당 폴더의 관찰 ID, 응답 참조와 메모를 연결합니다. 진행자가 `listen_status`를 확인하기 전에는 원본 조사만 합니다. 필요한 음성 반환 근거를 확인할 수 없다면 그 지점에서 멈춥니다.
 
 ## 원본과 편집본, 시사본의 시간 기준
 
@@ -81,4 +91,4 @@ owner는 `workshop coverage --run jeju`로 [남은 구간](../workshop/COVERAGE.
 
 ## 함께 읽기
 
-[영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/observation.ko.md) · [세션별로 열 수 있는 자료](models.ko.md) · [장면 메모 양식](../style/MOMENT.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)
+[영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/observation.ko.md) · [세션별로 열 수 있는 자료](models.ko.md) · [장면 메모 양식](../style/MOMENT.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)

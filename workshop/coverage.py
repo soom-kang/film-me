@@ -9,6 +9,7 @@ from . import library, production, samples
 from .core import (
     RATE, WorkflowIssue, WorkshopError, balanced, digest, inside, nearest, now, parse_json,
     lock, open_regular, private_dir, read_bytes, run_dir, run_record, safe_name, stable_digest,
+    supports_story,
 )
 from .guard import merge, overlap, subtract
 
@@ -83,6 +84,10 @@ def _issued(run, live, evidence_id, record, book, grants):
         raise WorkshopError("사용자가 제한한 관찰 구간입니다.")
     if result["sound"].get("file"):
         production.audio_route(live, live.get("audio_tool"))
+        if supports_story(record):
+            from . import listening
+            listening.require(not requested["picture"] and result["sound"]["transcript"]["status"] == "not_requested")
+            listening.authorize(record, live, entry, result["from_ms"], result["to_ms"])
     from .observe import within
     within(grants, entry, requested)
     return result, root, proof["files"]
@@ -297,10 +302,12 @@ def span_of(row, entry, track):
     return [a, b]
 
 
-def observed(row, book, task, lookup):
+def observed(row, book, task, lookup, *, owner=None):
     """관찰한 트랙 및 실제로 발급한 구간의 합집합 안에서만 미확인 부분을 뺀다."""
     source, track, method = row["source"], row["track"], row["method"]
     require(library.current(book, source) and track in TRACKS)
+    if not owner or method != "heard":
+        require(not {"return_refs", "note_ref"}.intersection(row))
     entry = library.find(book, source.split("/")[0])
     refs = row["evidence"]
     require(isinstance(refs, list) and (refs or method in UNHEARD))
@@ -343,6 +350,13 @@ def observed(row, book, task, lookup):
               "method": method, "spans": [[a, b]] if method in UNHEARD else subtract([[a, b]], holes)}
     if windows and task.get("profile") == "balanced":
         result["picture_windows"] = windows
+    if owner and method == "heard":
+        from . import listening
+        stream = entry["audio"]["stream"]
+        spans, events = listening.confirmed_spans(
+            task, row, {ref: lookup(ref) for ref in refs}, owner=owner, stream=stream)
+        result.update(spans=spans, events=events, stream=stream, time_base=row["time_base"],
+                      note_ref=listening.reference(row["note_ref"]))
     if method in UNHEARD:
         result["reason"] = production.words(row["reason"], "reason")
     else:
@@ -387,7 +401,24 @@ def reviewed(item, book, lookup):
     return row
 
 
-def read_report(run, task, *, draft=False):
+def notes(raw, rows):
+    """Link a heard range to one nonempty local section without copying its contents."""
+    sections = defaultdict(list)
+    current = None
+    for line in raw.decode("utf-8").splitlines():
+        heading = re.fullmatch(r"(#{1,6})\s+(.+)", line.strip())
+        if heading:
+            current = heading[2].strip() if heading[1] == "###" else None
+            if current:
+                sections[current].append(False)
+        elif current and line.strip():
+            sections[current][-1] = True
+    for row in rows:
+        if "note_ref" in row and sections[row["note_ref"]] != [True]:
+            raise WorkflowIssue("review", "listening_note_required", range_id=row["range_id"])
+
+
+def read_report(run, task, *, draft=False, hearing=False, record=None, book=None):
     """채택할 기록과 내부 초안의 근거를 같은 방식으로 대조한다."""
     home = f"{production.BASE}/{run}/{task['output']}"
     path = f"{home}/coverage.json"
@@ -400,7 +431,9 @@ def read_report(run, task, *, draft=False):
     require(not data.keys() - {"ranges", "decisions", "reviewed"}
             and isinstance(data.get("ranges"), list) and isinstance(data.get("decisions", []), list)
             and isinstance(data.get("reviewed", []), list))
-    book, record, cache = library.load_book(run), run_record(run)[1], {}
+    book, record, cache = book or library.load_book(run), record or run_record(run)[1], {}
+    story = supports_story(record)
+    owner = record["owner"] if story else None
 
     def lookup(ref):
         if ref not in cache:
@@ -409,10 +442,11 @@ def read_report(run, task, *, draft=False):
         return cache[ref]
 
     try:
-        rows = [observed(row, book, task, lookup) for row in data["ranges"]]
-        choices = list(data.get("decisions", []))
-        for item in data.get("reviewed", []):
-            rows.append(observed(reviewed(item, book, lookup), book, task, lookup))
+        rows = [observed(row, book, task, lookup, owner=owner) for row in data["ranges"]
+                if not hearing or row["method"] == "heard"]
+        choices = [] if hearing else list(data.get("decisions", []))
+        for item in ([] if hearing else data.get("reviewed", [])):
+            rows.append(observed(reviewed(item, book, lookup), book, task, lookup, owner=owner))
             if "decision" in item:
                 choices.append(item)
         existing = {row["range_id"] for past in record["tasks"]
@@ -420,15 +454,40 @@ def read_report(run, task, *, draft=False):
         keys = {row["range_id"] for row in rows}
         require(len(keys) == len(rows) and keys.isdisjoint(existing))
         decisions = {}
-        if choices:
+        result = {"ranges": rows, "decisions": decisions, "sha256": digest(raw)}
+        if choices or story and any(row["method"] == "heard" for row in rows):
             note = f"{home}/moments.md"
-            require(director and (draft or note in task["outputs"])
-                    and read_bytes(inside(note, home), "moments.md").strip())
+            require(draft or note in task["outputs"])
+            raw_notes = read_bytes(inside(note, home), "moments.md")
+            require(raw_notes.strip())
+            if story:
+                notes(raw_notes, rows)
+                result["notes_sha256"] = digest(raw_notes)
+        if choices:
+            require(director)
             grants = production.source_scope([*task["inputs"], *production.leaned(task)])
             refs = {row["range_id"]: row for group in records(record)[0].values() for row in group}
+            refs.update({row["range_id"]: row for row in rows})
             for item in choices:
                 key = name(item)
-                require(key not in decisions and item["decision"] in ("keep", "drop"))
+                require(key in refs and item["decision"] in ("keep", "drop"))
+                decision = {"decision": item["decision"], "reason": production.words(item["reason"], "reason")}
+                if story:
+                    ref = refs[key]
+                    source, track = ref["source"], ref["track"]
+                    require(library.current(book, source) and source in grants and ref["spans"]
+                            and ref["method"] not in UNHEARD)
+                    entry = library.find(book, source.split("/")[0])
+                    spans = ref["spans"]
+                    if {"start_pts", "end_pts"}.intersection(item):
+                        a, b = item["start_pts"], item["end_pts"]
+                        require(entry["kind"] != "still" and type(a) is type(b) is int
+                                and a < b and not subtract([[a, b]], spans))
+                        spans = [[a, b]]
+                    require(not subtract(spans, pts(entry, track, grants[source][track])))
+                    decisions.setdefault(key, []).append(decision | {"spans": spans})
+                    continue
+                require(key not in decisions and not {"start_pts", "end_pts"}.intersection(item))
                 if key not in keys:
                     require(key in refs)
                     ref = refs[key]
@@ -436,16 +495,26 @@ def read_report(run, task, *, draft=False):
                     require(library.current(book, source) and source in grants and ref["spans"])
                     entry = library.find(book, source.split("/")[0])
                     require(not subtract(ref["spans"], pts(entry, track, grants[source][track])))
-                decisions[key] = {"decision": item["decision"],
-                                  "reason": production.words(item["reason"], "reason")}
-        return {"ranges": rows, "decisions": decisions, "sha256": digest(raw)}
+                decisions[key] = decision
+        return result
     except (AttributeError, KeyError, TypeError, ValueError):
         raise WorkshopError("coverage.json의 구간과 판단 필드가 올바르지 않습니다.") from None
 
 
-def seal(run, task):
+def unchanged_report(run, task, report):
+    home = f"{production.BASE}/{run}/{task['output']}"
+    for field, name in (("sha256", "coverage.json"), ("notes_sha256", "moments.md")):
+        if field in report and digest(read_bytes(inside(f"{home}/{name}", home), name)) != report[field]:
+            raise WorkflowIssue("review", "coverage_changed")
+
+
+def seal(run, task, *, report=None, submitted=False):
     """유효한 결과를 인계할 때만 채택한다. 이후에는 배정 폴더의 수정 가능한 문장을 읽지 않는다."""
-    if report := read_report(run, task):
+    if not submitted:
+        report = read_report(run, task)
+    elif report:
+        unchanged_report(run, task, report)
+    if report:
         task["coverage"] = report
 
 
@@ -455,7 +524,16 @@ def records(record, draft=None):
     direction = next((a for a in record["approvals"] if a["approval"] == 1), None)
     selected = record.get("director") if direction else None
     limits = record["limits"]
-    for task in record["tasks"]:
+    story = supports_story(record)
+
+    def add_choices(report, index):
+        if not story:
+            decisions.update(report["decisions"])
+            return
+        for key, choices in report["decisions"].items():
+            decisions.setdefault(key, []).extend(choice | {"revision": index} for choice in choices)
+
+    for index, task in enumerate(record["tasks"]):
         report = task.get("coverage")
         if not report or task["state"] != "completed" or not task["adopted"] or task["expired"]:
             continue
@@ -466,21 +544,29 @@ def records(record, draft=None):
             if (not selected or task["session"] != selected
                     or task.get("direction") != stable_digest(direction)):
                 continue
-            decisions.update(report["decisions"])
+            add_choices(report, index)
         for row in report["ranges"]:
+            if story and row["method"] == "heard":
+                from . import listening
+                if not listening.eligible(record, task):
+                    continue
             groups[row["source"], row["track"]].append(row)
     if draft:
-        decisions.update(draft["decisions"])
+        add_choices(draft, len(record["tasks"]))
         for row in draft["ranges"]:
             groups[row["source"], row["track"]].append(row)
     return groups, decisions
 
 
-def pieces(entry, track, exclusions, rows):
+def pieces(entry, track, exclusions, rows, decisions=None, extra=()):
     """허용 구간을 모든 관찰 시작·끝 PTS에서 나눠 겹쳐 본 시간을 한 번만 센다."""
     blocked = [span for restriction in exclusions for span in pts(entry, track, restriction)]
     allowed = subtract(pts(entry, track, "all"), blocked)
     edges = {tick for row in rows for span in row["spans"] for tick in span}
+    if decisions:
+        edges.update(tick for row in rows for choice in decisions.get(row["range_id"], ())
+                     for span in choice["spans"] for tick in span)
+    edges.update(tick for gap in extra for tick in gap)
     for begin, end in allowed:
         bounds = [begin, *sorted(k for k in edges if begin < k < end), end]
         for a, b in zip(bounds, bounds[1:]):
@@ -493,9 +579,22 @@ def pieces(entry, track, exclusions, rows):
             yield key, present
 
 
-def conclusion(present, decisions):
+def active_choices(present, decisions, a, b):
+    active = [(choice, row["method"]) for row in present for choice in decisions.get(row["range_id"], ())
+              if any(c <= a and b <= d for c, d in choice["spans"])]
+    latest = max((choice["revision"] for choice, _ in active), default=None)
+    return [(choice["decision"], method) for choice, method in active if choice["revision"] == latest]
+
+
+def conclusion(present, decisions, *, active=None):
     if not present:
         return "observation_required"
+    if active is not None:
+        if not active:
+            return "decision_required"
+        if len({decision for decision, _ in active}) > 1:
+            return "decision_conflict"
+        return None
     methods = {row["method"] for row in present}
     judged = {row["method"] for row in present if row["range_id"] in decisions}
     if "heard" not in judged:
@@ -508,6 +607,15 @@ def conclusion(present, decisions):
 
 def totals(record, book, changed=(), unreadable=(), *, draft=None):
     groups, decisions = records(record, draft)
+    story, gaps, inaccessible = supports_story(record), defaultdict(list), {}
+    if story:
+        from . import listening
+        required = listening.scope(record, book, "balanced", [])
+        for gap in listening.summary(record, book, required, groups=groups)["pending"]:
+            if "start_pts" in gap:
+                gaps[gap["source"]].append((gap["start_pts"], gap["end_pts"], gap["reason"]))
+            else:
+                inaccessible[gap["source"]] = gap["reason"]
     limits, excluded, failed = defaultdict(list), set(), {}
     for item in record["limits"]["sources"]:
         production.words(item.get("reason"), "reason")
@@ -532,9 +640,19 @@ def totals(record, book, changed=(), unreadable=(), *, draft=None):
                     pending.append({"source": source, "track": track, "reason": "audio_unavailable",
                                     "range_ids": [row["range_id"] for row in reports]})
                 continue
-            for key, present in pieces(item, track, limits[alias, track], groups[source, track]):
+            unavailable = inaccessible.get(source) if track == "sound" else None
+            if unavailable:
+                pending.append({"source": source, "track": track, "reason": unavailable})
                 allowed.add(source)
-                reason = conclusion(present, decisions)
+                continue
+            missing = gaps[source] if track == "sound" else []
+            for key, present in pieces(item, track, limits[alias, track], groups[source, track],
+                                       decisions if story else None, [(a, b) for a, b, _ in missing]):
+                allowed.add(source)
+                a, b = key.get("start_pts", 0), key.get("end_pts", 1)
+                reason = next((why for c, d, why in missing if c <= a and b <= d), None)
+                active = active_choices(present, decisions, a, b) if story else None
+                reason = reason or conclusion(present, decisions, active=active)
                 if alias in failed:
                     reason = failed[alias]
                 elif source in changed:
@@ -547,17 +665,19 @@ def totals(record, book, changed=(), unreadable=(), *, draft=None):
                 else:
                     complete += 1
                     completed[source, track].append([key.get("start_pts", 0), key.get("end_pts", 1)])
-                    if any(row["method"] == "mix" and row["range_id"] in decisions for row in present):
+                    if (any(method == "mix" for _, method in active) if story else
+                            any(row["method"] == "mix" and row["range_id"] in decisions for row in present)):
                         mix.append(key)
     # 대체 파일의 길이를 알 수 없으면 항목 단위로만 남긴다. 복구하면 해당 트랙이 이 자리를 대신한다.
     known = {e["id"] for e in book["sources"] if library.current(book, library.label(e))}
     pending.extend({"source": alias, "reason": reason} for alias, reason in failed.items()
                    if alias not in known)
     blocked = sum(row["reason"] not in {"observation_required", "decision_required",
-                                       "listen_required"} for row in pending)
+                                       "decision_conflict", "listen_required"} for row in pending)
     status = "blocked" if blocked or not allowed else "review" if pending else "ready"
     reason = ("source_changed" if changed else "source_unreadable" if unreadable else
               "inputs_unresolved" if failed else "no_usable_input" if not allowed else
+              "audio_stream_scope" if "audio_stream_scope" in inaccessible.values() else
               "audio_unavailable" if blocked else "coverage_incomplete" if pending else None)
     return {"status": status, "reason": reason, "total_ranges": complete + len(pending),
             "completed_ranges": complete, "pending_ranges": len(pending), "blocked_ranges": blocked,
@@ -613,9 +733,10 @@ def scoped(run, record, task, plan, ranges):
                 raise WorkflowIssue("blocked", "source_changed")
             if subtract([span], completed[source, track]):
                 missing.append((source, track, span))
-    blocked = any(row["source"] in used and row["reason"] == "audio_unavailable"
+    blocked = any(row["source"] in used and row["reason"] in ("audio_unavailable", "audio_stream_scope")
                   and "start_pts" not in row for row in result["pending"])
-    blocked |= any(row["reason"] not in ("observation_required", "decision_required", "listen_required")
+    blocked |= any(row["reason"] not in ("observation_required", "decision_required", "listen_required",
+                                        "decision_conflict")
                    and any(row["source"] == source and row.get("track") == track
                            and row.get("start_pts", 0) < b and a < row.get("end_pts", 1)
                            for source, track, (a, b) in missing)

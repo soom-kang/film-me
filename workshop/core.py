@@ -27,7 +27,9 @@ SINGLE = "1.4"
 BALANCED = "1.5"
 DIRECT_CONTRACTS = (SINGLE, BALANCED)
 SINGLE_SKILLS = ("1.4.0", "1.4.1")
-BALANCED_SKILLS = ("1.5.0", "1.5.1", "1.5.2", "1.5.3", "1.5.4", "1.5.5", "1.5.6")
+BALANCED_SKILLS = ("1.5.0", "1.5.1", "1.5.2", "1.5.3", "1.5.4", "1.5.5", "1.5.6", "1.5.7")
+# Only a paired release can opt in. The sealed Run version selects the palette.
+STORY_SKILLS: tuple[str, ...] = ("1.5.7",)
 CONTRACTS = {number: {"skill_version": SINGLE_SKILLS[-1] if number == SINGLE else f"{number}.0",
                       "workflow": "v7", "workshop_contract": number, "engine": ENGINES[number]}
              for number in ("1.1", "1.2", "1.3", SINGLE)}
@@ -130,6 +132,14 @@ def run_dir(run):
     if not path.is_dir():
         raise WorkshopError("Run 폴더가 없습니다. Coordinator가 먼저 만들어야 합니다.")
     return path
+
+
+def supports_story(record):
+    return (record.get("workflow") == "v8"
+            and record.get("workshop_contract") == BALANCED
+            and record.get("engine") == ENGINES[BALANCED]
+            and record.get("skill_version") in STORY_SKILLS
+            and record.get("skill_version") in BALANCED_SKILLS)
 
 
 def run_record(run):

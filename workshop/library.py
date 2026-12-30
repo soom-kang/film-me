@@ -12,7 +12,7 @@ import re
 import struct
 import time
 import unicodedata
-from datetime import datetime
+from datetime import datetime, timedelta
 from fractions import Fraction
 from pathlib import PurePosixPath
 
@@ -21,7 +21,7 @@ from .core import (
     balanced, cache_dir, cache_key, contract, creative,
     execute, ffmpeg, file_digest, inside, legacy_only, lock, making, modern, nearest, open_regular,
     parse_json, private_dir, read_bytes, ready, run_dir, run_record, safe_name, scratch, single,
-    tool, write_json,
+    supports_story, tool, verified_fields, write_json,
 )
 
 DEMUXERS = {
@@ -92,7 +92,70 @@ def traced(entry, direct, hashed):
             and all(type(entry[key]) is int for key in MARKS))
 
 
-def trusted(entry, stored=False, direct=False, *, hashed=False):
+def _capture_time(raw):
+    """Parse strict stream times without interpreting a missing offset as local time."""
+    if not isinstance(raw, str) or not re.fullmatch(
+            r"\d{4}-\d\d-\d\d(?:[T ]\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:?\d\d)?)?", raw):
+        return None
+    if len(raw) > 10 and re.search(r"[+-]\d\d:?[6-9]\d$", raw):
+        return None
+    try:
+        stamp = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    offset = stamp.utcoffset()
+    precision = "day" if len(raw) == 10 else "fraction" if "." in raw else "second"
+    local = stamp.replace(tzinfo=None)
+    return {"local_time": (local.date().isoformat() if precision == "day" else
+                           local.isoformat(timespec="microseconds" if precision == "fraction" else "seconds")),
+            "precision": precision,
+            "utc_offset_minutes": None if offset is None else int(offset.total_seconds() // 60)}
+
+
+def capture_hint(streams):
+    """Keep only whitelisted time fields, never a raw tag dictionary."""
+    values = []
+    for stream in streams:
+        if stream.get("codec_type") not in ("video", "audio") or stream.get("disposition", {}).get("attached_pic"):
+            continue
+        tags = stream.get("tags") or {}
+        if isinstance(tags, dict) and (value := _capture_time(tags.get("creation_time"))):
+            values.append(value)
+    if not values:
+        return None
+
+    def instant(value):
+        offset = value["utc_offset_minutes"]
+        if offset is None:
+            return ("day" if value["precision"] == "day" else "local",
+                    datetime.fromisoformat(value["local_time"]))
+        # Compare absolute instants even when two devices wrote different offsets or precision.
+        wall = datetime.fromisoformat(value["local_time"]) - datetime.min
+        return "utc", wall - timedelta(minutes=offset)
+
+    first = values[0]
+    return dict(first, source_tag="creation_time",
+                conflict=any(instant(v) != instant(first) for v in values[1:]))
+
+
+def _time_fields(entry):
+    count, hint = entry["audio_stream_count"], entry["capture_hint"]
+    if type(count) is not int or count < 0 or bool(count) != bool(entry["audio"]):
+        return False
+    if hint is None:
+        return True
+    if not isinstance(hint, dict):
+        return False
+    offset = hint["utc_offset_minutes"]
+    parsed = _capture_time(hint["local_time"])
+    return (parsed is not None and parsed["utc_offset_minutes"] is None
+            and (offset is None or type(offset) is int and -1440 < offset < 1440
+                 and parsed["precision"] != "day")
+            and type(hint["conflict"]) is bool and hint == dict(
+                parsed, utc_offset_minutes=offset, source_tag="creation_time", conflict=hint["conflict"]))
+
+
+def trusted(entry, stored=False, direct=False, *, hashed=False, story=False):
     """sources.json의 값은 경로와 명령 인자가 되므로 형식을 모두 확인한 뒤에만 쓴다.
 
     stored는 v1.1의 항목이다. 크기는 회전 전 저장 픽셀이고 방향이 분명하지 않아도 등록한다.
@@ -106,6 +169,7 @@ def trusted(entry, stored=False, direct=False, *, hashed=False):
             and isinstance(entry["version"], str)
             and entry["version"].strip() and entry["version"].isprintable()
             and traced(entry, direct, hashed)
+            and (_time_fields(entry) if story else not {"capture_hint", "audio_stream_count"}.intersection(entry))
             and entry["demuxer"] == demuxer and still == demuxer.endswith("_pipe")
             and (video or audio)
             and (still or entry["kind"] == ("video" if video else "audio"))
@@ -133,7 +197,8 @@ def trusted(entry, stored=False, direct=False, *, hashed=False):
 
 
 def load_book(run, *, page=None):
-    number = contract(run)
+    fields = verified_fields(run)
+    number = fields["workshop_contract"]
     path = run_dir(run) / "sources.json"
     stored, direct = number in CONTRACTS, number in DIRECT_CONTRACTS
     data = read_bytes(path, "sources.json") if path.exists() or path.is_symlink() else None
@@ -154,8 +219,9 @@ def load_book(run, *, page=None):
     if stored and not direct:
         attach_records(run, book)
     hashed = number == BALANCED
+    story = supports_story(fields)
     for entry in book["sources"]:
-        trusted(entry, stored, direct, hashed=hashed)
+        trusted(entry, stored, direct, hashed=hashed, story=story)
     if hashed:
         for item in book["failures"]:
             if (not isinstance(item.get("id"), str) or not re.fullmatch(r"[SF][0-9]+", item["id"])
@@ -487,7 +553,7 @@ def exif(path):
     return found
 
 
-def describe(path, stored=False, direct=False):
+def describe(path, stored=False, direct=False, *, story=False):
     """파일의 트랙, 길이, 방향. direct는 1.4이며 내용 전체를 읽는 해시를 구하지 않는다."""
     demuxer = DEMUXERS.get(path.suffix.lower())
     if not demuxer:
@@ -521,8 +587,13 @@ def describe(path, stored=False, direct=False):
     if direct:
         if source_revision(path) != before:
             raise WorkshopError("읽는 동안 파일이 바뀌었습니다. 복사가 끝난 뒤 다시 여세요.")
-        return {"kind": "still" if still else "video" if video else "audio", "demuxer": demuxer,
-                "revision": list(before), "video": video, "audio": audio, "proxy": None}
+        facts = {"kind": "still" if still else "video" if video else "audio", "demuxer": demuxer,
+                 "revision": list(before), "video": video, "audio": audio, "proxy": None}
+        if story:
+            streams = data.get("streams", [])
+            facts.update(capture_hint=capture_hint(streams),
+                         audio_stream_count=sum(s.get("codec_type") == "audio" for s in streams))
+        return facts
     content = file_digest(path)
     if marks(path.stat()) != before:
         raise WorkshopError("읽는 동안 파일이 바뀌었습니다. 복사가 끝난 뒤 다시 등록하세요.")
@@ -678,11 +749,12 @@ def admit_hashed(run, book, place, metrics):
             return previous, None
         # 내용이 달라졌음은 확정됐다. 새 파일의 스트림을 읽을 수 없어도 옛 판은 되살리지 않는다.
         previous["superseded"] = True
-    facts = describe(path, stored=True, direct=True)
+    story = supports_story(verified_fields(run))
+    facts = describe(path, stored=True, direct=True, story=story)
     same_file(path, before)
     entry = trusted(facts | {"id": next_id(book, place), "path": place,
                              "version": f"v{len(known) + 1}", "sha256": content,
-                             "ctime_ns": before.st_ctime_ns}, True, True, hashed=True)
+                             "ctime_ns": before.st_ctime_ns}, True, True, hashed=True, story=story)
     book["sources"].append(entry)
     return entry, known[-1]["version"] if known else None
 
@@ -845,7 +917,7 @@ def open_inputs(run, paths):
             "changed": changed, "excluded": excluded, "ask": ask}
 
 
-def summary(entry):
+def summary(entry, *, share_time=False):
     """1.5의 응답에는 파일 경로와 내용 해시를 싣지 않는다."""
     row = {"id": entry["id"], "version": entry["version"], "path": entry["path"],
            "kind": entry["kind"], "video_ms": coverage(entry, "video"),
@@ -854,10 +926,16 @@ def summary(entry):
         row |= {"rotate_cw": entry["video"]["rotation"], "turn_clear": entry["video"]["settled"]}
     if "sha256" in entry and "revision" in entry:
         del row["path"]
+        if "audio_stream_count" in entry:
+            row["audio_stream_count"] = entry["audio_stream_count"]
+            if share_time and entry["capture_hint"]:
+                row["capture_hint"] = entry["capture_hint"]
         row["tracks"] = {
             track: ({"photo_id": label(entry)} if entry["kind"] == "still" else
                     {key: info[key] for key in ("time_base", "first_pts", "end_pts")})
             for track, kind in (("picture", "video"), ("sound", "audio")) if (info := entry[kind])}
+        if entry.get("audio_stream_count"):
+            row["tracks"]["sound"]["stream"] = entry["audio"]["stream"]
     return row
 
 
@@ -1103,6 +1181,13 @@ def hear(run, entry):
     return target
 
 
+def muted_samples(clip):
+    """PCM intervals relative to this clip, including the mixer's 10 ms guard."""
+    count, guard = clip.s1 - clip.s0, RATE // 100
+    return [[max(0, math.floor(begin * RATE) - clip.s0 - guard),
+             min(count, math.ceil(end * RATE) - clip.s0 + guard)] for begin, end in clip.mutes]
+
+
 def clip_audio(run, path, clip):
     """소리 클립 하나를 정확한 샘플 수의 PCM으로 만든다."""
     count, entry = clip.s1 - clip.s0, clip.entry
@@ -1117,11 +1202,7 @@ def clip_audio(run, path, clip):
         size = min(clip.fade_out, count)
         chain.append(f"afade=t=out:ss={count - size}:ns={size}")
     chain.append(f"apad=whole_len={count},atrim=end_sample={count}")
-    guard, mutes = RATE // 100, []
-    for begin, end in clip.mutes:
-        a = max(0, math.floor(begin * RATE) - clip.s0 - guard)
-        b = min(count, math.ceil(end * RATE) - clip.s0 + guard)
-        mutes.append([a, b])
+    mutes = muted_samples(clip)
     graph = f"[0:{entry['audio']['stream']}]{','.join(chain)}[a]"
     source = source_input(path, entry, clip.begin)
     key = cache_key(run, "audio", identity(entry), source[:-1], graph, mutes)

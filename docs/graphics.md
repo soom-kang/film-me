@@ -1,6 +1,6 @@
 # How a scene is composited
 
-**English** · [한국어](graphics.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.6
+**English** · [한국어](graphics.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
 
 For v8, show the required direction in **both Pilots**. A common set of local tools supports emphasized captions, animated type, cleared sound effects, Zoom, cutaways or transitions, and a top-left location pin. Check the final words, movement, framing and sound at each matching moment. Carry the user's choices into the full edit.
 
@@ -15,6 +15,12 @@ Use `shake` and `impact` for surprise and a delayed look, `arrow` or `ring` for 
 [Full size](figures/graphics.svg) · [HTML source](figures/graphics.html)
 
 In commands below, `workshop` stands for `.venv/bin/python -m workshop` at the Film Me root.
+
+## Directing reactions
+
+With [Palette 3](../workshop/EFFECTS.md#story-lettering), time a brief reaction word, fast zoom and impact lines to widening eyes, then widen to both people as the laugh spreads. When the face already fills the frame, cut to the other person's response. Consider monochrome or replay for a mistake, an arrow or ring for a detail, or a slower speech-free insert for movement. Keep the surprise intact. Avoid repeated flashes and pull back sound effects when breathing or location sound matters.
+
+At peak scale, rebound and return, move or retime any lettering that hides speech, hands or expressions. Remove decoration if the conflict persists. Add complex art only after approval 1 with suitable rights and an authorized render VM. Freeze frames, continuous speed ramps, motion blur and new audio acquisition remain outside this feature.
 
 ## Compositing layer order
 

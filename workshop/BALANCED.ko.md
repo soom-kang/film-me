@@ -1,12 +1,56 @@
 # Workshop 1.5 · Balanced Preview
 
-[English](BALANCED.md) · **한국어** · [Workshop 명세](README.ko.md) · 1.5.6
+[English](BALANCED.md) · **한국어** · [Workshop 명세](README.ko.md) · 1.5.7
 
 작품을 시작한 Coordinator 세션(owner)이 제작 명령을 실행하고 결정을 기록합니다. 감독은 배정된 편집표를 쓰고 분석을 요청합니다. 사용자는 채팅에서 진행합니다. 이 장에서 `workshop`은 Film Me 루트의 `.venv/bin/python -m workshop`입니다. 예시 ID와 경로는 실제 기록으로 바꾸고 각 인계가 끝난 뒤 다음 명령을 실행하세요.
 
+<a id="story-scope"></a>
+
+## 편집 전 청취 범위
+
+1.5.7에서는 모든 `action=brief`에 같은 최초 범위를 적습니다. 시안만 요청했으면 `listening_scope=pilot`, 처음부터 전편이면 `film`입니다. 누락·잘못된 값은 `listening_scope_required`, 범위 변경은 `listening_scope_changed`로 보류합니다. 시안과 조합본은 최초 범위를 쓰며 본편과 승인본은 항상 전체입니다. 시안에서 본편으로 넓히려고 최초 Brief를 교체하지 않습니다.
+
+확인된 의성어 표현은 `effect=accent`로 요구하거나 방향의 `elements`에 선택할 수 있습니다. 발화 동작 `kinetic`, 도형 `reaction`과 구분합니다. 양쪽의 사건·원본 판·표본·허용 범위·효과 목록은 일치해야 합니다.
+
+1.5.7에서 [원본 권한과 청취](COVERAGE.ko.md#listening)의 `update.audio_scope`, `update.capture_scope`, `listen_returns`, `listen_status`가 추가됩니다. 편집 열기·인계·렌더에서 범위를 다시 대조합니다. `task --run ID --metrics --compact`의 추가 `listening`은 채택된 기록의 `allowed_ms,heard_ms,missing_ms,replay_ms,pending_count,missing_samples_by_time_base,status,reasons`입니다. 응답 블록별로 실제 청취한 합집합의 길이를 더하고 서로 다른 블록까지 합친 고유 길이를 빼면 재청취입니다. 트랙별 정수 차이를 유리수로 더하고 마지막에만 ms로 반올림합니다. 실제 파일의 현재 상태를 대조하지 않는 진행용 수치입니다. [단계별 비교](../docs/workflow.ko.md#accounting)를 따릅니다.
+
+<a id="story-handoff"></a>
+
+## 팔레트 3의 방문·반응 인계
+
+1.5.7에서 감독은 `pilot, micro, balanced, conform` 모두 `story.md`와 `handoff.json`을 `outputs`에 포함합니다. 인계 파일에는 `snapshot, placements, details`와 두 목록 `visits, beats`가 필요합니다. `result.handoff`는 최신 스냅샷 ID입니다. 세 필드만 쓰거나 본문에 직접 적는 방식은 이를 지원하는 이전 버전에서만 씁니다. 프레임은 전역 25 fps 정수, `frames`는 끝을 제외한 두 값입니다.
+
+| 항목 | 공통 필드 |
+| --- | --- |
+| `Visit` | `visit_id, event_id, cut_id, arrival_frame, disclosure, name_ref, address_ref, pin_id, reason` |
+| `Beat` | `sequence_id, event_id, beat_id, cut_id, source_refs, frames, focus, choice, items, return_frame, next_cut_id, reason, audio_cues, audio_reason` |
+| `Item` | `kind, cut_id, frames` |
+| `AudioCue` | `clip_id, source_ref, start_pts, end_pts, time_base, purpose` |
+
+1. `visits`에는 주요 목적지별로 `Visit`을 둡니다. 같은 방문의 안내는 [핀](EFFECTS.ko.md#story-lettering) 한 개입니다. 입장과 첫 표시가 같은 `event_id`의 계기 안에 있어야 합니다. 도착 후 다른 컷에 표시하면 이유를 적습니다. `public_address`는 이름과 주소 양쪽의 근거가 필요합니다. `name_only`와 `region_only`는 이름 근거만, `omit`은 핀과 근거 없이 사유만 둡니다. 쓰지 않는 참조와 ID는 `null`, `reason`은 같은 컷의 공개 주소에서만 생략값 `null`이 가능합니다. 방문이 전혀 없으면 빈 목록을 쓰고 `story.md`의 단독 행 `### visits` 바로 다음 줄에 설명합니다.
+2. 근거는 같은 사건의 `source_refs`에 있는 허용 ID 또는 `story.md`에 `### fact ID`로 한 번만 적은 공개 사실 ID입니다. 후자는 바로 다음 한 줄에 표시가 허용된 문구만 정확히 적습니다. 같은 지점인지와 공개 가능 여부를 감독이 확인합니다. 비공개 주소 후보와 증빙 원문은 남기지 않습니다.
+3. 모든 시퀀스에 `Beat`를 하나 이상 두고 계기와 방문 ID가 서로 겹치지 않게 합니다. `frames`는 기준 주 영상이 보이는 구간입니다. `source_refs`는 그 구간에 실제로 쓰인 현재 배정의 원본 관찰 ID, 본편에서는 유효한 채택 조사 행 ID와 같은 제출의 행 ID도 허용합니다. 주 영상의 화면 근거가 필요합니다. 본편에서 `effect=title`로 지정한 회차 제목 컷의 첫 번째 핀 없는 제목 하나만 `focus=title`로 연결한 경우에만 빈 목록을 허용합니다. 시안·조합본과 부제·소제목에는 화면 근거를 첨부합니다. 회차 제목과 다른 항목을 한 계기에 함께 넣을 때도 화면 근거가 필요합니다. 예고는 `focus=opening`으로 표기하고 동일 사건의 뒤쪽 본편 반응과 연결합니다.
+4. 여운은 `choice=hold`, 빈 `items`와 사유를 둡니다. 강조는 `emphasize`, 실제 항목과 사유, 컷 안의 복귀 `return_frame` 또는 바로 다음 `next_cut_id` 중 하나를 둡니다. 마지막은 끝 경계도 허용합니다. 쓰지 않는 복귀 키는 `null`입니다. 각 항목의 실제 표시·재생 구간이 계기와 만나야 합니다. 한 항목은 한 계기에만 연결합니다.
+5. `Item.kind`가 `caption, kinetic, title, diary, reaction, accent, location`이면 `item_id`를 추가합니다. 구절 강조와 전체 문장 동작은 같은 자막 ID로 각각 남깁니다. 핀은 방문에 귀속됩니다. `sfx`는 `asset_id, start_ms`를 추가하고 시작은 컷 상대 ms입니다. `zoom, transition`은 추가 필드가 없습니다. 글자는 전체 표시 범위, 줌은 실제 배율·중심 변화부터 유지·복귀까지의 컷 안 범위, 전환은 진입 한 프레임 또는 실제 겹침·페이드, 소리는 꼬리까지 바깥으로 잡은 프레임을 씁니다. 전환은 선택한 곳만 연결합니다. 이름 있는 강조 항목과 각 줌·도형·효과음은 반복될 때마다 따로 연결합니다.
+6. `audio_cues`는 효과가 없어도 주요 말·대답·웃음·말끝을 지정합니다. `purpose`는 `dialogue, reply, laugh, tail, ambience`입니다. 원본 소리 PTS와 시간 단위, 이를 덮는 근거 ID, 실제 소리 클립 ID를 씁니다. 영상 속도와 별개로 48 kHz 믹스에 대응하며 음소거 경계는 제외합니다. 목록이 비면 `audio_reason`에 현장음·무음·제거 이유를 쓰고 그 외에는 `null`이 가능합니다. 자막 발화와 소리가 이어지거나 교체·겹치는 경계는 별도로 남습니다. 누락과 중복, 실제로 보이지 않는 항목은 `review / story_reference_required`에서 해당 근거를 바로잡습니다.
+
+같은 원본의 서로 다른 시각이 겹칠 때는 기준 컷에서 실제로 표시한 프레임의 PTS를 근거로 씁니다. 한 컷 안에서 기본 구도로 돌아온 뒤 다시 확대하면 두 `zoom`으로 나눕니다. 각 항목의 동작·표시·재생이 시작된 뒤에 복귀를 잡습니다. `next_cut_id`는 계기가 시작된 뒤 실제로 다음 화면이 되는 컷입니다. 디졸브 아래에 남아 있는 직전 컷을 쓰지 않습니다.
+
+이 판의 [한쪽 시안 복구](#pilot-repair)에서 원래 감독의 세션이 바뀌면 `blocked / retry_session_changed`, 유효하게 연결된 상대 배정이 하나가 아니면 `blocked / retry_peer_required`입니다. 기존 배정과 세션을 확인할 때까지 비교를 보류합니다.
+
+<a id="story-output"></a>
+
+### 팔레트 3 출력 확인
+
+진행자는 실제 파일 옆 `binding.json`에서 렌더의 `rendition.story_windows` 또는 구간 출력의 `story_windows`를 읽습니다. `story_count`는 대상 수입니다. 각 행은 `target_id, owner_id, kind, cut_id, ref, phase, windows, method, fps`와 해당 파일 색인을 가집니다. `before, motion, read, return, sound`를 구분합니다. `source_audio, audio_join`도 확인합니다. 경계 양쪽 12프레임에서 관련 말과 웃음 끝까지 넓히고 해당 파일의 복구 이음매를 포함합니다.
+
+- `kind=output`에서 해당 `basis`와 `value.render_id` 또는 `value.extract_id`, 기존 `value.checks`에 `value.story_checks`를 더합니다. 각 행에 `target_id, cut_id, from_frame, to_frame, method, result`를 적습니다. 전편은 색인 없이, 세부 파일은 `detail_index`, 조각은 `piece_index`만 0부터 적습니다. 기존 조각 `checks`에도 구간이 겹쳐 구별되지 않으면 `piece_index`가 필요합니다. 파일 0초는 해당 파일의 전역 시작 프레임입니다.
+- 한 행은 한 연속 구간 안에 둡니다. 겹친 곳은 한 번 열어도 각 항목에 나누어 기록합니다. 파일별 실제 표시 구간을 모두 확인합니다. 교집합이 없는 조각만 새 목록을 비울 수 있습니다. 12.5 fps에서 전역 짝수 프레임이 하나도 없는 필수 시각 구간이 생기면 같은 편집의 25 fps를 씁니다.
+- 지정된 `visual, technical, listening`의 결과는 `verified`여야 합니다. 실제 효과음의 존재와 시각은 확인했고 취향만 남은 `sfx`에 한해 `technical / listen_pending`을 허용합니다. 필수 청취 수단이 없으면 진행자가 출력 확인을 제출하지 않고 `blocked / audio_unavailable`로 보고합니다. Workshop은 제출한 확인에 `missing`이나 누락이 있으면 `review / story_check_required`, 판·파일이 다르면 `blocked / basis_changed`를 반환합니다. 기존 확인까지 모두 끝나야 `checked`를 남기고 해당 전편의 `full_ready`를 엽니다. 익명 사본과 Master는 [파일별 확인](../docs/delivery.ko.md#story-checks) 규칙을 유지합니다.
+
 ## 시작과 재개
 
-Film Flow와 Film Me `1.5.6`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 씁니다. `mode`는 없습니다. 시작 전에 설치된 Skill과 프로젝트·Orca 진입 지침, 실제 `gpt-6.3-astra xhigh` Coordinator를 대조하세요. 다르면 새 제작을 보류합니다. 이전 작품은 원래 설치본, 세션과 작업공간에서 이어 갑니다. 계약 표시를 고치거나 승인을 옮기지 않습니다.
+Film Flow와 Film Me `1.5.7`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 씁니다. `mode`는 없습니다. 시작 전에 설치된 Skill과 프로젝트·Orca 진입 지침, 실제 `gpt-6.3-astra xhigh` Coordinator를 대조하세요. 다르면 새 제작을 보류합니다. 이전 작품은 원래 설치본, 세션과 작업공간에서 이어 갑니다. 계약 표시를 고치거나 승인을 옮기지 않습니다.
 
 | owner 명령 | 용도 |
 | --- | --- |
@@ -22,11 +66,11 @@ Film Flow와 Film Me `1.5.6`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 
 ### 관찰 전
 
 1. `brief.md`에 최초 요청 시각과 출처, 제한, 필수 순간과 효과를 적습니다. 관찰과 배정 전에 전송, 원본, 트랙과 모델 제한부터 적용합니다. `action=limits`는 `sources`, `models`, `external` 전체를 교체합니다. 제외마다 `source`와 `reason`을 적고 `track`(`picture` 또는 `sound`, 생략하면 둘 다)과 `ranges`를 선택할 수 있습니다. 실패한 항목은 전체만 제외합니다. [원본 등록과 제외](COVERAGE.ko.md#sources)를 따르고, 허용됐지만 열리지 않는 항목은 복구나 사용자 제외 결정까지 미결로 둡니다. `stop_and_cancel`에 나온 배정은 중지합니다.
-2. `action=brief`에 `requested_at`(시차를 포함한 ISO 시각 또는 `"unknown"`), 새 `brief_revision`, 비어 있지 않은 `requirements`를 넣습니다. 요구마다 고유 `id`, `pilot`, `micro`, `balanced`, `conform` 중 적용할 단계 목록 `profiles`, 내용이 있는 `target`과 `evidence`를 적습니다. 두 전편 모두에 적용될 요구는 두 프로필에 넣고 필수 시연마다 ID를 나눕니다. 특정 효과 요구에는 `requirements[].effect`에 `caption`(강조), `kinetic`(발화 자막 움직임), `sfx`, `zoom`, `transition`(Cutaway 포함), `location`(핀), `title`(핀 없음), `diary`(하단 독백), `reaction`(내장 반응) 중 하나를 지정합니다. 이야기 판단에는 이 필드를 생략합니다. 후보에게는 중립적으로 정리한 요구만 전합니다.
+2. `action=brief`에 `requested_at`(시차를 포함한 ISO 시각 또는 `"unknown"`), 새 `brief_revision`, 최초 요청에 따른 `listening_scope`, 비어 있지 않은 `requirements`를 넣습니다. 요구마다 고유 `id`, `pilot`, `micro`, `balanced`, `conform` 중 적용할 단계 목록 `profiles`, 내용이 있는 `target`과 `evidence`를 적습니다. 두 전편 모두에 적용될 요구는 두 프로필에 넣고 필수 시연마다 ID를 나눕니다. 특정 효과 요구에는 `requirements[].effect`에 `caption`(강조), `kinetic`(발화 자막 움직임), `sfx`, `zoom`, `transition`(Cutaway 포함), `location`(핀), `title`(핀 없음), `diary`(하단 독백), `reaction`(내장 반응), `accent`(의성어) 중 하나를 지정합니다. 이야기 판단에는 이 필드를 생략합니다. 후보에게는 중립적으로 정리한 요구만 전합니다.
 3. 선택 필드는 `source`, `direction_notes`, `sfx_ids`, `face_roles`, `privacy`입니다. 새 작품의 기본 [브이로그 효과음](EFFECTS.ko.md#브이로그-효과음-준비)을 쓰려면 첫 Brief의 `sfx_ids`를 생략합니다. 특정 목록은 허용 ID로 지정하고, 효과음을 끄려면 `[]`로 지정한 뒤 해당 요구도 뺍니다. 두 감독에게는 반환된 `presets`와 `sfx` 선택지만 줍니다. `face_roles`와 `privacy`는 기본값이 빈 목록입니다. 두 사람의 브이로그에서 남자 주인공이 확인되면 해당 역할을 `face_roles`에 넣어 얼굴만 기본 강도로 가립니다. 강한 가림을 명시한 예외마다 `role, source_revision, time_base, start_pts, end_pts`가 필요합니다. 변경할 때는 새 Brief 판을 씁니다.
 4. `$film-flow`의 기본 연출에서는 Coordinator가 `caption`, `kinetic`, `sfx`, `zoom`, `transition`, `location`을 `pilot`, `balanced`, `conform`에 각각 독립된 요구로 넣습니다. `balanced`와 `conform`에는 [예고](../docs/creative-direction.ko.md#opening) 약 20~30초와 별도 제목 컷(`effect:"title"`)을 나눠 넣습니다. `micro`에는 비교할 조합만 요청합니다. 작품별 요청과 제한을 우선하고 기본값을 사용자 발언이나 승인으로 기록하지 않습니다.
 5. 기존 `target`과 `evidence`에 [글자가 움직일 계기](EFFECTS.ko.md#kinetic-type)와 확인할 장면을 적습니다. 두 감독에게 같은 사건에서 발화 강조와 움직임, 뒤늦은 반응, 도착 소제목에서 고정 핀으로 넘어가는 순서를 공통으로 전합니다. 본편에서 부제가 새 맥락을 더하면 메인 타이틀 뒤에 띄웁니다. `balanced`와 `conform`의 이야기 연결 요구에는 부제·소제목·풍경·회고가 앞뒤 상황을 어떻게 잇는지 적고 `effect`를 생략합니다.
-6. 1.5.6에서 최초 조사를 마치고 양쪽 배정 전, 화자의 근거와 말이 비는 시간이 함께 있으면 `diary`를, 표정 변화·손짓·짚을 대상이 보이면 `reaction`을 양쪽에 각각 필수로 넣습니다. 공통 순간 ID와 계기는 `target`에, 확인할 대상은 `evidence`에 씁니다. 적용할 전편 두 단계에도 유지합니다. Brief를 고치면 최초 요청 시각을 유지하고 새 판을 기록합니다. 근거 없는 기본 항목은 제외 사유를 남기고 명시적 필수 요구는 허용된 다른 순간을 찾아도 해결되지 않으면 해당 인계를 보류합니다.
+6. 1.5.7에서 최초 조사를 마치고 양쪽 배정 전, 화자의 근거와 말이 비는 시간이 함께 있으면 `diary`를, 표정 변화·손짓·짚을 대상이 보이면 `reaction`을 양쪽에 각각 필수로 넣습니다. 공통 순간 ID와 계기는 `target`에, 확인할 대상은 `evidence`에 씁니다. 적용할 전편 두 단계에도 유지합니다. Brief를 고치면 최초 요청 시각을 유지하고 새 판을 기록합니다. 근거 없는 기본 항목은 제외 사유를 남기고 명시적 필수 요구는 허용된 다른 순간을 찾아도 해결되지 않으면 해당 인계를 보류합니다.
 7. `effect`가 `reaction`인 요구에만 선택 필드 `reaction_kind`를 붙일 수 있습니다. 값은 `shake`, `impact`, `arrow`, `ring` 중 하나입니다. 여러 종류가 필수면 ID를 나눕니다. 생략하면 각 감독이 [네 종류](EFFECTS.ko.md#cut-accents) 중에서 고릅니다. 필수 본편 합성은 별도 이야기 요구로 둡니다.
 
 <a id="sound-tails"></a>
@@ -74,7 +118,7 @@ owner의 `workshop task --run ID --budget`은 현재 단계, 열린 배정, 편�
 - `survey --edit --compact`로 배정된 `edit.json`을 순서대로 살피고 `observe --edit`로 세부를 대조합니다. [공통 컷 필드](README.ko.md#editjson)와 `contract:"1.5"`, `rev`, `sources`, `sequences`, `music:[]`, 고정된 1080p25 `output`, 선택 필드 `graphics,composites,sfx`에 [1.5 효과 규칙](EFFECTS.ko.md)을 적용합니다. 완료 전에 [등장과 가림](FACES.ko.md)을 확정합니다.
 - 실제 작업 종료 뒤 `action=result`에 `id`, `state:"completed"`, `worker_done:true`, 배정 폴더 상대 경로인 `outputs`를 씁니다. 감독의 `edit.json`과 해당하는 [조사 기록](COVERAGE.ko.md#ranges)을 포함합니다. 실패는 `state:"failed"`로 남깁니다. 선택 필드 `usage`는 토큰 수(`input,output,cache_read,cache_write`), `images_delivered`, `inference_ms`, `model_wait_ms`에 0 이상 정수 또는 `"unknown"`을 받습니다. 캐시 생성량은 별도로 남깁니다. 제공사의 입력 집계 기준을 따르고 제공하지 않은 수치는 미상으로 둡니다.
 - 감독 결과의 `placements`는 적용 요구와 Pilot 핵심 순간 ID마다 실제 컷 ID를 하나 이상 담은 목록으로 연결합니다. balanced 채택 때 conform 효과의 위치도 포함합니다. 글자, 핀, 얼굴 경계, 빠른 반응과 전환의 세부 확인 구간을 프레임 쌍 목록 `details`로 제안합니다. `adopted:true`를 확인한 뒤 렌더합니다. 채택 근거 `basis`를 보존하세요.
-- 채팅에서 긴 표를 반복하지 않도록 감독은 배정 폴더의 `handoff.json`에 `snapshot`, `placements`, `details` 세 필드만 적을 수 있습니다. `edit.json`과 필수 파일에 이 파일까지 `outputs`에 넣습니다. `action=result`의 `handoff`에는 최신 준비 완료 스냅샷 ID를 넣고 `placements`, `details`는 본문에서 뺍니다. Workshop은 스냅샷과 현재 편집, 인계 파일의 일치 여부와 기존 채택 조건을 확인합니다. 재개할 때는 기존 연출 메모에서 마지막으로 살핀 구간과 남은 판단을 확인합니다. 완료·사용량·승인은 이 파일에서 받지 않습니다.
+- 감독은 [다섯 필드](#story-handoff)를 배정 폴더의 `handoff.json`에 적습니다. `edit.json`, `story.md`, `handoff.json`과 나머지 필수 파일을 `outputs`에 넣습니다. `action=result`의 `handoff`에는 최신 준비 완료 스냅샷 ID를 넣고 `placements`, `details`는 본문에서 뺍니다. Workshop은 스냅샷과 현재 편집, 인계 파일의 일치 여부와 기존 채택 조건을 확인합니다. 재개할 때는 기존 연출 메모에서 마지막으로 살핀 구간과 남은 판단을 확인합니다. 완료·사용량·승인은 이 파일에서 받지 않습니다.
 
 감독은 인계 전에 [편집본 검수](../docs/delivery.ko.md#story-checks)를 마칩니다. `story.md`에서 예고와 본편 회수, 독백의 근거와 목적, 놓친 연출과 보완을 해당 시각에 연결합니다. 주요 문구마다 역할·항목 ID·편집 시각·동작의 계기를 짧게 남깁니다. `placements`에는 **컷 ID**를 씁니다. 제목 요구는 실제 회차 제목 컷에만 연결합니다. 부제·소제목도 핀 없는 제목 후보로 잡힙니다. `diary`와 `reaction`은 해당 항목을 담은 주 영상 컷에 연결하고 공통 순간 ID도 배치합니다. `story.md`에 독백 화자와 반응의 대상·복귀 시각을 적습니다. 이 메모를 `handoff.json`에 추가하지 않습니다.
 
@@ -99,7 +143,7 @@ owner의 `workshop task --run ID --budget`은 현재 단계, 열린 배정, 편�
 
 감독의 `snapshot`과 `face-track` 응답은 원본 소리 클립이 배치되지 않은 `unplaced_sound_count`와 해당 구간이 있으면 `unplaced_sound_ms`를 줍니다. 효과음과 실제 음량은 별도로 봅니다. 의도한 쉼인지 확인하고, 필요한 변경은 작업 종료 전에 감독이 결정합니다.
 
-두 시안의 세션을 모두 연결하면 동시에 편집합니다. 각 감독의 `worker_done`이 도착하는 대로 결과를 기록하고 `adopted:true`인 시안부터 출력해 확인합니다. 양쪽 모두 출력 확인을 마쳐야 익명 비교본을 만듭니다.
+두 시안의 세션을 모두 연결하면 조사를 시작합니다. 진행자가 양쪽 배정의 `listen_status`에서 `ready`를 확인한 뒤 두 감독이 동시에 편집합니다. 각 감독의 `worker_done`이 도착하는 대로 결과를 기록하고 `adopted:true`인 시안부터 출력해 확인합니다. 양쪽 모두 출력 확인을 마쳐야 익명 비교본을 만듭니다.
 
 편집 프레임 구간은 모두 전체 25 fps 시간축에서 시작을 포함하고 끝을 제외합니다. 프록시는 전역 짝수 프레임을 보여 줍니다. 소리, 자막, 가림과 컷 시각은 유지합니다.
 
@@ -136,7 +180,7 @@ owner의 `workshop task --run ID --budget`은 현재 단계, 열린 배정, 편�
 | `role` | 활성 감독의 분석 근거입니다. `workshop task --run example --analysis BASIS`로 로컬에서 살펴보고 [원본 PTS와 트랙 필드](FACES.ko.md)를 씁니다. |
 | `manual`, `temporary` | 내부 가림 확인 영상의 근거와 정확한 `role,cut,from_frame,to_frame,mask_id`입니다. 해당 해상도의 모든 프레임을 살핀 뒤에만 확인하고 채택 전에 다시 분석합니다. |
 | `details` | 채택된 판의 근거에 `profile:"conform"`을 씁니다. 감독과 사용자 구간을 모아 겹치는 것만 합칩니다. `{"ranges":[[250,325]],"reason":"화면 가장자리의 얼굴"}`처럼 씁니다. 필요한 구간이 없을 때만 이유와 함께 `[]`를 씁니다. 제출하지 않으면 `details_required`입니다. 목록이 바뀌면 새 묶음이 필요합니다. |
-| `output` | `pilot`·`micro`·`balanced`·`conform` 렌더 또는 사용자용 구간 출력의 근거에 각각 `render_id`나 `extract_id`와 비어 있지 않은 `checks`를 넣습니다. 보여 주기 전에 확인합니다. |
+| `output` | `pilot`·`micro`·`balanced`·`conform` 렌더 또는 사용자용 구간 출력의 근거에 각각 `render_id`나 `extract_id`와 비어 있지 않은 `checks`를 넣습니다. 1.5.7에서는 [파일별 `story_checks`](#story-output)도 함께 보냅니다. 보여 주기 전에 확인합니다. |
 | `shown` | 실제 전달 뒤 쌍, 렌더, 구간 출력 또는 Master의 근거에 새 `delivery_id`와 아래 필드를 넣습니다. |
 
 `checks` 각 항목은 `requirement_id,cut_id,from_frame,to_frame,method,result`를 받습니다. 실제 출력의 해당 컷 안에 있는 구간을 씁니다. 주 영상에서 적용 요구와 Pilot 순간마다 확인합니다. 12.5 fps에서는 확인 구간에 표시된 전역 짝수 프레임을 포함합니다. 확인할 순간이 빠졌으면 25 fps로 다시 출력합니다. 세부 파일은 0부터 시작하는 `detail_index`로 각각 추가합니다. 구간 출력은 모든 조각을 확인합니다. 효과의 실제 구간에서 화면 효과는 `visual`, `sfx`는 `technical`이나 `listening`을 씁니다. 결과는 `verified`, `listen_pending`, `missing` 중 하나입니다. 이야기의 연결과 가독성은 구조 검사와 별도로 판단합니다. 누락된 요구가 있으면 전달을 보류합니다. [큐별 파일 대조와 판정](EFFECTS.ko.md#sound-evidence)에 따라 필수 효과음의 존재와 위치가 확인된 경우에만 믹스 취향 판단을 사용자에게 남길 수 있습니다. 프록시가 건너뛴 프레임까지 가림을 확인하고 1080p 세부 구간과 Master는 동결한 가림과 실제 출력을 대조합니다.
@@ -186,14 +230,14 @@ owner의 `workshop task --run ID --budget`은 현재 단계, 열린 배정, 편�
 
 가릴 역할이 없으면 활성 감독이 `workshop snapshot --run example --task dir-a --edit`를, 있으면 `workshop face-track --run example --task dir-a --edit --profile pilot`을 씁니다. 수정 뒤 갱신합니다. 응답이 길면 미결, 분석과 마스크를 담은 `report` 파일명을 줍니다. 감독의 배정 폴더에서 지정된 파일만 엽니다. 초안 구간을 요청할 때는 **스냅샷 ID**를 `basis`에 넣습니다. 역할 확인에 쓰는 분석 근거 ID와 구분하세요.
 
-owner가 `action=extract`에 고유 `id`, `purpose`, `task`, `place`, `profile`, `basis`와 비어 있지 않은 편집 프레임 쌍 목록 `ranges`를 씁니다. 1.5.6에서는 모든 구간 출력을 25 fps로 만듭니다. `balanced` 구간은 `height`와 `fps:"25"`를 함께 지정하거나 둘 다 생략합니다. `25/2`는 피드백용 전편에만 허용합니다. 이전 Run은 원래 판의 구간 규칙을 따릅니다. 반환된 실제 파일 규격을 따르세요. v8에서는 기존 `range` 명령이 차단됩니다. 네 가지 결과는 `private/extracts/PLACE/PURPOSE/ID/`에 `full_ready:false`로 남습니다. Audience, 시간 목표, 승인, Master에서 제외합니다.
+owner가 `action=extract`에 고유 `id`, `purpose`, `task`, `place`, `profile`, `basis`와 비어 있지 않은 편집 프레임 쌍 목록 `ranges`를 씁니다. 1.5.7에서는 모든 구간 출력을 25 fps로 만듭니다. `balanced` 구간은 `height`와 `fps:"25"`를 함께 지정하거나 둘 다 생략합니다. `25/2`는 피드백용 전편에만 허용합니다. 이전 Run은 원래 판의 구간 규칙을 따릅니다. 반환된 실제 파일 규격을 따르세요. v8에서는 기존 `range` 명령이 차단됩니다. 네 가지 결과는 `private/extracts/PLACE/PURPOSE/ID/`에 `full_ready:false`로 남습니다. Audience, 시간 목표, 승인, Master에서 제외합니다.
 
 - `mask_check`는 배정 해상도와 25 fps로 내부 확인용 제안을 만들고 `2 review`를 반환합니다. 540p 수동 가림을 360p로 바꾸면 `2 review / mask_check_required`가 나올 수 있습니다. 새 높이로 balanced 배정을 만들어 전체 구간을 다시 확인합니다.
 - `work_segment`는 승인 1 뒤 확인을 마친 balanced 구간의 내부 조각을 준비합니다.
 - `interim`은 활성 balanced 편집 중 사용자가 명시적으로 요청해야 합니다. 먼저 `{"action":"request","id":"rq01","purpose":"interim","text":"<사용자 원문>"}`을 제출한 뒤 반환된 `request_id`를 구간 요청에 더합니다. 해당 범위의 권리, 조사와 가림을 확인하고 `unreviewed` 공백을 알립니다.
 - `supplement`는 이미 전달한 25/2 전편의 렌더 근거와 `parent_render_id`를 씁니다. 지정 구간만 같은 해상도와 25 fps로 만듭니다. **전달 전** 반응이 사라졌다면 `--fps 25`로 같은 판의 전편을 다시 렌더합니다. 사용자용 두 종류는 모두 구간 출력 자체의 근거로 `output`을 확인하고 `shown`을 남깁니다.
 
-1.5.6 사용자용 구간에서 효과 요구 ID를 인용하면 그 조각 안에 실제로 효과가 있는 컷·시각과 대조합니다. `interim`은 해당 스냅샷에서, `supplement`는 채택한 요구별 컷과 효과 구간에서 가져옵니다. 해당 효과가 없는 구간의 검수에는 실제로 적용하는 이야기 요구를 씁니다. 구간 확인은 전편 확인이나 승인으로 이어지지 않습니다.
+1.5.7 사용자용 구간에서 효과 요구 ID를 인용하면 그 조각 안에 실제로 효과가 있는 컷·시각과 대조합니다. `interim`은 해당 스냅샷에서, `supplement`는 채택한 요구별 컷과 효과 구간에서 가져옵니다. 해당 효과가 없는 구간의 검수에는 실제로 적용하는 이야기 요구를 씁니다. 구간 확인은 전편 확인이나 승인으로 이어지지 않습니다.
 
 ## 오류와 복구
 

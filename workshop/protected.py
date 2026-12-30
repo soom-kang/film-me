@@ -26,6 +26,7 @@ from .core import (
     digest, ffmpeg, file_digest, folder, inside, lock, making, now, numbered, owner as run_owner,
     parse_json, private_dir, publish,
     read_bytes, ready, regular, require_role, run_dir, run_record, safe_name, scratch, single,
+    supports_story,
     write_json,
 )
 from .direct import Direct, Frames
@@ -119,7 +120,7 @@ def permit_graphics(run, data, bond):
 
 def families(plan):
     """이 편집의 글자에 쓰는 글꼴 이름."""
-    items = (*plan.captions, *plan.titles, *plan.diary) if plan.creative else ()
+    items = (*plan.captions, *plan.titles, *plan.diary, *plan.accents) if plan.creative else ()
     return sorted({item.style.font if item.style else lettering.BASIC for item in items})
 
 
@@ -834,6 +835,16 @@ def caption_time(run, kind, name, cut, speech, packet=None):
     directory = edit_folder(run, kind, name)
     if single(run):
         gfx.without_packet(packet)
+        if supports_story(contract_fields(run)):
+            from . import observe, workflow
+            with lock(run_dir(run)):
+                record = production.read_ledger(run, owned=False)
+                matches = [t for t in production.waiting(record) if not t["expired"]
+                           and t["output"] == f"{kind}/{name}" and t["role"] == "director"]
+                workflow.require(len(matches) == 1, "inactive_director")
+                args = SimpleNamespace(task=matches[0]["id"], preview=False, edit=True, audio=False)
+                task = observe.assignment(args, record)
+                return cue(workflow.draft(run, record, task, bare=True), cut, speech)
         plan = open_direct(run, directory, read_bytes(directory / "edit.json", "edit.json"), bare=True)
         return cue(plan, cut, speech)
     with lock(run_dir(run)):

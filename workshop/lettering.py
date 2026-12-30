@@ -15,6 +15,16 @@ from .core import WorkshopError, cache_dir, file_digest, ready, regular, scratch
 
 # 스타일을 고르지 않은 자막과 지명의 글꼴
 BASIC = "Apple SD Gothic Neo"
+# These presets are sealed only in palette 3. Keep the older lettering signature stable.
+PIN_LAYOUT = {"revision": 1, "name": (122, 60), "gap": 8, "ratio": 0.8, "width": 1690}
+ACCENT_LOOK = {"revision": 1, "font": BASIC, "size": 86, "color": "#FFE35A",
+               "outline": 5, "margin": 60}
+ACCENT_MOTIONS = {
+    "snap": ((0, 0, 0, 1, 0.78, "cut"), (80, 0, 0, 1, 1.16, "smooth"),
+             (160, 0, 0, 1, 1.00, "smooth")),
+    "rebound": ((0, 0, 0, 1, 0.76, "cut"), (80, 0, -8, 1, 1.14, "smooth"),
+                (160, 0, 3, 1, 0.96, "smooth"), (240, 0, 0, 1, 1.00, "smooth")),
+}
 # 이 기기에 이미 있는 글꼴만 쓴다. 내려받거나 비슷한 이름의 글꼴로 바꾸지 않는다.
 FONTS = {"local-ko-01": (BASIC, "/System/Library/Fonts/AppleSDGothicNeo.ttc")}
 PRESETS = {
@@ -90,12 +100,13 @@ def bind(item, raw, where, fps, *, title=False, speech=False, diary=False):
             raise WorkshopError(f"{where}: 글자가 안전 영역을 넘습니다. 두 줄 안에서 나누세요.")
 
 
+def escape(text):
+    clean = text.replace("\\", "\\\u2060").replace("{", "\\{").replace("}", "\\}")
+    return "\\N".join(clean.splitlines())
+
+
 def words(item):
     """Escape each author-provided span before adding only Workshop-owned ASS tags."""
-    def escape(text):
-        clean = text.replace("\\", "\\\u2060").replace("{", "\\{").replace("}", "\\}")
-        return "\\N".join(clean.splitlines())
-
     word = getattr(item, "emphasis", None)
     if not word:
         return escape(item.text)
@@ -169,6 +180,62 @@ def value_at(keys, moment):
             part = {"linear": part, "smooth": part * part * (3 - 2 * part), "cut": 0.0}[b[5]]
             return tuple(p + (q - p) * part for p, q in zip(a[1:5], b[1:5]))
     return keys[-1][1:5]
+
+
+def pin_layout(item, canvas):
+    """One fixed label, with its optional second line on the same 1080p ASS canvas."""
+    look = item.style.look if item.style else {}
+    scale = min(canvas[0] / 1920, canvas[1] / 1080)
+    x, y = (round(v * scale) for v in PIN_LAYOUT["name"])
+    size = round(look.get("font_size", 48) * scale)
+    small = round(size * PIN_LAYOUT["ratio"])
+    limit = round(PIN_LAYOUT["width"] * scale)
+    second = y + size + round(PIN_LAYOUT["gap"] * scale)
+    edge = look.get("outline", 3) * scale
+    item.ink = [(item.f0, item.f1, tuple(v * scale for v in (70, 60, 108, 110)))]
+    for text, font_size, top in ((item.text, size, y), (item.address, small, second)):
+        if not text:
+            continue
+        units = sum(1 if unicodedata.east_asian_width(c) in "WF" else 0.65 for c in text)
+        width = font_size * units + scale * (look.get("spacing", 0) * len(text) + 2 * look.get("outline", 3))
+        if width > limit:
+            raise WorkshopError(f"{item.id}: 장소명 또는 주소가 안전 폭을 넘습니다. 표시할 문구를 확인하세요.")
+        item.ink.append((item.f0, item.f1, (x - edge, top - edge, x + width, top + font_size + edge)))
+    return {"name_xy": [x, y], "address_xy": [x, second],
+            "name_size": size, "address_size": small, "max_width": limit}
+
+
+def pin_lines(item):
+    layout = item.layout
+    for line, text in (("name", item.text), ("address", item.address)):
+        if text:
+            x, y = layout[line + "_xy"]
+            size = layout[line + "_size"]
+            yield f"{{\\an7\\pos({x},{y})\\q2\\fs{size}}}" + escape(text)
+
+
+def accent_phases(item, width, height):
+    """Screen-space reaction type. Do not inherit camera displacement or caption motion."""
+    look = ACCENT_LOOK
+    size, outline, margin = look["size"], look["outline"], look["margin"]
+    ink = "".join(look["color"][at:at + 2] for at in (5, 3, 1))
+    phases, item.ink = [], []
+    for n in range(item.f0, item.f1):
+        dx, dy, opacity, scale = value_at(item.motion, (n - item.f0) * 40)
+        x, y = round(width * item.center[0] + dx, 2), round(height * item.center[1] + dy, 2)
+        rx = (size * len(item.text) / 2 + outline) * scale
+        ry = (size * 0.65 + outline) * scale
+        if not margin + rx <= x <= width - margin - rx or not margin + ry <= y <= height - margin - ry:
+            raise WorkshopError(f"{item.where}: {n * 40} ms에 글자가 안전 영역을 벗어납니다.")
+        item.ink.append((n, n + 1, (x - rx, y - ry, x + rx, y + ry)))
+        pct = round(scale * 100, 2)
+        tags = (f"{{\\an5\\pos({x},{y})\\q2\\b1\\fs{size}\\bord{outline}\\1c&H{ink}&"
+                f"\\fscx{pct}\\fscy{pct}\\alpha&H{round((1 - opacity) * 255):02X}&}}")
+        if phases and phases[-1][2] == tags:
+            phases[-1][1] = n + 1
+        else:
+            phases.append([n, n + 1, tags])
+    return phases
 
 
 def style_line(name, style):

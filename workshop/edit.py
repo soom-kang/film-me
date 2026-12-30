@@ -225,10 +225,11 @@ def load_plan(run, data, strict=False, guard=None, plain=False, bare=False, bond
         bindings={} if alone else {key: identity(e) for key, e in entries.items()},
         single=alone, creative=drawn, graphics={}, styles={}, decorations=[], jobs={}, effects=[],
         composed=[], scene=None, fonts={}, balanced=modern, display_fps=fps,
-        pilot=modern and pilot, sfx=[], diary=[], reactions=[], recovered_segments=[])
+        pilot=modern and pilot, sfx=[], diary=[], reactions=[], accents=[], recovered_segments=[])
     if modern:
         plan.palette = effects.palette(run)
-    plan.has_reactions = modern and plan.palette["version"] == 2
+    plan.has_reactions = modern and plan.palette["version"] in (2, 3)
+    plan.has_story = modern and plan.palette["version"] == 3
     for raw in listed(edit, "graphics", "edit") if drawn else ():
         add_graphic(plan, raw, unique)
     sequences = listed(edit, "sequences", "edit")
@@ -243,12 +244,14 @@ def load_plan(run, data, strict=False, guard=None, plain=False, bare=False, bond
                 extra.add("presence")
             if plan.has_reactions:
                 extra.update(("diary", "reactions"))
+            if plan.has_story:
+                extra.add("accents")
             need(raw, {"id", "source"} | usual, extra, "cut")
             add_cut(plan, raw, unique(raw, "cut"), bound, unique)
-    if plan.diary or plan.reactions:
+    if plan.diary or plan.reactions or plan.accents:
         # Sequence IDs were historically separate. Keep that behavior for existing cut IDs.
         sequence_ids = {s["id"] for s in sequences if isinstance(s["id"], str)}
-        for accent in (*plan.diary, *plan.reactions):
+        for accent in (*plan.diary, *plan.reactions, *plan.accents):
             if accent.id in sequence_ids:
                 raise WorkshopError(f"{accent.where}: 시퀀스와 다른 ID를 쓰세요.")
     for raw in listed(edit, "music", "edit"):
@@ -604,6 +607,11 @@ def add_cut(plan, raw, where, bound, unique):
                 raise WorkshopError(f"{where}: {field}는 주 영상 컷에만 씁니다.")
             for row in listed(raw, field, where):
                 read_accent(plan, cut, field, row, unique)
+    if plan.has_story and "accents" in raw:
+        if not cut:
+            raise WorkshopError(f"{where}: accents는 주 영상 컷에만 씁니다.")
+        for row in listed(raw, "accents", where):
+            read_caption_accent(plan, cut, row, unique)
     named = {"id", "style_ref"} if plan.creative else set()
     for caption in listed(raw, "captions", where):
         spoken = {"audio_cut_id", "speech_in_ms", "speech_out_ms"} if plan.guard else set()
@@ -627,7 +635,10 @@ def add_cut(plan, raw, where, bound, unique):
     # 1.4의 타이틀은 보일 글을 편집에 바로 적는다. 앞선 계약은 확인한 place_id만 받는다.
     source = "text" if plan.single else "place_id"
     for title in listed(raw, "titles", where):
-        need(title, {source, "in_ms", "out_ms"}, named | ({"pin"} if plan.balanced else set()), where)
+        pin = plan.has_story and isinstance(title, dict) and title.get("pin") is True
+        required = {source, "in_ms", "out_ms"} | ({"id", "visit_id"} if pin else set())
+        options = named | ({"pin"} if plan.balanced else set()) | ({"address"} if pin else set())
+        need(title, required, options, where)
         first, last = to_frames(*window(title, where), fps, where)
         plan.titles.append(SimpleNamespace(
             place=title.get("place_id"), text=title_text(title, where) if plan.single else "",
@@ -635,6 +646,20 @@ def add_cut(plan, raw, where, bound, unique):
             id=unique(title, where) if "id" in title else None, style=style_of(plan, title, where)))
         if plan.balanced:
             lettering.bind(plan.titles[-1], title, where, fps, title=True)
+        if plan.has_story:
+            item = plan.titles[-1]
+            item.cut = where
+            if pin:
+                if not cut or not cut.f0 <= first < cut.f1:
+                    raise WorkshopError(f"{where}: 핀이 처음 보이는 주 영상 컷에 적으세요.")
+                item.visit_id = title["visit_id"]
+                if not isinstance(item.visit_id, str) or safe_name(item.visit_id, "visit_id") != item.visit_id:
+                    raise WorkshopError(f"{where}: 방문 ID를 확인하세요.")
+                item.text = single_line(title["text"], where)
+                item.address = single_line(title["address"], where) if "address" in title else None
+                if item.address and last - first < 75:
+                    raise WorkshopError(f"{where}: 주소를 읽을 수 있게 3초 이상 표시하세요.")
+                item.layout = lettering.pin_layout(item, (plan.width, plan.height))
     for index, overlay in enumerate(listed(raw, "overlays", where), 1):
         if plan.pilot:
             raise WorkshopError(f"{where}: Pilot은 외부 오버레이 대신 허용된 컷과 내장 효과만 씁니다.")
@@ -660,6 +685,35 @@ def add_cut(plan, raw, where, bound, unique):
             item.turn, item.zoom, item.crop, item.fit = None, [], None, "cover"
             item.presence = listed(overlay, "presence", item.id)
             item.blurs = face_tracks.read_blurs(overlay, item, fps, item.id)
+
+
+def single_line(value, where):
+    if not isinstance(value, str) or not value.isprintable() or not value.strip():
+        raise WorkshopError(f"{where}: 제어 문자나 개행 없이 한 줄로 적으세요.")
+    return " ".join(unicodedata.normalize("NFC", value).split())
+
+
+def read_caption_accent(plan, cut, row, unique):
+    need(row, {"id", "text", "in_ms", "out_ms", "center", "motion"}, (), cut.id)
+    key = unique(row, "accents")
+    first, last = to_frames(*window(row, key), plan.fps, key)
+    where = f"{cut.id} accents {key} [{row['in_ms']}, {row['out_ms']}) ms"
+    text = single_line(row["text"], where)
+    if "note" in row or len(text) > 8:
+        raise WorkshopError(f"{where}: 의성어는 1~8자로 적고 연출 메모는 story.md에 둡니다.")
+    if (row["in_ms"] % 40 or row["out_ms"] % 40 or not cut.f0 <= first < last <= cut.f1
+            or not 16 <= last - first <= 30):
+        raise WorkshopError(f"{where}: 이 컷 안에서 40 ms 경계에 맞춘 16~30프레임이 필요합니다.")
+    center, motion = row["center"], row["motion"]
+    if (not isinstance(center, list) or len(center) != 2
+            or any(type(v) not in (int, float) or not 0 <= v <= 1 for v in center)
+            or not isinstance(motion, str) or motion not in lettering.ACCENT_MOTIONS):
+        raise WorkshopError(f"{where}: center는 두 개의 0~1 좌표, motion은 snap 또는 rebound입니다.")
+    item = SimpleNamespace(id=key, cut=cut.id, text=text, f0=first, f1=last, where=where,
+                           center=center, motion_name=motion, motion=lettering.ACCENT_MOTIONS[motion],
+                           style=None)
+    item.poses = lettering.accent_phases(item, plan.width, plan.height)
+    plan.accents.append(item)
 
 
 def read_accent(plan, cut, field, row, unique):
@@ -762,6 +816,25 @@ def covered_ranges(plan):
     return hidden
 
 
+def obscured_type(plan, item):
+    """Exclude contact with a topmost protection box at any permitted output size."""
+    hidden = []
+    for cut in plan.cuts:
+        for mask in cut.masks:
+            start, end = mask[-2:]
+            if end <= item.f0 or item.f1 <= start:
+                continue
+            for height in (1080, 720, 540, 360):
+                width = height * 16 // 9
+                left, top, right, bottom = mask_edges(mask, width, height)
+                for a, b, (x0, y0, x1, y1) in item.ink:
+                    if (a < end and start < b
+                            and x0 * width < right * plan.width and left * plan.width < x1 * width
+                            and y0 * height < bottom * plan.height and top * plan.height < y1 * height):
+                        hidden.append([max(a, start), min(b, end)])
+    return hidden
+
+
 def settle_accents(plan):
     """모든 컷, 발화, 겹친 층과 화면 구도가 확정된 뒤 충돌을 확인한다."""
     cuts = {cut.id: cut for cut in plan.cuts}
@@ -769,7 +842,7 @@ def settle_accents(plan):
     if plan.diary:
         # Other captions may overlap each other. Keep the latest end across both positions.
         latest, diary = None, None
-        for item in sorted([*plan.captions, *plan.titles, *plan.diary], key=lambda c: c.f0):
+        for item in sorted([*plan.captions, *plan.titles, *plan.diary, *plan.accents], key=lambda c: c.f0):
             if diary and diary.f1 > item.f0:
                 other = item.id or getattr(item, "cut", "titles")
                 raise WorkshopError(f"{diary.where}: {other} 글자와 겹칩니다.")
@@ -799,6 +872,30 @@ def settle_accents(plan):
         if item.kind == "shake":
             bind_shake(plan, cut, item)
     hidden = covered_ranges(plan)
+    if plan.has_story:
+        for item in [*plan.captions, *plan.titles]:
+            blocked = obscured_type(plan, item) if item.pin else hidden
+            item.shown = subtract([[item.f0, item.f1]], blocked)
+            if item.pin:
+                if not any(c is cuts[item.cut] for c in visible(plan, item.f0)):
+                    raise WorkshopError(f"{item.id}: 핀의 첫 프레임에 도착 컷이 보여야 합니다.")
+                if (not item.shown or item.shown[0][0] != item.f0
+                        or not any(b - a >= (75 if item.address else 20) for a, b in item.shown)):
+                    raise WorkshopError(f"{item.id}: 보호막과 시간을 나눠 지명을 읽을 시간을 확보하세요.")
+        previous = None
+        for item in sorted(plan.accents, key=lambda c: c.f0):
+            if previous and previous.f1 > item.f0 or acting(plan, item.f0, item.f1):
+                raise WorkshopError(f"{item.where}: 다른 의성어나 합성과 시간을 나누세요.")
+            if any([c.id for c in visible(plan, n)] != [item.cut] for n in range(item.f0, item.f1)):
+                raise WorkshopError(f"{item.where}: 이 영상 하나만 보이는 구간으로 옮기세요.")
+            settled = item.f0 + item.motion[-1][0] // 40
+            blocked = obscured_type(plan, item)
+            item.shown = subtract([[item.f0, item.f1]], blocked)
+            item.moving = subtract([[item.f0, settled]], blocked)
+            item.read = subtract([[settled, item.f1]], blocked)
+            if not item.moving or not any(b - a >= 10 for a, b in item.read):
+                raise WorkshopError(f"{item.where}: 움직임과 연속 400 ms의 읽기 시간이 필요합니다.")
+            previous = item
     for caption in plan.captions:
         # Use the same rounded poses as the renderer, excluding the settled reading hold.
         caption.moving = []
@@ -1209,7 +1306,7 @@ def timeline(plan):
         return [round(float(value * 1000), 3) for value in values]
 
     items = [*plan.cuts, *plan.overlays, *plan.decorations, *plan.captions, *plan.titles,
-             *plan.diary, *plan.reactions]
+             *plan.diary, *plan.reactions, *plan.accents]
     edges = sorted({0, plan.frames, *(f for item in items for f in (item.f0, item.f1)),
                     *scene_edges(plan)})
     video = []
@@ -1245,6 +1342,9 @@ def timeline(plan):
             video[-1]["diary"] = [d.id for d in plan.diary if d.f0 <= a < d.f1]
         if plan.reactions:
             video[-1]["reactions"] = [r.id for r in plan.reactions if r.f0 <= a < r.f1]
+        if plan.has_story:
+            video[-1]["pins"] = [t.id for t in plan.titles if t.pin and t.f0 <= a < t.f1]
+            video[-1]["accents"] = [t.id for t in plan.accents if t.f0 <= a < t.f1]
         if plan.creative:
             video[-1]["graphics"] = [
                 {"cut": d.cut, "graphic": d.graphic, "job": d.job["id"], "x": d.x, "y": d.y, "w": d.w,

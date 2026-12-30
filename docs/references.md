@@ -1,6 +1,6 @@
 # Using a reference film
 
-**English** · [한국어](references.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.6
+**English** · [한국어](references.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
 
 A reference card records one editing idea, the evidence for it and a reason to skip it. Start with your own footage. No card is required to finish a Pilot or deliver the film, even on a new Mac.
 
@@ -41,4 +41,4 @@ A different release or recut edition can move or replace a reference shot. Suspe
 
 ## Keep reading
 
-[Putting direction into a cut](creative-direction.md) · [Editing materials](materials.md) · [Choosing a Pilot](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/directing.md)
+[Putting direction into a cut](creative-direction.md) · [Editing materials](materials.md) · [Choosing a Pilot](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/directing.md)

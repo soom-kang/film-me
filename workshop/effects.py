@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from . import lettering, reactions
 from .core import (
     RATE, WorkflowIssue, WorkshopError, cache_dir, cache_key, digest, inside,
-    open_regular, parse_json, ready, run_record, safe_name, scratch, stable_digest, write_json,
+    open_regular, parse_json, ready, run_record, safe_name, scratch, stable_digest, supports_story, write_json,
 )
 
 VLOG = "media/sfx/vlog"
@@ -23,7 +23,7 @@ PRESETS = [*lettering.PRESETS, *lettering.KINETIC, "emphasis", "pin", "zoom", "c
 
 def supports_reactions(record):
     """Use the sealed version, never the latest installed version, for existing films."""
-    return record.get("skill_version") == "1.5.6"
+    return record.get("skill_version") == "1.5.6" or supports_story(record)
 
 
 def _home(run):
@@ -102,6 +102,10 @@ def _palette(record, home, ids, *, snapshot=None):
     if supports_reactions(record):
         result.update(version=2, presets=[*PRESETS, "diary", *lettering.SPEECH, *reactions.KINDS])
         signature.extend([lettering.SPEECH, reactions.KINDS, reactions.STRENGTHS, reactions.REVISION])
+    if supports_story(record):
+        result.update(version=3, presets=[*result["presets"], "address", "accent",
+                                          *lettering.ACCENT_MOTIONS])
+        signature.extend([lettering.PIN_LAYOUT, lettering.ACCENT_LOOK, lettering.ACCENT_MOTIONS])
     return result | {"sha256": stable_digest(signature)}
 
 
@@ -184,6 +188,14 @@ def freeze(plan):
     if not plan.balanced:
         return {}
     frozen = {"palette": plan.palette, "sfx": events(plan)}
+    if plan.has_story:
+        frozen["pins"] = [{"id": t.id, "visit_id": t.visit_id, "cut": t.cut, "frames": [t.f0, t.f1],
+                           "name": t.text, "address": t.address, "layout": t.layout,
+                           "style": lettering.record(t.style) if t.style else None}
+                          for t in plan.titles if t.pin]
+        frozen["accents"] = [{"id": t.id, "cut": t.cut, "text": t.text, "frames": [t.f0, t.f1],
+                              "center": t.center, "motion": t.motion_name, "poses": stable_digest(t.poses)}
+                             for t in plan.accents]
     if plan.diary:
         frozen["diary"] = [{"cut": d.cut, "id": d.id, "frames": [d.f0, d.f1],
                             "text": d.text, "motion": d.motion} for d in plan.diary]

@@ -1,6 +1,6 @@
 # Choosing among 27 project skills
 
-**English** · [한국어](skills.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.6
+**English** · [한국어](skills.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
 
 [Skill index](../workshop/skill-index.json) 1.2.0 lists 27 entries. Use only guidance available in this workspace for the current stage and role. An index entry alone does not establish installation.
 
@@ -106,6 +106,6 @@ Next, pick only the Skills required for the current stage and engine, apply thei
 
 ## Keep reading
 
-[Operating skills](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/skills.md) · [Engines and dependencies](engines.md) · [Editing materials](materials.md)
+[Operating skills](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/skills.md) · [Engines and dependencies](engines.md) · [Editing materials](materials.md)
 
 [Project skill index](../workshop/skill-index.json)

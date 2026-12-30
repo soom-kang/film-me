@@ -1,6 +1,6 @@
 # 세션별로 열 수 있는 자료
 
-[English](models.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.6
+[English](models.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.7
 
 이 세션에서 허용된 도구로 직접 확인한 화면, 글, 소리만 기록합니다. Mac에 파일이 있거나 Orca 요청에 경로가 들어 있어도 모델이 보고 들은 범위는 알 수 없습니다. 접근 가능 여부를 시험하려고 별도로 호출하지 마세요.
 
@@ -53,4 +53,4 @@ Audience는 처음 `full_ready:true`가 된 `balanced` 전편의 표본만 한 �
 
 ## 함께 읽기
 
-[역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/models.ko.md) · [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/observation.ko.md) · [관찰 결과 읽기](observation.ko.md)
+[역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/models.ko.md) · [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/observation.ko.md) · [관찰 결과 읽기](observation.ko.md)

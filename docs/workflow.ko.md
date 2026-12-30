@@ -1,6 +1,6 @@
 # 아홉 단계에서 만드는 파일
 
-[English](workflow.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.6
+[English](workflow.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.7
 
 <a id="항구-이야기"></a>
 <a id="한-번의-요청"></a>
@@ -19,18 +19,39 @@
 <a id="관찰과-비교"></a>
 <a id="그래픽과-변경"></a>
 
-선택한 작업공간에서 Film Flow와 Film Me `1.5.6`, workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`을 함께 씁니다. 사용자는 채팅에서 목표와 제한, 세 번의 결정을 전합니다. 최초 Coordinator가 [Workshop](../workshop/BALANCED.ko.md)을 실행합니다. 원본은 읽기 전용이며 배정 폴더마다 한 명만 씁니다. 별도 표시가 없으면 `work/film-flow/RUN_ID/` 아래 경로입니다.
+선택한 작업공간에서 Film Flow와 Film Me `1.5.7`, workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`을 함께 씁니다. 사용자는 채팅에서 목표와 제한, 세 번의 결정을 전합니다. 최초 Coordinator가 [Workshop](../workshop/BALANCED.ko.md)을 실행합니다. 원본은 읽기 전용이며 배정 폴더마다 한 명만 씁니다. 별도 표시가 없으면 `work/film-flow/RUN_ID/` 아래 경로입니다.
+
+<a id="accounting"></a>
+
+## 제작 시간과 토큰을 비교하는 방법
+
+진행자는 기존 제작 메모에 단계와 역할별로 한 행을 남깁니다. `phase, start, stop, clock, actor, input_inclusive, cache_read, cache_write, output, known_total, missing_fields`를 기록합니다. 전달은 실제 전달 시각인 `delivery`, 접수 기준인 `receipt`, 구판의 대체 기록인 `legacy_record`를 구분합니다.
+
+| 단계 | 시작 | 종료 |
+| --- | --- | --- |
+| `pilot` | 최초 요청 | 첫 익명 쌍 전달을 기록한 응답까지 |
+| `before_direction` | 그 다음 응답 | 사용자의 방향 선택 요청 직전까지 |
+| `balanced` | 방향 선택 요청 원문 시각 | 첫 전편 전달을 기록한 응답까지 |
+
+경과 시간은 최초 요청부터 실제 전달까지의 시계 차이도 함께 적습니다. 병행 시간은 한 번만 세고 대기 시간을 빼지 않습니다. 나중에 기록한 승인 시각을 방향 요청 시각으로 쓰지 않습니다. 시안으로 끝나면 실제 종료까지 집계하고 뒤 단계는 해당 없음으로 둡니다. 전달 뒤 분석은 분리합니다.
+
+- 사용이 허용된 담당자별 보고에서 같은 응답은 한 번, 누적량은 차이만 반영합니다. 진행자, 청취자, 보조 역할, 실패·재시도와 수정도 포함합니다. 캐시·추론이 입력이나 출력에 이미 포함됐는지 확인합니다. 총량은 캐시 포함 입력과 출력의 합, 읽기 제외량은 총량에서 캐시 읽기를 뺀 값입니다. 빠진 역할·단계·필드는 `unknown`으로 표시하고 확인된 소계만 보입니다. 발급량으로 토큰이나 시청량을 추산하지 않습니다.
+- 인계·지연 시 `task --run ID --budget`의 `targets_by_finished_minutes` 아래 `checkpoint_remaining_s`와 `task --run ID --metrics --compact`를 한 번 읽습니다. 남은 시간이 음수이거나 직전 사용량에 닿으면 선택적 변형 렌더, 반복 요약, 추가 관객 평가부터 중단합니다. 절대 상한이 있으면 잔량과 다음 요청의 상한을 확인할 때만 해당 자원을 씁니다. 상한이 없으면 필수 조사와 검수를 계속합니다.
+- 한 사람이 원본순으로 듣고 허용된 준비를 병행합니다. 경합하면 순서대로 진행합니다. `survey --assigned --compact`의 최대 12창과 `cursor,next_offset`을 사용합니다. 재계획 신호가 오면 이전 커서를 버립니다. 같은 감독의 전편 재조사는 조건에 맞는 `--compare`, `--seen`, `--changes`로 달라진 구간을 먼저 살핍니다. 가림은 `task --analysis BASIS --pending --compact`로 좁히고 같은 판의 미결만 묶어 각 근거를 확인합니다. 전편 필수 검수는 유지합니다.
+- 원본 분량, 허용 범위, 직접 청취 의무, 출력, 모델과 대기 조건이 맞는 첫 완전 계측판을 기준으로 삼습니다. 추가 청취 비용을 분리해 밝힙니다. 품질이 유지되고 반올림 전 경과·총량·읽기 제외량이 모두 기준 이하인지 먼저 봅니다. 각각 기준의 90% 이하일 때만 10% 동시 개선으로 보고합니다.
+
+긴 작품은 허용 원본 1시간당 토큰과 경과도 나란히 적습니다. 허용 원본 길이가 0이거나 해당 집계가 불완전하면 비율을 생략합니다. 결과물의 길이와 개별 효과 개수로 효율이나 작품의 완성도를 판정하지 않습니다.
 
 ## 단계별 입력과 결과
 
 | 단계 | 입력 | 남는 파일과 결정 |
 | --- | --- | --- |
-| 1 Brief | 요청, 시각, 허용 촬영분과 제한 | `brief.md`, 전송 안내, 제한과 판별 요구사항. [예고·제목·이야기](creative-direction.ko.md#opening)와 장면별 효과를 구분 |
+| 1 Brief | 요청, 시각, 허용 촬영분과 제한 | `brief.md`, 최초 청취 범위 `listening_scope`, 전송 안내, 제한과 판별 요구사항. [예고·제목·이야기](creative-direction.ko.md#opening)와 장면별 효과를 구분 |
 | 2 Ingest | 원본 경로 | `sources.json`과 로컬에서 내용을 확인한 원본 판. 열리지 않는 허용 파일은 복구 또는 사용자 제외 결정까지 미결로 유지 |
-| 3 Discover | 배정받은 구간 | 계기와 늦은 반응, 이동과 무대사 장면을 살핍니다. `coverage.json`에 원본 근거와 공백을 기록합니다. Scout가 있으면 시안 제작과 병행하고, 없으면 승인 1 뒤 선택한 감독이 조사를 마칩니다. |
-| 4 Story | 한 사건과 순서가 있는 핵심 순간 | 두 감독에게 같은 허용 자료와 질문·응답·반응 시각을 줍니다. 비공개 취향 메모와 상대의 편집은 제외 |
-| 5 Pilot | `pilot/NAME/` 아래 각각의 편집표 | 각 출력을 확인하고 익명 사본 두 편과 시각표를 전달. 선택한 방향을 승인 1로 기록 |
-| 6 Edit | 선택한 방향과 전편 조사 | 선택한 감독이 `coverage.json`과 `moments.md`에 사용·제외 판단을 남기고 `revisions/r01/edit.json`에 컷을 배치합니다. `story.md`에 예고의 회수 시각, 풍경 위 독백의 근거와 효과가 필요한 지점을 연결합니다. |
+| 3 Discover | 배정받은 구간 | 계기와 늦은 반응, 이동과 무대사 장면을 살핍니다. `coverage.json`에 원본 근거와 공백을 기록합니다. 시안만 요청하면 공통 사건, 처음부터 본편이면 허용 원음 전체를 먼저 듣습니다. 다른 장면의 화면 조사는 병행할 수 있습니다. |
+| 4 Story | 한 사건과 순서가 있는 핵심 순간 | 두 배정에서 `listen_status`가 `ready`이면 두 감독에게 같은 허용 자료와 질문·응답·반응 시각을 줍니다. 비공개 취향 메모와 상대의 편집은 제외 |
+| 5 Pilot | `pilot/NAME/` 아래 `edit.json`, `story.md`, `handoff.json` | 각 출력을 확인하고 익명 사본 두 편과 시각표를 전달. 선택한 방향을 승인 1로 기록 |
+| 6 Edit | 선택한 방향과 전편 조사 | 전편으로 확대할 때는 남은 원음을 먼저 듣습니다. 선택한 감독이 `coverage.json`과 `moments.md`에 사용·제외 판단을 남기고 `revisions/r01/edit.json`에 컷을 배치합니다. `story.md`에 예고의 회수 시각, 풍경 위 독백의 근거와 효과가 필요한 지점을 연결합니다. |
 | 7 Polish | 편집, 소리와 가림 확인 | 결과 채택. 허용 촬영분을 모두 조사하고 `balanced` 전편을 확인해 피드백용으로 전달 |
 | 8 Review | 피드백과 세부 구간 | 편집이 바뀌면 새 판을 사용. 전달한 720p `conform` 전편과 필수 1080p 세부 구간을 묶어 승인 2 |
 | 9 Master | 동결한 승인 묶음 | 최신 성공 파일 `output/film-flow/RUN_ID/rNN/aNN/master.mp4`를 수락하면 승인 3 |
@@ -62,4 +83,4 @@ Coordinator는 [제작 시간과 사용량](../workshop/BALANCED.ko.md)에서 `t
 
 ## 함께 읽기
 
-[첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/workflow.ko.md) · [촬영분 열기](ingest.ko.md) · [편집과 시간 좌표](editing.ko.md) · [납품과 수락](delivery.ko.md)
+[첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/workflow.ko.md) · [촬영분 열기](ingest.ko.md) · [편집과 시간 좌표](editing.ko.md) · [납품과 수락](delivery.ko.md)

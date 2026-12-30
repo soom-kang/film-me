@@ -1,8 +1,8 @@
 # Finding your final film file
 
-**English** · [한국어](delivery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.6
+**English** · [한국어](delivery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
 
-Film Me 1.5.6 delivers one `output/film-flow/RUN_ID/rNN/aNN/master.mp4` at 1080p25 by default. Captions as separate files, chapters and shorter edits are on request.
+Film Me 1.5.7 delivers one `output/film-flow/RUN_ID/rNN/aNN/master.mp4` at 1080p25 by default. Captions as separate files, chapters and shorter edits are on request.
 
 1. Compare the anonymous Pilots at matching moments. Select a base and any elements to borrow from the other cut. An optional combination can clarify that choice before Approval 1.
 2. Give feedback on the full `balanced` file. It can be 540p or 360p at 25 or 12.5 fps. If 12.5 fps skips a text movement or reaction, the Coordinator checks a 25 fps output of the same edit before sharing. Approval 2 applies only to the complete 720p25 `conform` screening with every agreed 1080p25 detail.
@@ -51,6 +51,12 @@ Suppose you approve full preview `r01`, where a speaker asks "Shall we go now?" 
 
 Stop before accepting if you still want any cut, sound, caption, or effect change, and ask for a new revision (a change of overall direction returns to Pilot and approval 1). Stop before rendering if output conditions stated with the preview need to change, because the Coordinator must ask you first. Approval 3 finishes the local file only and never authorizes publishing or outside delivery without a separate explicit request. Next, open the reported `master.mp4`, watch and listen to the end, and reply in chat to accept it or request edits.
 
+## Reviewing each output file
+
+In 1.5.7 the Coordinator also uses the [output list](../workshop/BALANCED.md#story-output). Open overlapping windows within one file together and record outcomes by beat, item and phase. Inspect the same moment separately in each other file. Read the cleared branch and address at arrival. Follow eyes, impact lines, zoom and accent through the reaction, then check hands and masks when framing returns. A settled word alone cannot establish its entrance motion.
+
+Listen across quiet holds as well as decorated exchanges. Include replies, laughs, speech tails, overlapping sound and joins after recovery. Source listening, levels, transcripts and Audience reports cannot establish output listening. Hold affected delivery when required listening lacks permission or a suitable tool. When only sound-effect taste is pending after verifying actual presence and timing, state the time and what remains unheard. Keep the existing separate notes for anonymous copies and the latest successful Master. Record `shown` after delivery.
+
 <a id="story-checks"></a>
 
 ## Before delivery
@@ -87,7 +93,7 @@ Stop before accepting if you still want any cut, sound, caption, or effect chang
 ### 5. Sense of place
 
 - [ ] Do wide views, transit and small daily details convey time and atmosphere?
-- [ ] Does the arrival heading move and clear before the verified public name and pin hold still at upper left for at least 800 ms? Check for repeated names or overlap with headings or diary lines.
+- [ ] Does the arrival heading move and clear before the verified public name and pin hold still at upper left for at least 800 ms with a name alone or 3 seconds with a verified public address? Check for repeated names or overlap with headings or diary lines.
 - [ ] Can viewers linger through a wordless scene and see the place after the diary line clears?
 - [ ] Do views, diary, waves, wind and street sounds flow together? Distinguish music permissions and support from what was actually used. Where music is supported, can we still hear speech and the place?
 
@@ -109,4 +115,4 @@ In existing notes, record **revision and file · edit time · observation · pro
 
 ## Keep reading
 
-[Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/production.md) · [Workspace and records](workspace.md) · [Recovering a local job](recovery.md)
+[Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/production.md) · [Workspace and records](workspace.md) · [Recovering a local job](recovery.md)

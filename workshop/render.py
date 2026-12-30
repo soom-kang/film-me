@@ -148,6 +148,11 @@ def subtitles(plan, low, high, width, height, only_id=None):
                         say(begin, end, "Bottom", graphic)
         if events:
             layer = 1
+        for accent in plan.accents:
+            if accent.f0 < high and low < accent.f1:
+                for begin, end, tags in accent.poses:
+                    if begin < high and low < end:
+                        say(begin, end, "Bottom", tags + lettering.words(accent))
     taken = {effect[key] for effect in acting(plan, low, high) for key in ("title_id", "caption_id")
              if effect.get(key)}
     diary_ids = {d.id for d in plan.diary}
@@ -168,6 +173,10 @@ def subtitles(plan, low, high, width, height, only_id=None):
                 name, _ = styled.setdefault(item.style.id, (f"Type{len(styled)}", item.style))
             if pin:
                 say(item.f0, item.f1, "Place", lettering.PIN)
+                if plan.has_story:
+                    for line in lettering.pin_lines(item):
+                        say(item.f0, item.f1, name, line)
+                    continue
             for begin, end, tags in lettering.phases(item.style, place, item.f0, item.f1, plan.fps,
                                                      *canvas, motion=motion, pin=pin):
                 if begin < high and end > low:

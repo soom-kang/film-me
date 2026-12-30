@@ -1,6 +1,6 @@
 # Reading an observation
 
-**English** · [한국어](observation.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.6
+**English** · [한국어](observation.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
 
 Start a v8 survey of explicitly assigned sources with `survey --assigned --compact`. Read sheets in time order and use `observe` to narrow down unclear dialogue or reactions. Initial owner observations, Audience and permitted WAV requests use `observe`. Contract 1.4 retains its original `observe` procedure. See [coverage](../workshop/COVERAGE.md#ranges) for linking source evidence to keep and drop decisions.
 
@@ -11,6 +11,16 @@ Start a v8 survey of explicitly assigned sources with `survey --assigned --compa
 [Full size](figures/observation.svg) · [HTML source](figures/observation.html)
 
 In commands below, `workshop` stands for `.venv/bin/python -m workshop` at the Film Me root.
+
+<a id="listening"></a>
+
+## Listening before editing
+
+Palette 3 requires listening across the permitted scope before editing. Start with the shared event for a Pilot-only request or all permitted tracks for a full film. One authorized listener follows adjacent windows in source order and notes tails, replies, laughter, overlap and ambience. Compare the permitted PTS with actual returned audio and the listener’s recorded spans. A transcript, meter or issued WAV cannot complete this step.
+
+The Coordinator checks permitted response metadata. Hold if that route is unavailable. Recover gaps first. Mark unclear speech as such even after full listening and defer connections that depend on it. Keep private notes local. Give both candidates the same permitted facts. Follow the [coverage contract](../workshop/COVERAGE.md). Existing 1.5.6 indirect judgments retain their original meaning.
+
+Follow the 1.5.7 [listening contract](../workshop/COVERAGE.md#listening). The owner batches `listen_returns` after comparing actual responses. The listener links observation IDs, return references and notes locally. Stay in source investigation until the owner checks `listen_status`. Hold dependent work if the required audio return cannot be verified.
 
 ## Three targets and time bases
 
@@ -81,4 +91,4 @@ Frames never equal continuous playback, and created files never prove inspection
 
 ## Keep reading
 
-[What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/observation.md) · [Inputs each session can open](models.md) · [Moment notes](../style/MOMENT.md) · [Workshop CLI and edit.json](../workshop/README.md)
+[What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/observation.md) · [Inputs each session can open](models.md) · [Moment notes](../style/MOMENT.md) · [Workshop CLI and edit.json](../workshop/README.md)

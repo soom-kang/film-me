@@ -1,6 +1,6 @@
 # Workshop은 영상을 어떻게 만드나요?
 
-[English](architecture.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · v1.5.6
+[English](architecture.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · v1.5.7
 
 Film Flow가 한 편의 연출과 역할을 정하면 Workshop이 Mac에서 원본을 읽고 편집표대로 합성합니다. Film Me는 workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`을 함께 씁니다.
 
@@ -25,7 +25,7 @@ Film Flow가 한 편의 연출과 역할을 정하면 Workshop이 Mac에서 원�
 
 1. 같은 감독이 새 편집판에서 허용 범위와 원본 판을 다시 확인합니다. [원본 조사](../workshop/COVERAGE.ko.md)에서 화면과 소리를 따로 대조합니다. 이전 판과 정확히 일치하는 전사는 응답에서 줄여도 현재 관찰 파일에 전문이 남습니다.
 2. [얼굴 추적](../workshop/FACES.ko.md)은 이전 채택본에서 이어받은 컷과 같은 배정에서 다시 계산할 필요가 없는 컷을 구분합니다. 구도가 바뀌거나 새로 등장한 얼굴이 있으면 해당 구간을 다시 봅니다.
-3. 감독은 새 판의 연결과 소리를 확인하고 편집판 ID와 배치 정보를 넘깁니다. Coordinator는 해당 판의 결과를 채택한 뒤 출력합니다. 이전 확인 기록과 새 출력에서 직접 본 결과를 구분합니다.
+3. 감독은 새 판의 연결과 소리를 확인하고 편집판 ID, 배치와 세부 구간, 방문과 주요 순간의 기록를 넘깁니다. Coordinator는 해당 판의 결과를 채택한 뒤 출력합니다. 이전 확인 기록과 새 출력에서 직접 본 결과를 구분합니다.
 
 [v1.5.3 업데이트 노트](updates-v1.5.3.ko.md)에서 중단 후 재개 방법과 시간·사용량의 집계 범위를 볼 수 있습니다.
 
@@ -62,4 +62,4 @@ Film Flow가 한 편의 연출과 역할을 정하면 Workshop이 Mac에서 원�
 
 ## 함께 읽기
 
-[Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/film-me.ko.md) · [엔진과 실행 환경](engines.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)
+[Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/film-me.ko.md) · [엔진과 실행 환경](engines.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)

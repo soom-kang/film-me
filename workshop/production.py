@@ -18,7 +18,7 @@ from .core import (
     BALANCED, CONTRACTS, DIRECT_CONTRACTS, FOUNDING, ROOT, SEAL, WorkflowIssue, WorkshopError,
     balanced, direct_record, file_digest, folder, inside, lock, now,
     numbered, parse_json, private_dir, read_bytes, regular, run_dir, run_record, safe_name, single,
-    stable_digest, verified_fields, worded, write_json,
+    stable_digest, supports_story, verified_fields, worded, write_json,
 )
 
 ASTRA, OPUS = session.MODEL, "claude-opus-5-6"
@@ -220,6 +220,9 @@ def metrics(run, *, compact=False):
                   "direction_at": choice.get("at"), "hash_ms": sum(h["elapsed_ms"] for h in measured["hash"]),
                   "hash_bytes": sum(h["bytes_read"] for h in measured["hash"]),
                   "pilot": pilot, "all": overall}
+        if supports_story(record):
+            from . import listening
+            totals["listening"] = listening.metrics(record, library.load_book(run))
         if compact:
             return totals
         return {**totals, "tasks": tasks, "events": measured["events"],
@@ -994,6 +997,7 @@ def audio_route(task, tool):
 def update(run, record, body):
     """보낸 뒤 확인한 세션과 상태. 상태를 모르면 unknown으로 두며, 그동안 다시 맡기지 않는다."""
     shape(body, {"id"}, {"state", "session", "dispatch", "audio_tool"} |
+          ({"audio_scope", "capture_scope"} if supports_story(record) else set()) |
           ({"reported_model", "reported_effort"} if v8(record) else set()))
     task, state = pick(record, body["id"]), body.get("state", "running")
     if task["state"] not in OPEN:
@@ -1007,6 +1011,9 @@ def update(run, record, body):
                 task[key] = body[key] or "unknown"
                 if task[key] not in (expected, "unknown"):
                     task["expired"] = "요청과 다른 모델 또는 effort입니다."
+    if supports_story(record):
+        from . import listening
+        listening.configure(run, record, task, body, state)
     if body.get("audio_tool") is not None:
         if state == "unknown" or task["expired"] or body.get("session") != task["session"]:
             raise WorkshopError("audio_tool은 진행 상태와 실제 session을 함께 확인한 요청에만 적습니다.")
@@ -1053,8 +1060,16 @@ def result(run, record, body):
     task["outputs"] = [path.relative_to(ROOT).as_posix() for path in files]
     if v8(record):
         from . import coverage, workflow
-        workflow.before_adoption(run, record, task, body)
-        coverage.seal(run, task)
+        story = supports_story(record)
+        report = book = None
+        if story:
+            workflow.require(body.get("worker_done") is True, "worker_done_required")
+            if task["state"] == "unknown":
+                raise WorkflowIssue("unknown", "check_existing_dispatch")
+            book = library.load_book(run)
+            report = coverage.read_report(run, task, record=record, book=book)
+        workflow.before_adoption(run, record, task, body, report=report, book=book)
+        coverage.seal(run, task, report=report, submitted=story)
     if task["role"] == "director":
         remember(run, record, task["output"], task)
     shown_result = finish(task, "completed", True)
@@ -1306,7 +1321,8 @@ def task(run, file=None):
         # 작업자가 쓰는 폴더의 파일은 요청으로 받지 않는다.
         path = inside(file, f"{BASE}/{run}/tasks")
         body = parse_json(read_bytes(path, "작업 파일"), "작업 파일")
-        if balanced(run) and body.get("action") in ("brief", "confirm", "confirm_faces", "extract", "request"):
+        if balanced(run) and body.get("action") in (
+                "brief", "confirm", "confirm_faces", "extract", "request", "listen_returns", "listen_status"):
             from . import workflow
             return workflow.action(run, body)
         if body.get("action") not in tuple(ACTIONS):

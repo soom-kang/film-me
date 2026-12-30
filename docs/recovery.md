@@ -1,6 +1,6 @@
 # Recovering after a failure
 
-**English** · [한국어](recovery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.6
+**English** · [한국어](recovery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
 
 When rendering or a tool call stops, Film Me preserves read-only originals in `input/`, every finished edit, Pilot, preview, and master file, and all unrelated scenes. You fix the cause and resume from the narrowest affected checkpoint without overwriting completed work.
 
@@ -9,6 +9,14 @@ When rendering or a tool call stops, Film Me preserves read-only originals in `i
 [Full size](figures/recovery.svg) · [HTML source](figures/recovery.html)
 
 In commands below, `workshop` stands for `.venv/bin/python -m workshop` at the Film Me root.
+
+## Resuming a 1.5.7 film
+
+First check source revisions, permissions and valid listening scope. Hold affected intervals and dependent edits. Preserve prior decisions, successful files and delivery records.
+
+- Before handoff, update evidence and the latest snapshot in the same assignment. Reconnect unknown work before retrying. Follow the [single Pilot repair](../workshop/BALANCED.md#pilot-repair) conditions and limits. After anonymous pairing require a replacement request or expired sources before replacing the pair. Use a fresh `micro` with the same lead Director and inputs only if a combination still needs review.
+- After approval 1 route story, pin, type, framing or sound changes to a new `balanced` revision. Reserve `conform` recovery for eligible mask-only changes. An edit change after approval 2 requires showing the revised full film and details and renewing approval 2. Revisit approval 1 if Pilot sources changed.
+- Preserve valid edits after a render failure and resume at the affected output. Inspect and hear newly assembled joins there. For an unreadable 12.5 fps proxy, render the same edit at 25 fps. After a Master encoding failure use a new attempt when approval and freeze remain valid.
 
 ## Version recovery
 
@@ -21,7 +29,7 @@ Read [the v8 command reference](../workshop/BALANCED.md) and run `workshop task 
 
 ## Failure causes and safe resume points
 
-| v1.5.6 interruption | Keep | Resume |
+| v1.5.7 interruption | Keep | Resume |
 |---|---|---|
 | Interrupted `survey` with unchanged permissions and inputs | `completed`, the `cursor` and first-page `skipped` | Repair the read failure. Resume issuance at the failed `offset`. Reopen a lost page or a failed `phase:page_check` at `page_offset`. |
 | `replan_required:true`, including a source replacement during issuance or page checks | `completed_count` and the cause | Workshop withholds the paths. Discard the cursor and recheck the revision, assignment and limits before planning the remaining work. |
@@ -59,4 +67,4 @@ Stop when a task remains `unknown`, when a required Director or offline render V
 
 ## Keep reading
 
-[Resume or restart](https://github.com/soom-kang/film-flow/blob/v1.5.6/docs/recovery.md) · [Workspace and records](workspace.md) · [Workshop CLI and edit.json](../workshop/README.md) · [Earlier contracts](legacy.md)
+[Resume or restart](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/recovery.md) · [Workspace and records](workspace.md) · [Workshop CLI and edit.json](../workshop/README.md) · [Earlier contracts](legacy.md)
