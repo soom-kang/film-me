@@ -1,8 +1,8 @@
-# 계약 1.8의 원본 근거와 전편 조사
+# 계약 1.9의 원본 근거와 전편 조사
 
-새 작품은 [1.8 원본 조사](COVERAGE.ko.md#review-first)를 우선한다. 나머지 1.6 규칙과 기존 작품의 원래 계약을 유지한다.
+새 작품은 [1.9 원본 조사](COVERAGE.ko.md#review-first)를 우선한다. 나머지 1.6 규칙과 기존 작품의 원래 계약을 유지한다.
 
-**로컬 1.8.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.8`이다. 1.6 규칙보다 [1.8 조사](COVERAGE.ko.md#review-first)를 먼저 적용한다.
+**로컬 1.9.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.9`이다. 1.6 규칙보다 [1.9 조사](COVERAGE.ko.md#review-first)를 먼저 적용한다.
 
 [English](COVERAGE.md) · **한국어** · [Workshop 명령](README.ko.md) · [관찰 결과 읽기](../docs/observation.ko.md)
 
@@ -230,7 +230,7 @@ local selective에서 애매한 부분만 화면·단어 시각·100ms 음량으
 5. analysis_required이면 빠진 표본을 확보한다. used_outside_scope이면 허용 범위 안에서 사용한 원음을 사건에 넣는다. linked_context_required이면 연결을 복원한다. original_exchange_required 또는 unconfirmed_caption이면 동기본을 복구하거나 대화 전체를 빼거나 실제 검토한다. 수정본 digest를 다시 연결한다. 권한을 넓히거나 청취를 꾸미지 않는다. 가림, 실제 출력 확인과 세 번의 결정을 유지한다.
 
 <a id="review-first"></a>
-## 1.8 사람의 리뷰 우선
+## 1.9 사람의 리뷰 우선
 
 신규 local + selective에서 이 절을 먼저 적용하고 나머지는 1.7 연출 중심 조사를 따른다. full과 verified 범위는 유지한다.
 

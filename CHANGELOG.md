@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.9.0 · 2027-01-02
+
+[Release notes](docs/updates-v1.9.0.md) · [한국어 업데이트 노트](docs/updates-v1.9.0.ko.md) · [Film Flow v1.9.0](https://github.com/soom-kang/film-flow/releases/tag/v1.9.0)
+
+Both Directors start with bold Pilots and choose among five presets by scene and event. Entertainment is the fallback. User overrides take priority. After an event, resume the still-active context. Workshop records automatic switching or a film lock and passes it to Director assignments.
+
 ## v1.8.0 · 2027-01-02
 
 [Release notes](docs/updates-v1.8.0.md) · [한국어 업데이트 노트](docs/updates-v1.8.0.ko.md) · [Film Flow v1.8.0](https://github.com/soom-kang/film-flow/releases/tag/v1.8.0)

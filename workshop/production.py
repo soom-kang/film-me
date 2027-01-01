@@ -15,14 +15,14 @@ from fractions import Fraction
 
 from . import library, session
 from .core import (
-    BALANCED, REVIEW, V8_CONTRACTS, selective, CONTRACTS, DIRECT_CONTRACTS, FOUNDING, ROOT, SEAL, WorkflowIssue, WorkshopError,
+    BALANCED, SCENE, V8_CONTRACTS, selective, CONTRACTS, DIRECT_CONTRACTS, FOUNDING, ROOT, SEAL, WorkflowIssue, WorkshopError,
     balanced, direction_first, review_first, direct_record, file_digest, folder, inside, lock, now,
     numbered, parse_json, private_dir, read_bytes, regular, run_dir, run_record, safe_name, single,
     stable_digest, supports_story, verified_fields, worded, write_json,
 )
 
 # Switched only by a paired release after entry policy and host support agree.
-START_CONTRACT = REVIEW
+START_CONTRACT = SCENE
 ASTRA, OPUS = "gpt-6.3-astra", "claude-opus-5-6"
 ROLES = {
     "director": (f"{ASTRA} xhigh", f"{OPUS} xhigh"),
@@ -636,6 +636,7 @@ def create(run, lead, key, old):
     write_json(home / "run.json", seal | {
         "restart_of": old, "started_at": now(), "noticed_at": None, "stage": "prepare",
         "director": None, "latest_rev": None, "inputs": [],
+        "preset_direction": "scene",
         "brief": None, "sfx_default": "vlog", "confirmations": {}, "extracts": {}, "pairs": {}, "snapshots": {},
         "requests": {}, "metrics": {"hash": [], "events": [], "usage": {}},
         "limits": {"sources": [], "models": [], "external": True}, "tasks": [], "edits": {},

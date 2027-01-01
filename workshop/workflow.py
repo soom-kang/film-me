@@ -1,5 +1,6 @@
 """Owner, worker and decision boundaries for Balanced Preview (Workshop 1.5)."""
 
+import re
 from contextlib import ExitStack
 from datetime import datetime
 from fractions import Fraction
@@ -48,6 +49,57 @@ def ranges(rows, frames, *, empty=False, separate=False):
     return merged
 
 
+DIRECTION = {
+    "Cinematic": "Connect space, hands and gaze with moving headings, word-reveal, dramatic-push and slow-pull.",
+    "Natural": "Follow action and eye contact with keyword-punch, object accents, reframe and real laughter.",
+    "Balanced": "Alternate arrival, exchange and scenery with elastic-pop, punch-in and reaction-hold.",
+    "Entertainment": "Cut question to answer to delayed look. Use slam, punch-in, crash-zoom and callbacks.",
+    "Variety": "Contrast setup and outcome with oversized words, double-punch, quiet gaps and a grounded callback.",
+}
+PRESET_PREFIX = "Preset: "
+
+
+def direction_preset(notes):
+    return notes.splitlines()[0].removeprefix(PRESET_PREFIX) if notes else "Entertainment"
+
+
+def switching(record, notes):
+    if record.get("preset_direction") != "scene":
+        return {}
+    lines = notes.splitlines()
+    mode = lines[1].removeprefix("Switching: ") if len(lines) > 1 else "auto"
+    return {"scene_switching": mode}
+
+
+def direction_notes(record, notes):
+    prior = (record["brief"] or {}).get("direction_notes", "")
+    if record.get("preset_direction") != "scene":
+        return preset_notes(prior, notes)
+    if not notes and prior:
+        return prior
+    mode = switching(record, prior)["scene_switching"]
+    lines = notes.splitlines()
+    headers = [i for i, line in enumerate(lines) if re.match(r"\s*switching\s*[:：]", line, re.I)]
+    if headers:
+        require(headers == [1] and lines[0].startswith(PRESET_PREFIX)
+                and lines[1] in ("Switching: auto", "Switching: fixed"), "invalid_scene_switching")
+        mode = lines.pop(1).split()[1]
+    normalized = preset_notes(prior, "\n".join(lines) or PRESET_PREFIX + "Entertainment")
+    first, sep, rest = normalized.partition("\n")
+    return p.words(f"{first}\nSwitching: {mode}{sep}{rest}", "direction_notes")
+
+
+def preset_notes(prior, notes):
+    if not notes:
+        return prior or PRESET_PREFIX + "Entertainment"
+    headers = [line for line in notes.splitlines() if line.strip().casefold().startswith("preset:")]
+    if not headers:
+        return p.words(PRESET_PREFIX + direction_preset(prior) + "\n" + notes, "direction_notes")
+    require(len(headers) == 1 and notes.startswith(PRESET_PREFIX) and direction_preset(notes) in DIRECTION,
+            "invalid_direction_preset")
+    return notes
+
+
 def summary(record):
     brief = record["brief"] or {}
     snapshots = {t["id"]: {k: v for k, v in record["snapshots"][t["snapshot"]].items()
@@ -57,6 +109,7 @@ def summary(record):
                    **{k: row["members"][LABELS[0]][k] for k in ("task", "place")}}
              for key, row in record["pairs"].items()}
     return {**{k: brief[k] for k in ("source_mode", "output_mode") if k in brief},
+            **switching(record, brief.get("direction_notes", "")),
             "brief_revision": brief.get("brief_revision"), "snapshots": snapshots,
             "first_full": record.get("first_full"), "pairs": pairs,
             "adoptions": {k: p.pick(record, v["task"])["adoption"] for k, v in record["edits"].items()
@@ -152,6 +205,8 @@ def brief(run, record, body, stack, publish):
         require(ids(item["profiles"]) and set(item["profiles"]) <= set(PROFILES)
                 and worded(item["target"], item["evidence"]), "invalid_requirement")
     notes = p.words(body["direction_notes"], "direction_notes") if "direction_notes" in body else ""
+    if record.get("preset_direction"):
+        notes = direction_notes(record, notes)
     assets, palette = effects.brief_palette(run, record, body, stack, publish)
     if record.get("sfx_default") == "vlog" and not assets:
         require(not any(item.get("effect") == "sfx" for item in items), "sfx_required")
@@ -171,6 +226,7 @@ def brief(run, record, body, stack, publish):
             record.setdefault("brief_history", []).append(old)
         record["brief"] = saved
     return {**{k: saved[k] for k in ("source_mode", "output_mode") if k in saved},
+            **switching(record, notes),
             "brief_revision": rev, "presets": palette["presets"],
             "sfx": [{k: v for k, v in s.items() if k != "sha256"} for s in palette["sfx"]]}
 
@@ -267,6 +323,22 @@ def assignment(run, record, body, place, inputs, worker):
         require(profile in PROFILES and (profile in ("pilot", "micro")) == place.startswith("pilot/")
                 and not any(t["output"].casefold() == place.casefold() for t in record["tasks"]),
                 "new_edit_required")
+        if record.get("preset_direction"):
+            preset = direction_preset(brief["direction_notes"])
+            cue = ("Show bold treatments throughout the Pilot, including the turn and aftermath."
+                   if profile == "pilot" else "Preserve the chosen rhythm and apply scoped feedback.")
+            attrs["direction_cue"] = (
+                f"{PRESET_PREFIX}{preset}\n{DIRECTION[preset]} {cue} "
+                "Respect source protections, scene overrides and user decisions first.")
+            if setting := switching(record, brief["direction_notes"]):
+                attrs.update(setting)
+                rule = ("Lock the film preset except for explicit scoped overrides or releases."
+                        if setting["scene_switching"] == "fixed" else
+                        "Use the preset as fallback. Resolve locks, then events (serious Natural, "
+                        "reversal Variety, non-informational banter Entertainment), scene preferences and purpose "
+                        "(information including factual Q&A Balanced, scenery Cinematic, routine Natural).")
+                attrs["direction_cue"] += (
+                    f" {rule} Re-evaluate active scopes at exits. Record switches and returns in story.md.")
         height = body.get("height", 540 if profile == "balanced" else 720)
         require(height in ((540, 360) if profile == "balanced" else (720,)), "unsupported_height")
         palette = effects.palette(run)

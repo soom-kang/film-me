@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from . import effects, gfx, lettering, orientation, place, reactions
 from .cadence import CADENCES, SPEEDS, pick, pick_asset, retime_frames
 from .core import (
-    RATE, REVIEW, direct_record, review_first, WorkshopError, balanced, contract_fields, creative, digest, nearest, parse_json, safe_name,
+    RATE, REVIEW, SCENE, direct_record, review_first, WorkshopError, balanced, contract_fields, creative, digest, nearest, parse_json, safe_name,
     single, stable_digest,
 )
 from .guard import extent, join_scope, overlap, public_label, scope_item, subtract
@@ -229,7 +229,7 @@ def load_plan(run, data, strict=False, guard=None, plain=False, bare=False, bond
     if modern:
         plan.palette = effects.palette(run)
     plan.has_reactions = modern and plan.palette["version"] in (2, 3, 4)
-    plan.review_first = modern and edit["contract"] == REVIEW and review_first(direct_record(run)[1])
+    plan.review_first = modern and edit["contract"] in (REVIEW, SCENE) and review_first(direct_record(run)[1])
     plan.has_story = modern and plan.palette["version"] in (3, 4)
     plan.expressive = modern and plan.palette["version"] == 4
     for raw in listed(edit, "graphics", "edit") if drawn else ():

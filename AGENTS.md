@@ -11,7 +11,7 @@ film-me는 여행·일상 영상을 한국어 브이로그로 편집하는 독�
 
 ## 기준 문서
 
-1. 역할, 모델, 제작 단계, 작업 배정은 대응하는 `film-flow`의 Skill이 정한다. 새 작품에는 Film Flow와 Film Me 1.8.0, workflow v8을 사용한다.
+1. 역할, 모델, 제작 단계, 작업 배정은 대응하는 `film-flow`의 Skill이 정한다. 새 작품에는 Film Flow와 Film Me 1.9.0, workflow v8을 사용한다.
 2. 명령, 옵션, `edit.json` 필드는 [workshop/README.md](workshop/README.md)만 따른다. 거기에 없는 옵션을 추측해 쓰지 않는다.
 3. 프로젝트 스킬 27개의 목록, 출처, 지금 쓸 수 있는 범위는 [docs/skills.md](docs/skills.md)에 있다. 스킬 본문은 `.agents/skills/`에 두고 `.claude/skills/`는 상대 링크로만 연결한다. 설치한 원문, 링크, `skills-lock.json`은 사용자가 요청할 때만 고친다.
 
@@ -19,7 +19,7 @@ film-me는 여행·일상 영상을 한국어 브이로그로 편집하는 독�
 
 | 사용자의 요청 | 처리 |
 | --- | --- |
-| 새 작품 | Film Flow와 Film Me `1.8.0`, workflow `v8`, 계약 `1.8`, 엔진 `7`과 Orca 진입 지침을 대조한다. `mode`는 없다 |
+| 새 작품 | Film Flow와 Film Me `1.9.0`, workflow `v8`, 계약 `1.9`, 엔진 `7`과 Orca 진입 지침을 대조한다. `mode`는 없다 |
 | “이어서 해 줘” | 원래 owner, 작업공간, 버전, 계약으로 재개한다. 계약 1.0~1.3은 [기존 Run 재개 전용](#기존-run-재개-전용) 규칙을 따른다 |
 | “같은 촬영분으로 새로 만들어 줘” | 이전 요청이 완료 또는 취소됐을 때 새 ID로 시작한다. 지정 원본 경로와 연출 메모만 가져온다 |
 
@@ -189,8 +189,8 @@ output/film-flow/RUN_ID/        납품 파일
 
 문서는 한국어, 코드 식별자는 영어로 쓴다. 확인하지 못한 사실은 `확인 필요`로 표시한다.
 
-## 로컬 신규 제작 1.8
+## 로컬 신규 제작 1.9
 
-현재 두 저장소의 1.8.0 소스를 함께 사용한다. Film Me에서 명시적으로 새 작품을 시작할 때 프로젝트 Skill은 인접한 `../film-flow/skills/film-flow/SKILL.md`다. 버전이 다른 전역본으로 대체하지 않는다. Film Me 루트에서 `.venv/bin/python -m workshop session --inherit`로 supported=true 및 Orca 진입 정책 일치를 확인한다. 호스트가 Astra xhigh로 제한하면 그 조건을 유지한다. 기존 Run은 원래 계약과 owner를 유지한다.
+현재 두 저장소의 1.9.0 소스를 함께 사용한다. Film Me에서 명시적으로 새 작품을 시작할 때 프로젝트 Skill은 인접한 `../film-flow/skills/film-flow/SKILL.md`다. 버전이 다른 전역본으로 대체하지 않는다. Film Me 루트에서 `.venv/bin/python -m workshop session --inherit`로 supported=true 및 Orca 진입 정책 일치를 확인한다. 호스트가 Astra xhigh로 제한하면 그 조건을 유지한다. 기존 Run은 원래 계약과 owner를 유지한다.
 
-원본과 출력은 각각 local, 청취 정책은 selective가 기본이다. 1.8의 원본 local + selective에서는 공용 표본으로 비교 사건을 찾으면 시안을 먼저 만든다. 전편 요청도 최초 범위는 유지한다. 선택 재조사는 사건당 한 번 10초 이내, 선택 전 2회·선택 후 5회까지다. 창작 추론은 creative_ref와 예능 자막으로 구분한다. 원음과 화면을 그대로 유지할 때는 Workshop COVERAGE의 original_ref 조건을 지킨다. 전편 채택 전 파일별 대표 판단을 남긴다. 이전 전수 조사 규정보다 이 절이 우선한다. 대화 L3, 반전 L4를 적극 사용하고 풍경에는 여백을 둔다. BGM 없이 단일 1080p25 MP4로 전달한다. full과 verified 요청을 완화하지 않는다. 미청취 출력은 파일별 기술 검수 후 상태를 밝히고 기존 결정과 함께 의견을 받는다. 최종 수락은 최신 Master의 전체 시청·청취 확인이 필요하다. 설치·배포·원음 전송은 별도 허가 없이 하지 않는다.
+원본과 출력은 각각 local, 청취 정책은 selective가 기본이다. 1.9의 원본 local + selective에서는 공용 표본으로 비교 사건을 찾으면 시안을 먼저 만든다. 전편 요청도 최초 범위는 유지한다. 선택 재조사는 사건당 한 번 10초 이내, 선택 전 2회·선택 후 5회까지다. 창작 추론은 creative_ref와 예능 자막으로 구분한다. 원음과 화면을 그대로 유지할 때는 Workshop COVERAGE의 original_ref 조건을 지킨다. 전편 채택 전 파일별 대표 판단을 남긴다. 이전 전수 조사 규정보다 이 절이 우선한다. 대화 L3, 반전 L4를 적극 사용하고 풍경에는 여백을 둔다. BGM 없이 단일 1080p25 MP4로 전달한다. full과 verified 요청을 완화하지 않는다. 미청취 출력은 파일별 기술 검수 후 상태를 밝히고 기존 결정과 함께 의견을 받는다. 최종 수락은 최신 Master의 전체 시청·청취 확인이 필요하다. 설치·배포·원음 전송은 별도 허가 없이 하지 않는다.

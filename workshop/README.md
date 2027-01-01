@@ -1,10 +1,20 @@
 # Workshop CLI and edit contract
 
-**Local 1.8.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.8` in edit.json. Apply [1.8 discovery](COVERAGE.md#review-first) before 1.6 rules.
+**Local 1.9.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.9` in edit.json. Apply [1.9 discovery](COVERAGE.md#review-first) before 1.6 rules.
 
-**English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.8.0
+**English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.9.0
 
 Use this reference for Workshop commands, task fields, `edit.json`, returned values and recovery. The Coordinator and assigned workers run the commands. The user requests and approves the film in chat.
+
+## Direction presets
+
+New scene-enabled films report `scene_switching` in full status, Brief responses and Director assignments. Preserve earlier behavior when absent. Put `Switching: auto` (default) or `Switching: fixed` (whole-film lock) directly below the Preset line. Omission retains the prior mode. Duplicate or invalid Switching headers return invalid_scene_switching. Write scopes and exceptions below both headers and dispatch only permitted details.
+
+Film Flow Directors use authorized evidence. Time, individual event, event type, scene and film locks apply in descending order. A preference cannot release a lock. When unlocked, resolve serious emotion (Natural), actual reversal (Variety), independent banter (Entertainment), scene preference, information including factual questions (Balanced), scenery (Cinematic), routine (Natural), then film fallback. Re-evaluate remaining scopes on exit. Record source, event, 25 fps interval, reason, switch and return in story.md. Hold delivery when a user instruction cannot be remapped after revision.
+
+For new local films write `Preset: Entertainment` as the first line of brief.md and action=brief direction_notes. Choose exactly Cinematic (space and gaze), Natural (movement and eye contact), Balanced (information and emotion), Entertainment (dialogue and reactions) or Variety (reversal and callback). No initial header defaults to Entertainment. Later notes without a header keep the prior preset. Omit notes to keep them intact. Replacement text replaces the body, so repeat scene exceptions with source and start/end actions. A header alone clears the body. Stay within 8000 characters including header. Correct duplicate or invalid headers on invalid_direction_preset. Use a fresh Brief revision and renew affected assignments on change.
+
+Forward the Director assignment's direction_cue with the matching Film Flow treatment row. Both Pilots open boldly and sustain treatment through the turn and aftermath. Compare both private renders before `neutral`. Repair sparse or indistinguishable edits via eligible `retry_of` and recheck. After anonymization recheck both copies and hold delivery on defects without reassigning that pair. Record timed speech, camera, reaction and sound observations in owner notes. Submit only note IDs in pace_ref, reaction_ref, type_camera_ref and the full preview's pilot_match_ref in direction_reviews. The chosen flow determines the base Director. Change only requested elements and compare similar full-film moments to the Pilot. Existing films keep their original rules.
 
 ## Shared v8 commands · 1.5 baseline
 
@@ -18,7 +28,7 @@ These chapters of the Workshop contract define the v8 commands and fields. They 
 
 - [Start, tasks, profiles, confirmations, extracts and approvals](BALANCED.md) · Only the owner starts a new film with `.venv/bin/python -m workshop start --workflow v8 --run RUN_ID input/PATH`.
 - [Source evidence, observation and coverage](COVERAGE.md) · Every allowed item counts, including unreadable files.
-- [Edit timing, titles, captions, local effects and sound](EFFECTS.md) · Set `contract` to `"1.8"` for new films (keep `"1.5"` for 1.5 Runs), `output` to `{"width":1920,"height":1080,"fps":"25/1"}` and `music` to `[]`. Retain the common cut and PTS fields below.
+- [Edit timing, titles, captions, local effects and sound](EFFECTS.md) · Set `contract` to `"1.9"` for new films (keep `"1.5"` for 1.5 Runs), `output` to `{"width":1920,"height":1080,"fps":"25/1"}` and `music` to `[]`. Retain the common cut and PTS fields below.
 - [Face presence, tracking and mask review](FACES.md) · Use the assignment's profile. Use [the offline renderer](renderer/README.md) for new artwork in a full edit.
 
 For v8 use the [kinetic type and fixed pin rules](EFFECTS.md#kinetic-type). Location-only examples below serve earlier contracts. Bind only speech to `captions[]`. Animate the title, subtitle and headings through `style_ref` in `titles[]`. Use `pin:true` for the verified public name and address after the arrival heading clears. [Inspect the edit and the actual file](../docs/delivery.md#story-checks) for the current revision. From 1.5.6, both Pilots support [bottom reflections and reactions](EFFECTS.md#cut-accents) in `diary[]` and `reactions[]` on main picture cuts. Use `kick` and `bounce` only in `captions[].motion`.
@@ -1378,7 +1388,7 @@ Follow [listening](COVERAGE.md) and [delivery](BALANCED.md) for new task actions
 
 usage_delta takes task (owner or assignment ID) and items. Each item carries provider, at, response_id, input, output and cache_read. For cumulative reports replace response_id and counts with start and before/after objects containing the three counts. Count each provider/session response once. Optional complete_until and active_intervals record the reporting boundary and complete activity interval pairs. A worker result can include a usage_delta array and both fields. Include time zones. Owner remaining_s supplies analysis, edit, masks, render, review and repair seconds. See preview in task --budget and --metrics for waits, listening estimates and subtotals. Missing roles leave the total unknown.
 
-Contracts 1.6, 1.7 and 1.8 use palette 4. See [EFFECTS](EFFECTS.md#palette-4) for captions[].phrases, captions[].avoid, graphics[].preset, video.camera and video.retime. Use [BALANCED](BALANCED.md#palette-4) for Beat and delivery_ready additions. Brief requirements and direction elements also accept retime.
+Contracts 1.6, 1.7, 1.8 and 1.9 use palette 4. See [EFFECTS](EFFECTS.md#palette-4) for captions[].phrases, captions[].avoid, graphics[].preset, video.camera and video.retime. Use [BALANCED](BALANCED.md#palette-4) for Beat and delivery_ready additions. Brief requirements and direction elements also accept retime.
 
 Optional listen_status page is a zero-based integer. It limits pending to twelve rows, retaining full counts, status and event decisions. Use next_page until null only as needed. Restart on basis or evidence change. Omit page for the full response.
 

@@ -1,10 +1,10 @@
-# Workshop 1.8 · Balanced Preview
+# Workshop 1.9 · Balanced Preview
 
-Apply [1.8 discovery](COVERAGE.md#review-first) first. Inherit other 1.6 rules. Resume each earlier film on its original contract.
+Apply [1.9 discovery](COVERAGE.md#review-first) first. Inherit other 1.6 rules. Resume each earlier film on its original contract.
 
-**Local 1.8.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.8` in edit.json. Apply [1.8 discovery](COVERAGE.md#review-first) before 1.6 rules.
+**Local 1.9.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.9` in edit.json. Apply [1.9 discovery](COVERAGE.md#review-first) before 1.6 rules.
 
-**English** · [한국어](BALANCED.ko.md) · [Workshop contract](README.md) · 1.8.0
+**English** · [한국어](BALANCED.ko.md) · [Workshop contract](README.md) · 1.9.0
 
 Only the original Coordinator session (owner) issues production commands and records decisions. The Director writes the assigned edit and requests analysis. The user works in chat. In this chapter `workshop` means `.venv/bin/python -m workshop` from the Film Me root. Replace example IDs and paths with actual records. Wait for each handoff.
 
@@ -275,7 +275,7 @@ With technical=true, reviewed=false and listening_pending=true, ready permits co
 
 On output_status, Workshop retries a failed clock measurement once on the same file hash. A persistent invalid_clock blocks delivery and still lists the files. For decide with decision=final include user_ref for the actual message, watched_all=true and heard_all=true after the user confirms the entire latest delivered Master. Only for a previously approved absent track use heard_all="not_applicable".
 
-## Full preview review in 1.8
+## Full preview review in 1.9
 
 For local selective balanced snapshot or face-track read creative_windows in the response or its report for long results. Rows give edit start ms, exclusive end ms and accent ID. Prioritize thoughts with up to 30 suggestions totaling at most five minutes. Use only times matched to the shown file. Skip optional Audience by default. Batch feedback, update affected ranges and joins, and deliver a complete checked revision each time. Keep conform approval and full viewing and listening acceptance of the latest Master.
 
