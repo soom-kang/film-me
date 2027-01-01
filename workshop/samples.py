@@ -224,6 +224,18 @@ def copied(source, target, result):
 
 def sheet(room, result):
     """표본을 시간순으로 담는다. 참조한 화면도 원래의 PNG와 번호를 유지한다."""
+    rendered = _sheet_bytes(room, result)
+    if not rendered:
+        return
+    data, originals = rendered
+    with (room / "sheet.jpg").open("xb") as handle:
+        os.fchmod(handle.fileno(), 0o400)
+        handle.write(data)
+    result["picture"]["sheet"] = "sheet.jpg"
+    return digest(data), originals
+
+
+def _sheet_bytes(room, result):
     picture = result["picture"]
     covered = {i for indices in picture.get("references", {}).values() for i in indices}
     frames = [(i, frame) for i, frame in enumerate(picture["frames"], 1) if i not in covered]
@@ -262,14 +274,43 @@ def sheet(room, result):
     ok, encoded = cv2.imencode(".jpg", canvas, [cv2.IMWRITE_JPEG_QUALITY, 90])
     if not ok:
         raise WorkshopError("관찰 모음을 만들지 못했습니다.")
-    with (room / "sheet.jpg").open("xb") as handle:
-        os.fchmod(handle.fileno(), 0o400)
-        handle.write(encoded.tobytes())
-    result["picture"]["sheet"] = "sheet.jpg"
-    return digest(encoded.tobytes()), originals
+    return encoded.tobytes(), originals
 
 
-def summary(result, *, entry=None):
+def timing_cues(sound):
+    """Shortlist timing anchors without inferring speaker, mood or words from loudness."""
+    levels = sound["levels"]
+    words = [word for segment in sound["transcript"]["segments"] for word in segment.get("words", [])]
+    cues = {}
+    if words:
+        gaps = [(b["in_ms"] - a["out_ms"], a["out_ms"], b["in_ms"])
+                for a, b in zip(words, words[1:])]
+        pauses = sorted([a, b] for gap, a, b in sorted(gaps, reverse=True)[:2] if gap >= 300)
+        if pauses:
+            cues["pauses_ms"] = pauses
+        if gaps and min(gaps)[0] < 0:
+            _, end, begin = min(gaps)
+            cues["word_overlap_ms"] = [begin, end]
+        duration = words[-1]["out_ms"] - words[0]["in_ms"]
+        if duration > 0 and len(words) > 1:
+            cues["words_per_s"] = round(len(words) * 1000 / duration, 1)
+    peaks = [(r["rms_dbfs"], r["in_ms"]) for r in levels if r["rms_dbfs"] is not None]
+    if peaks:
+        _, at = max(peaks)
+        cues["peak_ms"] = at
+        word_peaks = [(level, start, word["in_ms"], word["out_ms"]) for level, start in peaks
+                      for word in words if word["in_ms"] <= start < word["out_ms"]]
+        if word_peaks:
+            _, _, begin, end = max(word_peaks)
+            cues["peak_word_ms"] = [begin, end]
+        rises = [(b["rms_dbfs"] - a["rms_dbfs"], b["in_ms"]) for a, b in zip(levels, levels[1:])
+                 if a["rms_dbfs"] is not None and b["rms_dbfs"] is not None]
+        if rises and max(rises)[0] >= 6:
+            cues["rise_ms"] = max(rises)[1]
+    return cues
+
+
+def summary(result, *, entry=None, cues=False):
     """대사를 한 번만 돌려준다. 단어 시각과 100ms별 음량은 observation.json에 남긴다."""
     picture, sound = result["picture"], result["sound"]
     brief = {k: v for k, v in result.items() if k not in ("picture", "sound")}
@@ -294,8 +335,43 @@ def summary(result, *, entry=None):
     speech = sound["transcript"]
     track["transcript"] = {"status": speech["status"], "segments": [
         [r["in_ms"], r["out_ms"], r["text"]] for r in speech["segments"]]}
+    if cues and levels and (anchors := timing_cues(sound)):
+        track["timing_cues"] = anchors
     brief["sound"] = track
     return brief
+
+
+def _source_key(run, entry, start, end, options, limits):
+    return cache_key(run, "source-samples", library.identity(entry), start, end, options,
+                     limits, library.MODEL, library.SMALL, RATE)
+
+
+def _parts_id(entry, start, end, options, result, hashes):
+    return stable_digest([library.identity(entry), start, end, options, result, hashes])
+
+
+def matching_sheet(run, limits, entry, plain, overview):
+    """개별 PNG와 모음의 발급 형식만 다른 경우 두 발급키와 실제 모음 바이트까지 맞춘다."""
+    root, sample, proof = plain
+    _, other, receipt = overview
+    picture = sample["picture"]
+    if (picture.get("sheet") or not picture["frames"] or picture.get("references")
+            or other["picture"].get("sheet") != "sheet.jpg"
+            or sample["sound"]["status"] != "not_requested"
+            or sample["sound"]["transcript"]["status"] != "not_requested"):
+        return False
+    start, end = sample["from_ms"], sample["to_ms"]
+    options = dict(offset_ms=0, fps=sample["fps"], picture=True, sound=False,
+                   transcribe=False, audio=False)
+    result = {"picture": picture, "sound": sample["sound"]}
+    hashes = proof["files"]
+    key = _source_key(run, entry, start, end, options, limits)
+    if (proof["sample"] != stable_digest([key, result, hashes])
+            or receipt["sample"] != _parts_id(entry, start, end, options, result, hashes)):
+        return False
+    data, originals = _sheet_bytes(root, sample)
+    return (originals == [hashes[frame["file"]] for frame in picture["frames"]]
+            and receipt["files"] == {**hashes, "sheet.jpg": digest(data)})
 
 
 def cached(run, room, path, entry, start, end, limits, validate, *, overview=False, **options):
@@ -304,8 +380,7 @@ def cached(run, room, path, entry, start, end, limits, validate, *, overview=Fal
         # A new sound limit does not invalidate an unchanged picture. The caller has already
         # checked each requested track against the live assignment and user exclusions.
         return parts(run, room, path, entry, start, end, validate, options)
-    key = cache_key(run, "source-samples", library.identity(entry), start, end, options,
-                    limits, library.MODEL, library.SMALL, RATE)
+    key = _source_key(run, entry, start, end, options, limits)
     return bundle(run, room, path, entry, start, end, validate, key, options)
 
 
@@ -341,7 +416,7 @@ def parts(run, room, path, entry, start, end, validate, options):
             elapsed += meta["elapsed_ms"]
     return result, {"files": hashes, "hit": all(hits.values()), "track_hits": hits,
                     "elapsed_ms": elapsed, "generated_frames": generated,
-                    "sample": stable_digest([library.identity(entry), start, end, options, result, hashes])}
+                    "sample": _parts_id(entry, start, end, options, result, hashes)}
 
 
 def bundle(run, room, path, entry, start, end, validate, key, options):
@@ -377,7 +452,7 @@ def bundle(run, room, path, entry, start, end, validate, key, options):
 
 
 def extract(room, path, entry, start_ms, end_ms, *, offset_ms, fps, picture, sound,
-            transcribe, audio):
+            transcribe, audio, audio_pts=None):
     """원본 또는 편집 ms의 [start_ms, end_ms). 렌더 파일의 첫 프레임은 offset_ms에 있다."""
     duration = end_ms - start_ms
     if not 0 < duration <= 30000 or type(fps) is not int or not 1 <= fps <= 24:
@@ -409,6 +484,12 @@ def extract(room, path, entry, start_ms, end_ms, *, offset_ms, fps, picture, sou
         track["status"] = "no_stream"
         if entry["audio"]:
             track["status"] = "no_samples"
+            if audio_pts is not None:
+                base = Fraction(entry["audio"]["time_base"])
+                low, high = (v * base for v in audio_pts)
+                if not audio or picture or transcribe or not begin <= low < high <= end:
+                    raise WorkshopError("청취 창과 실제 발급 범위가 다릅니다.")
+                begin, end = low, high
             track.update(recording(room, path, entry, begin, end, zero, transcribe, audio))
     return {"picture": images, "sound": track}
 

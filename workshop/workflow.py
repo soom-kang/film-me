@@ -51,12 +51,13 @@ def ranges(rows, frames, *, empty=False, separate=False):
 def summary(record):
     brief = record["brief"] or {}
     snapshots = {t["id"]: {k: v for k, v in record["snapshots"][t["snapshot"]].items()
-                            if k not in ("sha256", "edit")} for t in p.waiting(record)
+                            if k not in ("sha256", "edit", "cut_revisions", "change_set")} for t in p.waiting(record)
                  if not t["expired"] and t.get("snapshot")}
     pairs = {key: {"basis": row["basis"], "shown": bool(row.get("shown")),
                    **{k: row["members"][LABELS[0]][k] for k in ("task", "place")}}
              for key, row in record["pairs"].items()}
-    return {"brief_revision": brief.get("brief_revision"), "snapshots": snapshots,
+    return {**{k: brief[k] for k in ("source_mode", "output_mode") if k in brief},
+            "brief_revision": brief.get("brief_revision"), "snapshots": snapshots,
             "first_full": record.get("first_full"), "pairs": pairs,
             "adoptions": {k: p.pick(record, v["task"])["adoption"] for k, v in record["edits"].items()
                           if not v.get("expired")},
@@ -76,12 +77,43 @@ def stamp(value):
 
 def elements_for(record):
     kinds = ELEMENTS | {"diary", "reaction"} if effects.supports_reactions(record) else ELEMENTS
+    if p.selective(record):
+        return kinds | {"accent", "retime"}
     return kinds | {"accent"} if supports_story(record) else kinds
 
 
 def brief(run, record, body, stack, publish):
+    if p.selective(record):
+        body = dict(body)
+        body.setdefault("listening_policy", (record["brief"] or {}).get("listening_policy", "selective"))
+        require(body["listening_policy"] in ("selective", "full") and
+                (not record["brief"] or record["brief"]["listening_policy"] == body["listening_policy"]),
+                "listening_policy_changed")
     required = {"requested_at", "brief_revision", "requirements"}
     if supports_story(record):
+        if p.selective(record):
+            from . import session
+            required.add("listening_policy")
+            available = session.capabilities(record["coordinator"])
+            for field in ("source_mode", "output_mode"):
+                prior = (record["brief"] or {}).get(field, "local")
+                body.setdefault(field, prior)
+                require(body[field] in ("local", "verified") and (not record["brief"] or body[field] == prior),
+                        "audio_mode_changed")
+                if body[field] == "verified":
+                    require(available["verified_" + field.removesuffix("_mode")], "audio_route_unavailable", field=field)
+                required.add(field)
+            if record["brief"] and "silent_outputs" in record["brief"]:
+                body.setdefault("silent_outputs", record["brief"]["silent_outputs"])
+            if "silent_outputs" in body:
+                required.add("silent_outputs")
+                require(not record["brief"] or body["silent_outputs"] == record["brief"].get("silent_outputs"),
+                        "silent_policy_changed")
+                require(isinstance(body["silent_outputs"], dict) and
+                        body["silent_outputs"].keys() <= {"pilot", "micro", "balanced", "conform", "master", "pair", "extract"},
+                        "invalid_silent_policy")
+                for ref in body["silent_outputs"].values():
+                    ident(ref)
         required.add("listening_scope")
         require(body.get("listening_scope") in ("pilot", "film"), "listening_scope_required")
         if record["brief"]:
@@ -138,7 +170,8 @@ def brief(run, record, body, stack, publish):
                     invalidate(record, task, "brief_changed")
             record.setdefault("brief_history", []).append(old)
         record["brief"] = saved
-    return {"brief_revision": rev, "presets": palette["presets"],
+    return {**{k: saved[k] for k in ("source_mode", "output_mode") if k in saved},
+            "brief_revision": rev, "presets": palette["presets"],
             "sfx": [{k: v for k, v in s.items() if k != "sha256"} for s in palette["sfx"]]}
 
 
@@ -148,6 +181,9 @@ def policy(brief, profile):
         applicable.update(requirements(brief, "conform"))
     parts = [brief["palette"], brief["face_roles"], brief["privacy"],
              brief["direction_notes"], applicable]
+    if "listening_policy" in brief:
+        parts.extend([brief["listening_policy"], brief["source_mode"], brief["output_mode"],
+                      brief.get("silent_outputs", {})])
     if "listening_scope" in brief:
         parts.append(brief["listening_scope"] if profile in ("pilot", "micro") else "film")
     return stable_digest(parts)
@@ -201,6 +237,7 @@ def check_session(record, task, value):
 def live(record, task):
     if task["state"] == "unknown":
         raise WorkflowIssue("unknown", "check_existing_dispatch")
+    require(not task.get("paused"), "task_paused")
     require(not task["expired"] and task["state"] in ("assigned", "running")
             and task["role"] == "director" and task["session"], "inactive_director")
     p.require_active(record, task)
@@ -478,7 +515,8 @@ def before_adoption(run, record, task, body, *, report=None, book=None):
                                              report=report, record=record, book=book)
         task["targets_sha256"] = stable_digest(task["targets"])
         required = listening.scope(record, book, profile, task["inputs"])
-        task["listening_basis"] = listening.scope_id(required)
+        task["listening_basis"] = (task["listening_plans"][-1]["basis"] if p.selective(record)
+                                   else listening.scope_id(required))
         task["listening_sources"] = sorted({source for source, _ in required})
         labels.extend(task["listening_sources"])
     p.recheck(run, record, labels)
@@ -503,14 +541,25 @@ def decide(run, record, body):
     which = body["decision"]
     said = {"text": p.words(body["text"], "text"), "at": now()}
     if which == "direction":
+        if p.selective(record):
+            body = dict(body)
+            said["message_at"] = body.pop("message_at")
+            require(stamp(record["started_at"]) <= stamp(said["message_at"]) <= stamp(said["at"]),
+                    "invalid_selection_time")
         row = deliveries.direction(run, record, body, said)
     elif which == "preview":
         p.shape(body, {"decision", "output", "text", "render_id"})
         row = deliveries.screening(run, record, body, said)
     elif which == "final":
-        p.shape(body, {"decision", "output", "text"})
+        fields = {"user_ref", "watched_all", "heard_all"} if p.selective(record) else set()
+        p.shape(body, {"decision", "output", "text"} | fields)
         attempt = deliveries.master_record(run, record, *body["output"].split("/"))
         require(attempt.get("shown"), "delivery_required")
+        if p.selective(record):
+            silent = attempt["output_clocks"][0]["status"] == "missing"
+            require(body["watched_all"] is True and (body["heard_all"] == "not_applicable" if silent
+                    else body["heard_all"] is True), "final_playback_required")
+            said.update(user_ref=ident(body["user_ref"]), watched_all=True, heard_all=body["heard_all"])
         row = p.acceptance(run, record, body["output"], said) | {"shown": attempt["shown"]}
     else:
         raise WorkflowIssue("blocked", "invalid_decision")
@@ -529,14 +578,28 @@ def action(run, body):
             require(record["stage"] != "done", "already_done")
             if body["action"] == "brief":
                 result = brief(run, record, body, stack, publish)
+            elif body["action"] in p.PLAN_ACTIONS:
+                from . import selection, playback, accounting
+                require(p.selective(record) and record["brief"], "unsupported_contract")
+                handler = {"listening_plan": selection.register, "source_review": selection.review,
+                           "usage_delta": accounting.register,
+                           "listening_batch": selection.batch, "quota": accounting.quota}.get(
+                               body["action"], playback.action)
+                result = handler(run, record, body)
             elif body["action"] in ("listen_returns", "listen_status"):
                 from . import listening
                 require(supports_story(record) and record["brief"], "unsupported_listening")
                 if body["action"] == "listen_returns":
                     result = listening.record_returns(run, record, body)
                 else:
-                    p.shape(body, {"task"})
+                    p.shape(body, {"task"}, {"page"} if p.selective(record) else set())
                     result = listening.status(run, record, p.pick(record, ident(body["task"])))
+                    if "page" in body:
+                        page = body["page"]
+                        require(type(page) is int and 0 <= page < max(1, (len(result["pending"]) + 11) // 12),
+                                "invalid_listening_page")
+                        result["pending"] = result["pending"][page * 12:(page + 1) * 12]
+                        result["next_page"] = page + 1 if (page + 1) * 12 < result["pending_count"] else None
             elif body["action"] == "confirm_faces":
                 result = deliveries.confirm_faces(run, record, body)
             elif body["action"] == "request":

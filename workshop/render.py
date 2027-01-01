@@ -166,6 +166,16 @@ def subtitles(plan, low, high, width, height, only_id=None):
             place = "title" if item in plan.titles else "top" if item.top else "bottom"
             motion, pin = getattr(item, "motion", None), getattr(item, "pin", False)
             name = {"title": "Place"}.get(place, place.capitalize())
+            if hasattr(item, "phrases"):
+                if item.style:
+                    name, _ = styled.setdefault(item.style.id, (f"Type{len(styled)}", item.style))
+                anchor = lettering.phases(item.style, place, item.f0, item.f0 + 1,
+                                          plan.fps, *canvas, motion=())[0][2]
+                for frame in range(max(low, item.f0), min(high, item.settled)):
+                    say(frame, frame + 1, name, anchor + lettering.phrase_text(item, frame))
+                if item.settled < high:
+                    say(item.settled, item.f1, name, anchor + lettering.phrase_text(item, item.settled))
+                continue
             if not item.style and not (motion or pin):
                 say(item.f0, item.f1, name, text)
                 continue

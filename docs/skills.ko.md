@@ -1,6 +1,6 @@
 # 프로젝트 Skill 27개를 고르는 기준
 
-[English](skills.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.7
+[English](skills.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.6.0
 
 [Skill 색인](../workshop/skill-index.json) 1.2.0에는 27개 항목이 있습니다. 현재 단계와 역할에 맞고 실제 작업공간에서 열 수 있는 자료만 사용합니다. 색인에 이름이 있어도 설치 상태는 다를 수 있습니다.
 
@@ -24,7 +24,7 @@
 
 표의 링크는 각 Skill의 설치 경로를 가리킵니다. 파일이 없으면 해당 항목을 건너뜁니다.
 
-workflow `v8`, Workshop 계약 `1.5`, engine `7`에서 Run 도중 프로젝트 Skill 하나를 부르는 일은 다른 에이전트에게 위임하는 요청이 아니며 새 권한이나 승인 단계를 만들지 않습니다. 부른 역할이 배정된 범위 안에서 직접 적용합니다. 사용자 채팅 요청과 운영자 또는 Coordinator의 Run 지시는 구분합니다. `별도 요청` Skill은 사용자가 채팅에서 직접 요청할 때만 쓰며, Run 밖에서 Skill을 쓰면 결과를 사용자 채팅으로 내고 사용자가 저장 경로를 정할 때만 `work/film-flow/` 바깥에 새 파일로 남깁니다.
+workflow `v8`, Workshop 계약 `1.6`, engine `7`에서 Run 도중 프로젝트 Skill 하나를 부르는 일은 다른 에이전트에게 위임하는 요청이 아니며 새 권한이나 승인 단계를 만들지 않습니다. 부른 역할이 배정된 범위 안에서 직접 적용합니다. 사용자 채팅 요청과 운영자 또는 Coordinator의 Run 지시는 구분합니다. `별도 요청` Skill은 사용자가 채팅에서 직접 요청할 때만 쓰며, Run 밖에서 Skill을 쓰면 결과를 사용자 채팅으로 내고 사용자가 저장 경로를 정할 때만 `work/film-flow/` 바깥에 새 파일로 남깁니다.
 
 27개 Skill은 색인 `1.2.0`에 중복 없이 한 번씩만 등록돼 있습니다. 같은 이름의 하위 지침이 있으면 최상위에 등록된 Skill을 따릅니다. Skill을 선택해도 동봉된 스크립트를 실행하거나 자동으로 컷을 만들고 전사·업로드·게시하지 않습니다.
 
@@ -108,6 +108,6 @@ workflow `v8`, Workshop 계약 `1.5`, engine `7`에서 Run 도중 프로젝트 S
 
 ## 함께 읽기
 
-[제작을 운영하는 Skill](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/skills.ko.md) · [엔진과 실행 환경](engines.ko.md) · [편집 재료](materials.ko.md)
+[제작을 운영하는 Skill](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/skills.ko.md) · [엔진과 실행 환경](engines.ko.md) · [편집 재료](materials.ko.md)
 
 [프로젝트 Skill 목록 · JSON](../workshop/skill-index.json)

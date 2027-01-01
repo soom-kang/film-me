@@ -1,4 +1,4 @@
-"""팔레트 3의 실제 편집 시계에서 인계와 출력별 확인 지점을 만든다."""
+"""팔레트 3과 4의 실제 편집 시계에서 인계와 출력별 확인 지점을 만든다."""
 
 import itertools
 import math
@@ -103,6 +103,12 @@ def catalog(plan):
 
     for item in plan.captions:
         ref = {"item_id": item.id}
+        if hasattr(item, "phrases"):
+            read = overlap(item.shown, [[item.settled, item.f1]])
+            if item.emphasis:
+                add("caption", item.cut, [item.f0, item.f1], ref, {"read": read})
+            add("kinetic", item.cut, [item.f0, item.f1], ref, {"motion": item.moving, "read": read})
+            continue
         if item.emphasis:
             add("caption", item.cut, [item.f0, item.f1], ref, {"read": item.shown})
         if item.motion:
@@ -122,6 +128,14 @@ def catalog(plan):
             {"motion": item.shown}, reaction_kind=item.kind)
     cuts = sorted(plan.cuts, key=lambda c: (c.f0, c.order))
     for cut in cuts:
+        if hasattr(cut, "retime"):
+            first = cut.f0 + cut.retime["at_ms"] // 40
+            last = first + cut.retime["duration_ms"] // 40
+            need(edit.shown_throughout(plan, cut, first - 1, last + 1)
+                 and not overlap(hidden, [[first - 1, last + 1]]), cut.id)
+            span = [first, last + 1]
+            add("retime", cut.id, span, {"frames": span}, {"before": [[first - 1, first]],
+                "motion": [[first, last]], "return": [[last, last + 1]]})
         if cut.zoom:
             cues = list(camera(plan, cut, hidden))
             for span, phases in cues:
@@ -161,7 +175,7 @@ def effect_windows(plan, spec, cuts, reaction_kind=None, *, claimed=None):
                 reaction_kind and reaction_kind != item.get("reaction_kind")):
             continue
         keys = {"kinetic": ("motion",), "zoom": ("motion", "return"), "transition": ("motion",),
-                "location": ("read",)}.get(spec, tuple(phases))
+                "location": ("read",), "retime": ("motion",)}.get(spec, tuple(phases))
         for phase in keys:
             for a, b in overlap(phases.get(phase, []), [item["frames"]]):
                 result.append([cut, a, b])
@@ -328,7 +342,7 @@ def match_item(item, catalog_rows, end):
         fields |= {"asset_id", "start_ms"}
         need(type(item.get("start_ms")) is int and named(item.get("asset_id")), cut)
     else:
-        need(kind in ("zoom", "transition"), cut)
+        need(kind in ("zoom", "transition", "retime"), cut)
     need(set(item) == fields, cut)
     matches = []
     for i, actual in enumerate(catalog_rows):
@@ -338,7 +352,7 @@ def match_item(item, catalog_rows, end):
             continue
         if kind == "sfx" and any(actual["ref"][k] != item[k] for k in ("asset_id", "start_ms")):
             continue
-        if kind in ("zoom", "transition") and actual["frames"] != item["frames"]:
+        if kind in ("zoom", "transition", "retime") and actual["frames"] != item["frames"]:
             continue
         matches.append(i)
     need(len(matches) == 1 and catalog_rows[matches[0]]["frames"] == item["frames"], cut)
@@ -372,8 +386,12 @@ def check_beats(plan, document, rows, evidence, items, title_cuts):
                         key=lambda item: item["frames"][0], default=None)
     edges = sorted({tick for c in plan.cuts for tick in (c.f0, c.f1)} | edit.scene_edges(plan))
     seen, owners, audio, returns = set(), {}, [], {}
+    fields = BEAT | {"trigger", "intent", "intensity"} if plan.expressive else BEAT
     for beat in rows:
-        need(isinstance(beat, dict) and set(beat) == BEAT)
+        need(isinstance(beat, dict) and set(beat) == fields)
+        if plan.expressive:
+            need(beat["intensity"] in ("L1", "L2", "L3", "L4")
+                 and all(named(beat[k]) and len(beat[k]) <= 120 for k in ("trigger", "intent")))
         key, cut_id = beat["beat_id"], beat["cut_id"]
         need(all(named(beat[k]) for k in ("beat_id", "event_id", "sequence_id", "cut_id", "focus", "reason"))
              and key not in seen and cut_id in sequences.get(beat["sequence_id"], ())
@@ -647,7 +665,10 @@ def require_seen(expected, observed):
                 or not any(lo <= a < b <= hi for lo, hi in expected_row["windows"])
                 or (row["method"] == "visual" and expected_row["fps"] == "25/2" and a + a % 2 >= b)):
             missing(row)
-        if row["result"] != "verified" and not (
+        if expected_row.get("pending_audio"):
+            if row["result"] != "listen_pending":
+                missing(row)
+        elif row["result"] != "verified" and not (
                 expected_row["kind"] == "sfx" and row["method"] == "technical"
                 and row["result"] == "listen_pending"):
             missing(row)
@@ -662,3 +683,13 @@ def require_seen(expected, observed):
                         | {"windows": unseen})
     if gaps:
         missing(pending_count=len(gaps), pending=gaps[:12])
+
+
+def joint_review(windows):
+    """Share a viewing interval, retaining each target's own confirmation."""
+    groups = defaultdict(list)
+    for row in windows:
+        for a, b in row["windows"]:
+            groups[row.get("detail_index"), row.get("piece_index"), a, b].append(row["target_id"])
+    return [{"detail_index": detail, "piece_index": piece, "frames": [a, b], "targets": targets}
+            for (detail, piece, a, b), targets in groups.items() if len(targets) > 1]

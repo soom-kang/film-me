@@ -1,6 +1,6 @@
 # 원본 시각과 편집 시각 맞추기
 
-[English](editing.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.7
+[English](editing.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.6.0
 
 `edit.json`이 25 fps 시간축에서 원본 PTS 구간을 절대 편집 밀리초에 배치할 때 말과 화면이 만납니다. 원본 시각은 각 촬영본에서 꺼낼 구간을 정하고, 편집 시각은 컷 경계에서 화면, 현장음, 자막을 맞춥니다.
 
@@ -18,7 +18,7 @@ Film Me 루트에서 실행하는 `.venv/bin/python -m workshop`을 아래에서
 
 ## 원본 시각과 편집 시각
 
-`contract`는 `"1.5"`, `output`은 `{"width":1920,"height":1080,"fps":"25/1"}`, `music`은 `[]`로 둡니다. 기존 1.4 편집표는 30 fps를 유지합니다. 각 컷에 `id`, `source`, `video`나 `audio`가 필요합니다. 구간은 시작을 포함하고 끝을 제외합니다(`[start,end)`). 가림을 요청했다면 [1.5 얼굴 필드](../workshop/FACES.ko.md)를 씁니다.
+신규 작품의 `contract`는 `"1.6"`(기존 1.5 작품은 `"1.5"`), `output`은 `{"width":1920,"height":1080,"fps":"25/1"}`, `music`은 `[]`로 둡니다. 기존 1.4 편집표는 30 fps를 유지합니다. 각 컷에 `id`, `source`, `video`나 `audio`가 필요합니다. 구간은 시작을 포함하고 끝을 제외합니다(`[start,end)`). 가림을 요청했다면 [1.5 얼굴 필드](../workshop/FACES.ko.md)를 씁니다.
 
 - 원본 시각은 평균 fps를 쓰지 않고 스트림의 `in_pts`, `out_pts`, `time_base`로 화면과 소리를 자릅니다. 자막의 발화 기준(`speech_in_ms`, `speech_out_ms`)은 원본 밀리초를 씁니다.
 - 편집 시각은 영상, 오디오, 사진(`duration_ms`)의 `place_ms`와 자막, 제목·부제·소제목·회고와 지명, 오버레이, 보호 요소의 `in_ms`, `out_ms`에 씁니다.

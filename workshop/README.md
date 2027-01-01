@@ -1,18 +1,24 @@
 # Workshop CLI and edit contract
 
-**English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.5.7
+**Local 1.6.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. The 1.6 sections override earlier setup, listening and delivery rules.
+
+**English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.6.0
 
 Use this reference for Workshop commands, task fields, `edit.json`, returned values and recovery. The Coordinator and assigned workers run the commands. The user requests and approves the film in chat.
 
-## Contract 1.5 · Balanced Preview
+## Shared v8 commands · 1.5 baseline
 
-Use the paired Film Flow and Film Me `1.5.7` in an authorized workspace with workflow `v8`, Workshop contract `1.5`, engine `7` and a verified Orca `gpt-6.3-astra xhigh` Coordinator. No `mode`. For an existing film, retain its original versions, owner, sessions and workspace.
+For the project-local Gemini Scout tool and the owner's handoff see [audio responses](COVERAGE.md#scout-audio). Connection and issuance alone do not count as listening.
+
+For 1.5 only use the paired Film Flow and Film Me `1.5.7` in an authorized workspace with workflow `v8`, Workshop contract `1.5`, engine `7` and a verified Orca `gpt-6.3-astra xhigh` Coordinator. No `mode`. For an existing film, retain its original versions, owner, sessions and workspace.
+
+In 1.6 both origins use `session --inherit` and new `start` to match the open chat, Codex thread, session file and workspace through local Orca. This requires the standard Orca CLI installation and an enabled conversation index. Hold if the current thread is missing from the 100 newest project results for `film-flow` or if the binding is ambiguous. Message text cannot establish model settings or permissions. The legacy 1.5.7 search limit remains 20.
 
 These chapters of the Workshop contract define the v8 commands and fields. They take precedence over older examples.
 
 - [Start, tasks, profiles, confirmations, extracts and approvals](BALANCED.md) · Only the owner starts a new film with `.venv/bin/python -m workshop start --workflow v8 --run RUN_ID input/PATH`.
 - [Source evidence, observation and coverage](COVERAGE.md) · Every allowed item counts, including unreadable files.
-- [Edit timing, titles, captions, local effects and sound](EFFECTS.md) · Set `contract` to `"1.5"`, `output` to `{"width":1920,"height":1080,"fps":"25/1"}` and `music` to `[]`. Retain the common cut and PTS fields below.
+- [Edit timing, titles, captions, local effects and sound](EFFECTS.md) · Set `contract` to `"1.6"` for new films (keep `"1.5"` for 1.5 Runs), `output` to `{"width":1920,"height":1080,"fps":"25/1"}` and `music` to `[]`. Retain the common cut and PTS fields below.
 - [Face presence, tracking and mask review](FACES.md) · Use the assignment's profile. Use [the offline renderer](renderer/README.md) for new artwork in a full edit.
 
 For v8 use the [kinetic type and fixed pin rules](EFFECTS.md#kinetic-type). Location-only examples below serve earlier contracts. Bind only speech to `captions[]`. Animate the title, subtitle and headings through `style_ref` in `titles[]`. Use `pin:true` for the verified public name and address after the arrival heading clears. [Inspect the edit and the actual file](../docs/delivery.md#story-checks) for the current revision. From 1.5.6, both Pilots support [bottom reflections and reactions](EFFECTS.md#cut-accents) in `diary[]` and `reactions[]` on main picture cuts. Use `kick` and `bounce` only in `captions[].motion`.
@@ -1363,3 +1369,23 @@ Workshop operates strictly offline. It rejects URLs, playlists, symbolic links, 
 ## Keep reading
 
 [Reading observations](../docs/observation.md) · [Cuts and timing](../docs/editing.md) · [Offline renderer](renderer/README.md) · [Recovering a local job](../docs/recovery.md) · [Earlier contracts](../docs/legacy.md)
+
+## Contract 1.6
+
+Release 1.5.7 keeps its existing rules. Contract 1.6 uses engine 7 and palette 4 for new starts. session --inherit reads the current main chat settings and availability. Require paired sources, matching Orca entry rules and a supported Orca host. Require audio routes only for verified operations. Preserve every existing Run and owner.
+
+Follow [listening](COVERAGE.md) and [delivery](BALANCED.md) for new task actions. restrict accepts stop (task IDs) and reason. An empty list blocks external transfers. The same owner can stop during settings changes if identity and the open turn still match. Cancel only after confirmed termination.
+
+usage_delta takes task (owner or assignment ID) and items. Each item carries provider, at, response_id, input, output and cache_read. For cumulative reports replace response_id and counts with start and before/after objects containing the three counts. Count each provider/session response once. Optional complete_until and active_intervals record the reporting boundary and complete activity interval pairs. A worker result can include a usage_delta array and both fields. Include time zones. Owner remaining_s supplies analysis, edit, masks, render, review and repair seconds. See preview in task --budget and --metrics for waits, listening estimates and subtotals. Missing roles leave the total unknown.
+
+Palette 4 belongs only to contract 1.6. See [EFFECTS](EFFECTS.md#palette-4) for captions[].phrases, captions[].avoid, graphics[].preset, video.camera and video.retime. Use [BALANCED](BALANCED.md#palette-4) for Beat and delivery_ready additions. Brief requirements and direction elements also accept retime.
+
+Optional listen_status page is a zero-based integer. It limits pending to twelve rows, retaining full counts, status and event decisions. Use next_page until null only as needed. Restart on basis or evidence change. Omit page for the full response.
+
+Optional phase_intervals on usage_delta or result is a list of [phase, start, end] with zoned timestamps inside the task. Use ingest, discovery, listening, model_wait, approval_wait, dispatch_wait, editing, rendering, review, repair. Use empty items when reporting timing alone via usage_delta. Report observed intervals only. Retries merge. They do not mark token reporting complete. preview.phases and preview.since_choice_phases report observed_s (including recorded renders and quota_wait), union_s and unattributed_s. Categories overlap. A gap is not necessarily idle.
+
+### Orca and audio modes in 1.6
+
+For new Runs, session --inherit reports local_analysis separately from verified_source and verified_output. Unsupported verified modes block the Brief with audio_route_unavailable. supported also requires the paired start switch. Bind the open Codex root turn and workspace. Require a live Orca worker session for the same Run and Dispatch, project, model and effort at observation. Reject unknown identities. No verified audio adapter is registered.
+
+Brief source_mode and output_mode are independently fixed to local (default) or verified. Local uses existing authorized observations without sending WAV or PCM. A local review records actual playback reported by a person or directly observed on an authorized output, never a tool receipt. Verified requires a matching host return and separate permissions. Do not silently switch modes. Keep Palette 4, both blind edits, three decisions, all file checks and the final user's watch and listen confirmation in either mode. See COVERAGE and BALANCED below their 1.6 headings.

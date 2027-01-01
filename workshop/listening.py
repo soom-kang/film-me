@@ -3,9 +3,11 @@
 from collections import Counter, defaultdict
 from fractions import Fraction
 
-from . import coverage, library, production as p
+from . import coverage, library, production as p, session
 from .core import WorkflowIssue, now, safe_name, stable_digest
 from .guard import merge, overlap, subtract
+
+SCOUT_TOOL = "film_me_listen"
 
 
 def require(ok, reason="audio_unavailable", **fields):
@@ -16,6 +18,45 @@ def require(ok, reason="audio_unavailable", **fields):
 def reference(value):
     require(isinstance(value, str) and value == safe_name(value, "참조 ID"), "invalid_reference")
     return value
+
+
+def restrict_to_first(run, record, book, decision):
+    """Record a film-specific exclusion. This does not authorize a listener."""
+    require(isinstance(decision, dict) and set(decision) == {"run", "sources", "text"}
+            and decision["run"] == run == record["run"]
+            and (record.get("director") or p.selective(record))
+            and isinstance(decision["sources"], list) and decision["sources"], "audio_stream_scope")
+    selected = {}
+    for source in decision["sources"]:
+        require(library.current(book, source) and source not in selected, "audio_stream_scope")
+        entry = library.find(book, source.partition("/")[0])
+        require(entry["audio_stream_count"] == 2 and entry["audio"]["stream"] == 1,
+                "audio_stream_scope", source=source)
+        selected[source] = entry["sha256"]
+    restriction = {"run": run, "owner": record["owner"], "sources": selected,
+                   "text": p.words(decision["text"], "text")}
+    if p.selective(record):
+        # A later film expansion may add exclusions. Preserve each explicit decision and its hashes.
+        prior = record.get("first_audio_only", {})
+        require(not prior or (prior["run"] == run and prior["owner"] == record["owner"]),
+                "audio_stream_scope")
+        history = record.setdefault("track_exclusions", [])
+        if restriction not in history:
+            history.append(restriction)
+        restriction = {**restriction, "sources": prior.get("sources", {}) | selected}
+    else:
+        require(record.get("first_audio_only", restriction) == restriction, "audio_stream_scope")
+    record["first_audio_only"] = restriction
+
+
+def single_track(record, entry):
+    """An unlisted or replaced two-track file still needs a stream decision."""
+    if entry["audio_stream_count"] == 1:
+        return True
+    choice = record.get("first_audio_only", {})
+    return (entry["audio_stream_count"] == 2 and entry["audio"]["stream"] == 1
+            and choice.get("run") == record["run"] and choice.get("owner") == record["owner"]
+            and choice.get("sources", {}).get(library.label(entry)) == entry["sha256"])
 
 
 def recipient(record, task):
@@ -29,6 +70,9 @@ def recipient(record, task):
 
 def configure(run, record, task, body, state):
     """A narrower user grant never extends the source assignment or survives revocation."""
+    if p.selective(record) and body.get("audio_tool") is not None:
+        require(record["brief"]["source_mode"] == "verified" and body["audio_tool"] != "output_audio"
+                and task["role"] != "audience", "unsupported_listener")
     if task["role"] == "audience":
         require("audio_scope" not in body and "capture_scope" not in body)
         return
@@ -62,6 +106,13 @@ def configure(run, record, task, body, state):
         require(isinstance(grant["sources"], list) and grant["sources"])
         if audio:
             p.audio_route(task, body.get("audio_tool"))
+            if p.selective(record):
+                require(task["role"] == "scout" or task["role"] == "director"
+                        and task["model"] == f"{p.ASTRA} xhigh", "unsupported_listener")
+                require(not any(t is not task and (t.get("audio_scope") or
+                            "audio_scope" in t.get("suspended_scopes", {})) for t in p.waiting(record)),
+                        "listener_busy")
+                session.audio_route(record, task, body["audio_tool"])
             require(grant["purpose"] == "source_listening" and
                     task.get("audio_tool", body["audio_tool"]) == body["audio_tool"])
         require(task.get(key, grant) == grant, "scope_change_requires_assignment")
@@ -80,11 +131,14 @@ def configure(run, record, task, body, state):
             if not audio:
                 continue
             entry = library.find(book, source.split("/")[0])
-            require(entry["audio_stream_count"] == 1 and type(row["stream"]) is int
+            require(single_track(record, entry) and type(row["stream"]) is int
                     and row["stream"] == entry["audio"]["stream"], "audio_stream_scope", source=source)
             wanted, allowed = p.ranges(row["sound"], source), assigned[source]["sound"]
             require(wanted and (allowed == "all" or wanted != "all" and not subtract(wanted, allowed))
                     and not p.barred(record["limits"], entry, {"picture": [], "sound": wanted}))
+        if audio and body["audio_tool"] == SCOUT_TOOL:
+            from .scout_audio import bind_conversation
+            bind_conversation(run, task)
         task[key] = grant
         suspended.pop(key, None)
     if suspended:
@@ -104,7 +158,7 @@ def authorize(record, task, entry, start, end):
     """Check the entire requested window, even when a decoder returns fewer samples."""
     source = library.label(entry)
     require(eligible(record, task) and 0 < end - start <= 30_000)
-    require(entry["audio_stream_count"] == 1, "audio_stream_scope", source=source)
+    require(single_track(record, entry), "audio_stream_scope", source=source)
     given = next((g["sound"] for g in task["audio_scope"]["sources"]
                   if g["source"] == source and g["stream"] == entry["audio"]["stream"]), [])
     require(given == "all" or not subtract([[start, end]], given))
@@ -126,6 +180,10 @@ def record_returns(run, record, body):
         return previous["result"]
     require(task["state"] in ("assigned", "running") and eligible(record, task))
     require(isinstance(body["items"], list) and body["items"], "audio_return_unavailable")
+    if p.selective(record):
+        from . import selection
+        require(not task.get("paused") and len(body["items"]) <= 12, "invalid_batch")
+        selection.live_batch(record, task)
     book = library.load_book(run)
     used, blocks, additions, samples = {}, {}, {}, {}
     for other in record["tasks"]:
@@ -149,6 +207,21 @@ def record_returns(run, record, body):
         require(sound["status"] == "ok" and sound.get("file") == "audio.wav" and
                 type(a) is type(b) is int and sound["source_pts"][0] <= a < b <= sound["source_pts"][1],
                 "audio_return_unavailable")
+        if p.selective(record):
+            require(evidence_id in task.get("listening_batch", {}).get("issued", []), "outside_batch")
+            _, _, files = coverage._observation_record(run, task, evidence_id, book=book, record=record)
+            issued = {"sha256": files["audio.wav"], "stream": track["stream"], "time_base": track["time_base"]}
+            if task["audio_tool"] == SCOUT_TOOL:
+                from .scout_audio import match_response
+                issued["local_item"] = match_response(run, task, item, sample, track, local=True)
+            try:
+                session.received(record, task, task["audio_tool"], item, issued)
+            except p.WorkshopError:
+                task["paused"] = "audio_return_unavailable"
+                return {"status": "blocked", "reason": task["paused"], "registered": 0}
+        elif task["audio_tool"] == SCOUT_TOOL:
+            from .scout_audio import match_response
+            match_response(run, task, item, sample, track)
         row = {"task": task["id"], "session": task["session"], "request": task["request"],
                "tool": task["audio_tool"], "tool_call_ref": call, "block_index": block,
                "evidence_id": evidence_id, "source": source, "stream": track["stream"],
@@ -163,6 +236,27 @@ def record_returns(run, record, body):
     sources = {sample["source"] for sample in samples.values()}
     library.assert_current(run, [e for e in book["sources"] if library.label(e) in sources])
     result = {"request_id": key, "task": task["id"], "registered": len(additions)}
+    if p.selective(record) and additions:
+        from . import accounting
+        batch = task["listening_batch"]
+        known = defaultdict(list)
+        for r in task.get("listening_returns", {}).values():
+            known[r["source"], r["stream"]].append([r["start_pts"], r["end_pts"]])
+        duration = Fraction()
+        for r in additions.values():
+            spans = known[r["source"], r["stream"]]
+            interval = [r["start_pts"], r["end_pts"]]
+            duration += sum((b-a)*Fraction(r["time_base"]) for a,b in subtract([interval], spans))
+            spans.append(interval)
+        at = now()
+        elapsed_s = p.elapsed(batch.get("last_at", batch["at"]), at)
+        for wait in record["metrics"].get("waits", []):
+            if wait["task"] == task["id"] and wait["end"]:
+                elapsed_s -= max(0, p.elapsed(max(batch.get("last_at", batch["at"]), wait["start"]), wait["end"]))
+        batch["last_at"] = at
+        record["metrics"].setdefault("batches", []).append(dict(
+            at=at, elapsed_s=max(0, elapsed_s), seconds=float(duration), windows=len(additions)))
+        result["preview"] = accounting.report(record)
     task.setdefault("listening_returns", {}).update(additions)
     record.setdefault("listening_requests", {})[key] = {"digest": mark, "result": result}
     return result
@@ -207,7 +301,7 @@ def scope(record, book, profile, inputs):
             continue
         blocked = [s for spans in limits[alias] for s in coverage.pts(entry, "sound", spans)]
         spans = subtract(coverage.pts(entry, "sound", wanted), blocked)
-        if entry["audio_stream_count"] > 1:
+        if not single_track(record, entry):
             required[source, None] = {"reason": "audio_stream_scope"}
         elif spans:
             required[source, track["stream"]] = {"time_base": track["time_base"], "spans": spans}
@@ -226,7 +320,8 @@ def routes(record, book):
     """Only live, authorized listeners can recover missing windows."""
     available = defaultdict(list)
     for task in record["tasks"]:
-        if task["state"] not in ("assigned", "running") or not eligible(record, task):
+        if (task["state"] not in ("assigned", "running") or not eligible(record, task)
+                or p.selective(record) and task.get("paused")):
             continue
         inputs = p.source_scope(task["inputs"])
         for grant in task["audio_scope"]["sources"]:
@@ -239,11 +334,12 @@ def routes(record, book):
     return available
 
 
-def summary(record, book, required, *, draft=None, groups=None):
+def summary(record, book, required, *, draft=None, groups=None, available=None):
     """Count integer PTS first. Rows citing the same response share one playback event."""
     if groups is None:
         groups = coverage.records(record, draft)[0]
-    available = routes(record, book)
+    if available is None:
+        available = routes(record, book)
     pending, missing = [], Counter()
     allowed = heard = played = Fraction(0)
     known = True
@@ -288,6 +384,26 @@ def metrics(record, book):
     if not brief or not candidate and not record.get("director") and brief["listening_scope"] == "pilot":
         return {"status": "unknown", "reason": "scope_pending"}
     profile = "balanced" if record.get("director") else "pilot"
+    if p.selective(record):
+        from . import selection
+        active = [t for t in record["tasks"] if t.get("listening_plans") and not t["expired"]
+                  and (t["id"] == record.get("active_edit") if record.get("director")
+                       else t.get("profile") == "pilot")]
+        if not active:
+            return {"status": "unplanned"}
+        try:
+            results = {}
+            for task in active:
+                allowed = scope(record, book, task["profile"], task["inputs"])
+                plan = selection.current(record, task, allowed)
+                if plan.get("draft_analysis") and not task["adopted"]:
+                    results[task["id"]] = {"status": "review", "reason": "draft_analysis",
+                                           "basis": plan["basis"], "verified": False}
+                else:
+                    results[task["id"]] = selection.status(record, book, task, allowed, None)
+        except WorkflowIssue:
+            return {"status": "blocked", "reason": "plan_changed"}
+        return {key: {k: v for k, v in row.items() if k != "pending"} for key, row in results.items()}
     required = scope(record, book, profile, candidate["inputs"] if candidate else [])
     result = summary(record, book, required)
     result.pop("pending")
@@ -305,7 +421,7 @@ def scope_id(required):
 
 def evaluate(run, record, book, task, *, draft=None, submitted=False):
     required = scope(record, book, task["profile"], task["inputs"])
-    if task["adopted"]:
+    if task["adopted"] and not p.selective(record):
         require(task.get("listening_basis") == scope_id(required), "basis_changed")
     # A whole-film listening obligation can extend beyond every input of a Pilot
     # or a repair. Check live originals here, never in the historical metrics path.
@@ -315,6 +431,15 @@ def evaluate(run, record, book, task, *, draft=None, submitted=False):
             task["profile"] == "balanced" and task["session"] == record["director"]
             and eligible(record, task)):
         draft = coverage.read_report(run, task, draft=True, hearing=True, record=record, book=book)
+    if p.selective(record):
+        from . import selection
+        plan = selection.current(record, task, required)
+        if not submitted and draft is None and not task["adopted"] and plan.get("draft_analysis"):
+            draft = selection.local_report(run, record, book, task)
+        if task["adopted"]:
+            require(task["listening_basis"] == plan["basis"] and task["edit_digest"] == plan["edit"],
+                    "basis_changed")
+        return selection.status(record, book, task, required, draft, final=submitted), draft
     return summary(record, book, required, draft=draft), draft
 
 
@@ -326,8 +451,20 @@ def status(run, record, task):
     return evaluate(run, record, book, task)[0]
 
 
-def require_ready(run, record, book, task, *, draft=None, submitted=False):
+def require_ready(run, record, book, task, *, draft=None, submitted=False, partial=False):
     result, report = evaluate(run, record, book, task, draft=draft, submitted=submitted)
+    if partial and p.selective(record) and task["profile"] == "balanced" and not submitted:
+        plan = task["listening_plans"][-1]
+        if (plan["policy"] == "selective" and plan["edit"] and plan["touched"]
+                and all(result["events"][eid] == "ready" for eid in plan["touched"])):
+            return report
     if result["status"] != "ready":
         raise WorkflowIssue(result["status"], result["reason"], pending_count=result["pending_count"])
     return report
+
+
+def plan_basis(record, task, allowed):
+    if p.selective(record):
+        from . import selection
+        return selection.current(record, task, allowed)["basis"]
+    return scope_id(allowed)

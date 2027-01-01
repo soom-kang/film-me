@@ -1,6 +1,10 @@
-# Workshop 1.5 · Balanced Preview
+# Workshop 1.6 · Balanced Preview
 
-**English** · [한국어](BALANCED.ko.md) · [Workshop contract](README.md) · 1.5.7
+For new films apply [1.6 changes](#contract-16) first. Keep 1.5.7 transport, listening and delivery rules for their original Runs.
+
+**Local 1.6.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. The 1.6 sections override earlier setup, listening and delivery rules.
+
+**English** · [한국어](BALANCED.ko.md) · [Workshop contract](README.md) · 1.6.0
 
 Only the original Coordinator session (owner) issues production commands and records decisions. The Director writes the assigned edit and requests analysis. The user works in chat. In this chapter `workshop` means `.venv/bin/python -m workshop` from the Film Me root. Replace example IDs and paths with actual records. Wait for each handoff.
 
@@ -72,6 +76,8 @@ Use matching Film Flow and Film Me `1.5.7`, workflow `v8`, contract `1.5`, engin
 5. Describe [what cues the type](EFFECTS.md#kinetic-type) and the moment to inspect in existing `target` and `evidence` text. Give both Directors the same event and direction on spoken emphasis and motion, the delayed response and the handoff from arrival heading to fixed pin. In the film, follow the main title with a subtitle when it adds context. For `balanced` and `conform`, describe how subtitles, headings, views and reflections connect scenes under the continuity requirement. Omit `effect` for that requirement.
 6. On 1.5.7 after the initial survey and before both assignments, require `diary` for both if the speaker's perspective is grounded and there is a speech gap. Require `reaction` for both when a changing expression, gesture or object is visible. Put the shared moment ID and cue in `target` and what to examine in `evidence`. Keep applicable obligations on both full profiles. Preserve the initial request time on a new Brief revision. Record why a default lacks a basis. If another permitted moment cannot meet an explicit requirement, hold that handoff.
 7. Optional `reaction_kind` applies only to `effect` set to `reaction`. Choose one of `shake`, `impact`, `arrow` or `ring`. Give each required kind its own ID. Omit the field to let each Director choose from the [four kinds](EFFECTS.md#cut-accents). Put mandatory full-film composites under a separate story requirement.
+
+On expansion, record [first-track restrictions](COVERAGE.md#first-audio-only) separately for revisions where the user excluded the second track, then refresh the listening scope.
 
 <a id="sound-tails"></a>
 
@@ -244,3 +250,27 @@ When a 1.5.7 user extract check cites an effect requirement ID, overlap the actu
 On FFmpeg exit 244 for a plain picture segment longer than 60 frames, Workshop retries that segment once in pieces of at most 60 frames. It skips this split where a custom composition or decoration overlaps. Keep the edit and sound mix unchanged. Review `joins` in any `recovered_segments` returned by observation, extract, preview or Master against the actual output. For `segment_failed`, review the failed frame range and error while preserving successful edits and files. The full metrics include recovered joins in Master `attempts`.
 
 For v8 status commands read the JSON result and exit status together. `0 ready` is local to the command. New syntax errors exit 1. Never treat a usage message without JSON as `review`. `2 review` needs a missing judgment. `3 blocked` needs a corrected scope, input, format or decision. This includes a rejected direction choice. `4 failed` includes permanent errors. Retry a confirmed transient local fault only once after repair on a valid task. `5 unknown` forbids duplicate work. An encoding retry needs a fresh attempt and still-valid Approval 2. Never use a new attempt to bypass a changed approval. Consult [recovery](../docs/recovery.md) before changing a revision.
+
+<a id="palette-4"></a>
+
+## Contract 1.6
+
+For 1.6 targets_by_finished_minutes is empty. Use preview for the current selection through its first full balanced delivery. reviewed_at belongs to that file. The first pair has a separate 90-minute goal.
+
+Record the zoned direction message time as message_at. It cannot precede the known delivery of the latest micro or, without a micro, the pair. After selection edit only prepared events. Resolve every required interval of the final edit before adoption. Use snapshot change_set and joins to repair adjacent speech. Keep individual checks and story_checks when sharing a viewing window.
+
+Verified output_audio requires target, zero-based file index, id, decision_ref (separate transfer permission), exact file sha256 and recipient (Coordinator model and effort separated by one space). Identify target.kind as render (place, profile, render_id), extract (extract_id), pair (pair_id) or master (rev, attempt). Order detail files after the preview and anonymous files A then B. After hearing the block, submit output_listening with target, index, id, heard=true and item (tool_call_ref, response_ref, block_index). Continue gaps with new IDs. Reissue only after confirmed non-delivery. An absent track requires silent_decision matching an explicit prior brief.silent_outputs approval for the profile, pair, extract or master. Finish existing output checks when gaps are empty. Immediately before sharing submit delivery_ready with target and screen_refs per file. Include anonymous copies and Master. Record shown after actual delivery. Its value.delivered_at is mandatory in 1.6.
+
+### Palette 4
+
+Contract 1.6 keeps the five handoff fields. Each Beat adds trigger and intent (1–120 printable characters each) and intensity (L1 cinematic, L2 vlog, L3 entertainment, L4 comedy). Keep evidence even for holds. Give phrases a caption ID. Reference phrases as kinetic and, with emphasis, caption. Use zoom for camera. For retime use kind, cut_id and global half-open frames from onset through the first restored tick inclusive. Check before, motion and return. Large snapshot replies give change_counts, join_count and report. Open the returned report path for change_set and joins. Even on rollback, compare with the preceding snapshot or eligible same-session base. Hints include resolved caption bands, shared styles and neighbours. Never substitute them for checks.
+
+Approval 1 records style_basis for the selected Pilot or matching micro. Compare similar moments and respect mixed elements. Before pair or balanced delivery, add direction_reviews to delivery_ready in screen_refs order. Each object requires pace_ref, reaction_ref, type_camera_ref (owner note IDs with actual file times) and decision=retain. Repair defects first. Keep A and B blind. For balanced also give pilot_match_ref and exactly one of audience_task (completed, adopted, same render and hash) or owner_reason (later_revision for a different render, unavailable if unassigned, pending while open, failed if expired, cancelled or failed, restricted if access prevents participation before adoption). The owner reviews directly in either case. Invite Audience on the first full_ready only. Do not wait for a late reviewer. These records document judgment, never score quality or grant approval.
+
+### Output modes in 1.6
+
+In local mode call output_status for each target. For every audio file inspect the actual encoded track, speech boundaries, sync, silence, peaks, joins and timed SFX against the reference. Hold any defect or missing technical evidence. Submit output_review with target, index, sha256, timecoded note_ref and heard_all=false for technical review only. Workshop checks continuity and decodes the track. Only after real complete listening use heard_all=true and playback_ref. Never transfer a review to another file. An approved absent track still requires output_listening with silent_decision. Never claim listening for that file. On output_track_missing restore the required audio and review the new file before delivery.
+
+With technical=true, reviewed=false and listening_pending=true, ready permits continued checks. In story_checks keep every listening window and file index but submit method=technical and result=listen_pending for those windows. Preserve visual and other technical checks. In checks only confirmed SFX timing with unresolved mix taste can use technical / listen_pending. Do not claim listening. Finish output where required, then delivery_ready with screen_refs and required direction_reviews. Disclose pending indices at delivery, collect listening feedback with the blind choice, balanced feedback and conform approval. Keep private Pilots private. Record shown after actual delivery. Require the user's complete watch and listen confirmation on the latest Master for final acceptance. Verified output retains full receipt requirements.
+
+On output_status, Workshop retries a failed clock measurement once on the same file hash. A persistent invalid_clock blocks delivery and still lists the files. For decide with decision=final include user_ref for the actual message, watched_all=true and heard_all=true after the user confirms the entire latest delivered Master. Only for a previously approved absent track use heard_all="not_applicable".

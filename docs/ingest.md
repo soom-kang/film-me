@@ -1,6 +1,6 @@
 # Opening and registering footage
 
-**English** · [한국어](ingest.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
+**English** · [한국어](ingest.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.6.0
 
 Workshop opens only named paths under `input/` or this Run’s `assets/`. Originals stay read-only and local during registration. In **1.5**, unreadable, unsupported and damaged inputs stay on the [survey list](../workshop/COVERAGE.md#sources) until resolved or explicitly excluded by the user.
 
@@ -10,11 +10,11 @@ After registration, [survey the assigned ranges](observation.md). The Director s
 
 ## Reconstructing capture time
 
-File order, copies, modification times and track PTS cannot establish a date on their own. Films started with 1.5.7 retain local stream time hints with provenance, precision, offset and conflicts. A timestamp may describe export. Compare absolute times only with explicit offsets. Align devices in notes only for stretches anchored by a shared action or sound. Preserve the source clocks.
+File order, copies, modification times and track PTS cannot establish a date on their own. Films started with 1.6.0 retain local stream time hints with provenance, precision, offset and conflicts. A timestamp may describe export. Compare absolute times only with explicit offsets. Align devices in notes only for stretches anchored by a shared action or sound. Preserve the source clocks.
 
 Keep departures before arrivals across date changes. Clothing and light alone cannot prove simultaneity. An independent scene with uncertain order can stand without a date. Do not share precise times without permission, locations, device identifiers or raw tags.
 
-In 1.5.7 registration exposes `audio_stream_count` and the first sound's `tracks.sound.stream`. Parsed `creation_time` hints include local time, UTC offset, precision and conflict. Keep them local by default. Only [explicit sharing grants](../workshop/COVERAGE.md#listening) enable a source's `capture_hint` in observation replies. Compact pages report `capture_hints` once per revision. Resolve conflicting clocks through events.
+In 1.6.0 registration exposes `audio_stream_count` and the first sound's `tracks.sound.stream`. Parsed `creation_time` hints include local time, UTC offset, precision and conflict. Keep them local by default. Only [explicit sharing grants](../workshop/COVERAGE.md#listening) enable a source's `capture_hint` in observation replies. Compact pages report `capture_hints` once per revision. Resolve conflicting clocks through events.
 
 ## Path limits and start commands
 

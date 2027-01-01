@@ -1,6 +1,6 @@
 # Resuming an earlier contract
 
-**English** · [한국어](legacy.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
+**English** · [한국어](legacy.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.6.0
 
 Read the original version and owner from `run.json` before opening media. Keep the original installation, sessions and workspace. Never rewrite `mode` or the contract number to open an existing film under a new version.
 
@@ -30,4 +30,4 @@ Stop without opening media if isolation is uncertain, mixed contract files appea
 
 ## Keep reading
 
-[Resume or restart](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/recovery.md) · [Workspace and records](workspace.md) · [Workshop CLI and edit.json](../workshop/README.md)
+[Resume or restart](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/recovery.md) · [Workspace and records](workspace.md) · [Workshop CLI and edit.json](../workshop/README.md)

@@ -133,6 +133,8 @@ def words_of(plan, effect):
                  if isinstance(name, str) and row.id == name), None)
     if not item:
         raise WorkshopError(f"{effect['id']}: {'titles' if title else 'captions'}에 적은 id여야 합니다.")
+    if hasattr(item, "phrases") or hasattr(item, "avoid"):
+        raise WorkshopError(f"{effect['id']}: 구절 애니메이션과 자동 배치는 장면 합성과 분리하세요.")
     if getattr(item, "pin", False):
         raise WorkshopError(f"{effect['id']}: 장소 핀은 좌상단에 유지하고 장면 합성에 쓰지 마세요.")
     return item

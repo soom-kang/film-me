@@ -1346,7 +1346,9 @@ def master_direct(run, directory, attempt, home):
             publish(movie, target / "master.mp4")
     result = {"rev": plan.rev, "attempt": attempt, "path": home, "file": f"{home}/master.mp4",
               "master_sha256": content, "preview_sha256": past.preview,
-              "next": "사용자에게 이 납품본을 보여 주고 수락할지 묻습니다."}
+              "next": ("전편 청취와 화면 확인 후 delivery_ready를 완료하세요."
+                       if production.selective(run_record(run)[1]) else
+                       "사용자에게 이 납품본을 보여 주고 수락할지 묻습니다.")}
     if plan.balanced and plan.recovered_segments:
         result["recovered_segments"] = plan.recovered_segments
     return result

@@ -1,6 +1,6 @@
 # What can leave this Mac?
 
-**English** · [한국어](privacy.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
+**English** · [한국어](privacy.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.6.0
 
 Local Workshop tools and scripts make no network connections, downloads, uploads, or installs, and MLX Whisper runs only with models already on your machine. Production material can leave your machine only through an assigned model session, which receives bounded samples scoped to its task.
 
@@ -41,4 +41,8 @@ Stop before observation or assignment if a recorded restriction blocks a require
 
 ## Keep reading
 
-[What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/observation.md) · [Blurring a face](face-blur.md) · [Workspace and records](workspace.md) · [Earlier contracts](legacy.md)
+[What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/observation.md) · [Blurring a face](face-blur.md) · [Workspace and records](workspace.md) · [Earlier contracts](legacy.md)
+
+## Contract 1.6
+
+Stop new transfers on settings drift. The original owner retains the ability to stop work and narrow grants. [Integration](../workshop/README.md)

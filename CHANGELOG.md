@@ -1,0 +1,21 @@
+# Changelog
+
+## v1.6.0 · 2027-01-01
+
+[Release notes](docs/updates-v1.6.0.md) · [한국어 업데이트 노트](docs/updates-v1.6.0.ko.md) · [Film Flow v1.6.0](https://github.com/soom-kang/film-flow/releases/tag/v1.6.0)
+
+**English**
+
+- Track listening spans by source revision and stream. Apply an explicit second-track exclusion only to the named versions before their first plan.
+- Palette 4 adds phrase motion, caption avoidance, graphic presets, camera moves and retiming.
+- Separate technical checks from listening for each output, including extracts and detail files. Silence approval cannot clear a required sound cue.
+
+**한국어**
+
+- 청취 계획에 원본 판과 트랙별 구간을 기록합니다. 두 번째 트랙 제외는 사용자가 지정한 판에 한해 첫 계획 전에 반영합니다.
+- 팔레트 4에서 구절별 자막 움직임, 가림 회피, 그래픽 프리셋, 카메라 동작과 속도 변화를 지원합니다.
+- 발췌본과 세부 파일을 포함해 파일별 기술 검수와 실제 청취를 구분합니다. 트랙 생략 승인으로 필수 소리 검수를 대체할 수 없습니다.
+
+## v1.5.7
+
+[Earlier releases](https://github.com/soom-kang/film-me/releases) · [v1.5.7](docs/updates-v1.5.7.md) · [한국어](docs/updates-v1.5.7.ko.md)

@@ -9,7 +9,7 @@ from fractions import Fraction
 from types import SimpleNamespace
 
 from . import effects, gfx, lettering, orientation, place, reactions
-from .cadence import CADENCES, SPEEDS, pick, pick_asset
+from .cadence import CADENCES, SPEEDS, pick, pick_asset, retime_frames
 from .core import (
     RATE, WorkshopError, balanced, contract_fields, creative, digest, nearest, parse_json, safe_name,
     single, stable_digest,
@@ -228,8 +228,9 @@ def load_plan(run, data, strict=False, guard=None, plain=False, bare=False, bond
         pilot=modern and pilot, sfx=[], diary=[], reactions=[], accents=[], recovered_segments=[])
     if modern:
         plan.palette = effects.palette(run)
-    plan.has_reactions = modern and plan.palette["version"] in (2, 3)
-    plan.has_story = modern and plan.palette["version"] == 3
+    plan.has_reactions = modern and plan.palette["version"] in (2, 3, 4)
+    plan.has_story = modern and plan.palette["version"] in (3, 4)
+    plan.expressive = modern and plan.palette["version"] == 4
     for raw in listed(edit, "graphics", "edit") if drawn else ():
         add_graphic(plan, raw, unique)
     sequences = listed(edit, "sequences", "edit")
@@ -288,6 +289,8 @@ def load_plan(run, data, strict=False, guard=None, plain=False, bare=False, bond
             composer().align(plan)
         if not bare:
             settle_graphics(plan, bond_id, frozen)
+            if plan.expressive:
+                place_captions(plan)
             bind_captions(plan)
             if alone:
                 space_titles(plan)
@@ -324,16 +327,17 @@ def add_graphic(plan, raw, unique):
     if safe_name(name, "그래픽 ID") != name:
         raise WorkshopError("graphics: ID는 완성형 한글과 영문, 숫자로 적으세요.")
     if engine == "type":
-        plan.styles[name] = type_style(raw, name, plan.balanced)
+        plan.styles[name] = type_style(raw, name, plan.balanced, plan.expressive)
     else:
         plan.graphics[name] = raw
 
 
-def type_style(raw, name, modern=False):
+def type_style(raw, name, modern=False, expressive=False):
     """프리셋에서 시작해 적은 값만 바꾼 글자 모양. 문구와 시각은 여기에 들어오지 않는다."""
-    if not isinstance(raw["preset"], str) or raw["preset"] not in lettering.PRESETS:
-        raise WorkshopError(f"{name}: preset은 {', '.join(lettering.PRESETS)} 중에서 고르세요.")
-    look = dict(lettering.PRESETS[raw["preset"]])
+    presets = lettering.PRESETS | lettering.DIRECTION_STYLES if expressive else lettering.PRESETS
+    if not isinstance(raw["preset"], str) or raw["preset"] not in presets:
+        raise WorkshopError(f"{name}: preset은 {', '.join(presets)} 중에서 고르세요.")
+    look = dict(presets[raw["preset"]])
     look |= {key: number(raw, key, *lettering.LIMITS[key]) for key in lettering.LIMITS if key in raw}
     look |= {key: raw[key] for key in ("bold", "color", "align") if key in raw}
     if type(look["bold"]) is not bool:
@@ -542,6 +546,10 @@ def add_cut(plan, raw, where, bound, unique):
         options = {"fade_in_ms", "fade_out_ms"}
         speed, cadence = Fraction(1), int(fps) if plan.balanced else 30
         options |= {"zoom"} if plan.guard else set()
+        if plan.expressive:
+            options.update(("camera", "retime"))
+            if "camera" in video and "zoom" in video:
+                raise WorkshopError(f"{where}: camera와 zoom 중 하나만 쓰세요.")
         # 피부 보정은 사용자가 허락한 사람 번호를 쓰는 앞선 계약에만 있다.
         options |= {"skin"} if plan.guard and not plan.single else set()
         if entry["kind"] == "still":
@@ -556,7 +564,7 @@ def add_cut(plan, raw, where, bound, unique):
             cadence = video.get("cadence", cadence)
             if plan.balanced:
                 if speed is None or type(cadence) is not int or cadence != 25:
-                    raise WorkshopError(f"{where}: 1.5는 speed 1/1, 1/2, 5/12와 cadence 25를 씁니다.")
+                    raise WorkshopError(f"{where}: v8은 speed 1/1, 1/2, 5/12와 cadence 25를 씁니다.")
                 if speed != 1 and audio:
                     raise WorkshopError(f"{where}: 느린 화면은 동기 소리가 없는 삽입 컷에서만 씁니다.")
             elif speed is None or type(cadence) is not int or cadence not in CADENCES:
@@ -573,7 +581,8 @@ def add_cut(plan, raw, where, bound, unique):
         cut = SimpleNamespace(
             id=where, entry=entry, begin=begin, end=end, place=start, stop=stop,
             speed=speed, cadence=cadence, pts=(video.get("in_pts"), video.get("out_pts")),
-            zoom=zoom_keys(video.get("zoom"), (last - first) * 1000 / fps, where),
+            zoom=zoom_keys(effects.camera_keys(video["camera"], (last - first) * 40, where)
+                           if "camera" in video else video.get("zoom"), (last - first) * 1000 / fps, where),
             skin=skin_choice(video.get("skin"), where),
             order=len(plan.cuts), f0=first, f1=last, grade=grade(raw.get("color", "none")),
             crop=rectangle(crop) if crop else None, fit=raw.get("fit", "contain"), masks=[],
@@ -581,6 +590,11 @@ def add_cut(plan, raw, where, bound, unique):
             fade_out=nearest(millis(video, "fade_out_ms", 0) * fps),
             dissolve=raw.get("transition") == "dissolve", under=None,
             turn=cut_turn(raw, entry, where) if plan.single else None, blurs=[])
+        if "retime" in video:
+            if audio or speed != 1 or entry["kind"] == "still":
+                raise WorkshopError(f"{where}: retime은 동기 소리 없는 1배속 동영상 삽입 컷만 가능합니다.")
+            cut.clock_map = retime_frames(video["retime"], last - first)
+            cut.retime = video["retime"]
         plan.cuts.append(cut)
     if plan.single:
         if not cut and ("rotate_cw" in raw or "tilt_deg" in raw):
@@ -618,10 +632,18 @@ def add_cut(plan, raw, where, bound, unique):
         options = {"position"} | named
         if plan.balanced:
             options |= {"emphasis", "motion"}
+        if plan.expressive:
+            options.update(("phrases", "avoid"))
         need(caption, {"text", "in_ms", "out_ms"} | spoken, options, where)
         first, last = to_frames(*window(caption, where), fps, where)
         if not isinstance(caption["text"], str) or not caption["text"].strip():
             raise WorkshopError(f"{where}: 자막 글이 비었습니다.")
+        if "avoid" in caption:
+            boxes = listed(caption, "avoid", where)
+            if "position" in caption or not 1 <= len(boxes) <= 16:
+                raise WorkshopError(f"{where}: avoid는 고정 position 없이 화면 영역 1~16개를 씁니다.")
+            for box in boxes:
+                need(box, {"x", "y", "w", "h"}, (), where)
         if caption.get("position", "bottom") not in ("bottom", "top"):
             raise WorkshopError(f"{where}: position은 bottom 또는 top입니다.")
         plan.captions.append(SimpleNamespace(
@@ -632,6 +654,12 @@ def add_cut(plan, raw, where, bound, unique):
             style=style_of(plan, caption, where)))
         if plan.balanced:
             lettering.bind(plan.captions[-1], caption, where, fps, speech=plan.has_reactions)
+            if "avoid" in caption:
+                plan.captions[-1].avoid = [rectangle(box) for box in boxes]
+            if "phrases" in caption:
+                if "id" not in caption:
+                    raise WorkshopError(f"{where}: 구절 동작을 인계할 자막 id가 필요합니다.")
+                lettering.bind_phrases(plan.captions[-1], caption["phrases"], where)
     # 1.4의 타이틀은 보일 글을 편집에 바로 적는다. 앞선 계약은 확인한 place_id만 받는다.
     source = "text" if plan.single else "place_id"
     for title in listed(raw, "titles", where):
@@ -899,7 +927,14 @@ def settle_accents(plan):
     for caption in plan.captions:
         # Use the same rounded poses as the renderer, excluding the settled reading hold.
         caption.moving = []
-        if caption.motion:
+        if hasattr(caption, "phrases"):
+            caption.moving = subtract([[caption.f0 + at // 40,
+                                        caption.f0 + (at + lettering.PHRASES[name][-1][0]) // 40]
+                                       for _, at, name in caption.phrases], hidden)
+            if (any(a < caption.settled and caption.f0 < b for a, b in hidden)
+                    or not any(b - max(a, caption.settled) >= 10 for a, b in caption.shown)):
+                raise WorkshopError(f"{caption.cut}: 가림 밖에서 구절 동작과 400ms 읽기를 확보하세요.")
+        elif caption.motion:
             end = min(caption.f1, caption.f0 + math.ceil(caption.motion[-1][0] / 40) + 1)
             poses = lettering.phases(caption.style, "top" if caption.top else "bottom",
                                      caption.f0, end, plan.fps, plan.width, plan.height,
@@ -1029,7 +1064,7 @@ def settle_single(plan):
             continue
         try:
             item.picks = pick(tracks.pts, tracks.base, *item.pts, item.speed, item.cadence, count,
-                              plan.fps)
+                              plan.fps, clock_map=getattr(item, "clock_map", None))
         except WorkshopError as error:
             raise WorkshopError(f"{item.id}: {error}") from None
     for clip in plan.clips:
@@ -1152,6 +1187,48 @@ def silenced(clip, begin, end):
     return any(a < end and b > begin for a, b in clip.near)
 
 
+def place_captions(plan):
+    """Pick one stable band for the whole utterance using director-supplied output regions."""
+    fixed = [c for c in plan.captions if not hasattr(c, "avoid")]
+    masks = [m for cut in plan.cuts for m in cut.masks]
+
+    def blocked(item):
+        look = item.style.look if item.style else {}
+        scale = max([1, *(k[4] for k in item.motion),
+                     *(k[1] / 100 for _, _, name in getattr(item, "phrases", ())
+                       for k in lettering.PHRASES[name])])
+        depth = (look.get("margin_y", 64) + 1.4 * len(item.text.splitlines())
+                 * look.get("font_size", 54) * scale + 80) / plan.height
+        blocks = item.avoid + [m[:4] for m in masks if m[-2] < item.f1 and item.f0 < m[-1]]
+        occupied = {c.top for c in fixed if c.f0 < item.f1 and item.f0 < c.f1}
+        if any(c.f0 < item.f1 and item.f0 < c.f1 for c in plan.titles):
+            occupied.add(True)
+        if any(y < depth for _, y, _, _ in blocks):
+            occupied.add(True)
+        if any(y + h > 1 - depth for _, y, _, h in blocks):
+            occupied.add(False)
+        return occupied
+
+    # With two bands each connected overlap group has at most two assignments.
+    # Keep both orientations until the last constrained speaker has been seen.
+    active, group, choices = [], [], [False, True]
+    for item in sorted((c for c in plan.captions if hasattr(c, "avoid")), key=lambda c: c.f0):
+        active = [(other, flip) for other, flip in active if other.f1 > item.f0]
+        if not active:
+            for other, flip in group:
+                other.top = choices[0] ^ flip
+            group, choices = [], [False, True]
+        flip = not active[0][1] if active else False
+        unavailable = blocked(item)
+        choices = [top for top in choices if (top ^ flip) not in unavailable]
+        if not choices or len(active) > 1:
+            raise WorkshopError(f"{item.cut}: 위아래 자막 영역이 모두 겹칩니다. 구도와 구간을 조정하세요.")
+        active.append((item, flip))
+        group.append((item, flip))
+    for item, flip in group:
+        item.top = choices[0] ^ flip
+
+
 def bind_captions(plan):
     """자막을 실제로 들리는 소리에 묶는다. J컷과 L컷에서도 화면이 아니라 소리를 따른다.
 
@@ -1171,6 +1248,8 @@ def bind_captions(plan):
             if not heard:
                 raise WorkshopError(f"{item.cut}: 자막의 발화가 {clip.id}의 소리 구간 밖입니다.")
             begin, end = heard
+            if hasattr(item, "phrases") and item.f0 + item.phrases[-1][1] // 40 >= math.ceil(end * plan.fps):
+                raise WorkshopError(f"{item.cut}: 마지막 구절을 발화 중에 시작하세요.")
             if silenced(clip, begin, end):
                 raise WorkshopError(f"{item.cut}: 지운 소리의 말은 자막으로 낼 수 없습니다.")
             if UNSURE.search(item.text):
@@ -1319,6 +1398,10 @@ def timeline(plan):
             if plan.guard and cut.entry["kind"] != "still":
                 layers[-1] |= {"speed": str(cut.speed), "cadence": cut.cadence}
                 if plan.balanced or acting(plan, a, b):
+                    if hasattr(cut, "clock_map"):
+                        layers[-1]["retime"] = cut.retime
+                        clock = plan.guard.tracks(cut.entry).pts
+                        layers[-1]["pts"] = [clock[cut.picks[a - cut.f0]], clock[cut.picks[b - 1 - cut.f0]] + 1]
                     # pts는 끝을 뺀 계산 범위다. 합성에 든 층에는 실제로 보인 첫 프레임과 마지막 프레임도 적는다.
                     clock = plan.guard.tracks(cut.entry).pts
                     layers[-1]["shown_pts"] = [clock[cut.picks[n - cut.f0]] for n in (a, b - 1)]

@@ -118,7 +118,7 @@ def check_extract(run, record, row):
         locked = parse_json(data, "binding")
         scope = listening.scope(record, library.load_book(run), task["profile"], task["inputs"])
         require(all(row.get(k) == v for k, v in locked.items()) and "story_windows" in locked
-                and row["listening_basis"] == listening.scope_id(scope), "basis_changed")
+                and row["listening_basis"] == listening.plan_basis(record, task, scope), "basis_changed")
         if row["purpose"] == "supplement":
             require(row["visual"] == task["visual"] and row["edit"] == task["edit_digest"] and
                     row["targets"] == story_checks.clipped(task["targets"], row["ranges"]), "basis_changed")
@@ -221,6 +221,9 @@ def neutral(run, pair, names):
             p.recheck(run, record, sources(record, [x["place"] for x in candidates]))
             entry = mapping | {"basis": "pair" + stable_digest(mapping)[:32],
                                "map_sha256": file_digest(staged), "at": now()}
+            if p.selective(record):
+                from . import playback
+                playback.bind(entry, [made / label for label in LABELS], [members[label]["duration_ms"] for label in LABELS])
             record["pairs"][pair] = entry
             record["metrics"]["events"].append({"kind": "comparison", "end": now(), "pair_id": pair})
         return pair_result(run, pair, entry)
@@ -251,12 +254,22 @@ def direction(run, record, body, said):
             proof["superseded_micro"] = last
     else:
         require("micro_render_id" not in body, "micro_not_shown")
+    if p.selective(record):
+        receipt = record["confirmations"][micros[-1]["shown"] if micros else pair["shown"]]
+        require(stamp(receipt["value"]["delivered_at"]) <= stamp(said["message_at"]),
+                "selection_before_delivery")
     p.recheck(run, record, sources(record, depends))
     for previous in record["tasks"]:
         if previous["output"].startswith("revisions/") and not previous["expired"]:
             invalidate_edit = record["edits"].get(previous["output"])
             if invalidate_edit:
                 invalidate_edit["expired"] = "direction_changed"
+    if p.selective(record):
+        # Owner-only pointers. No dialogue or competing edit is copied into a worker packet.
+        source = p.pick(record, record["edits"][proof["micro"]["place"]]["task"]) if "micro" in proof else task
+        proof["style_basis"] = {"task": source["id"], "story": source["story_sha256"],
+                                "selection": stable_digest([mix, said["message_at"]]),
+                                "beats": [b["beat_id"] for b in source["beats"]]}
     return p.direction(run, record, place, said) | proof | mix | {"depends": depends}
 
 
@@ -273,7 +286,7 @@ def screening(run, record, body, said):
             **{k: row[k] for k in ("render_id", "binding_sha256", "preview_sha256", "checked", "shown")}}
 
 
-def check_output(record, task, row, checks):
+def check_output(record, task, row, checks, *, pending=(), silent=()):
     profile = row["profile"]
     extracts = "extract_id" in row
     spans = row["spans"] if extracts else task["spans"]
@@ -311,17 +324,20 @@ def check_output(record, task, row, checks):
             sound = wanted[key]["effect"] == "sfx"
             require((check["method"] in ("technical", "listening")) if sound
                     else check["method"] == "visual", "wrong_check_method")
+        audio_index = 0
         if "detail_index" in check:
             index = check["detail_index"]
             require(type(index) is int and 0 <= index < len(details)
                     and details[index]["frames"][0] <= a < b <= details[index]["frames"][1],
                     "invalid_detail")
             fine.add(index)
+            audio_index = index + 1
         elif extracts and supports_story(record):
             hits = [i for i, s in enumerate(row["pieces"]) if s["frames"][0] <= a < b <= s["frames"][1]]
             index = check.get("piece_index", hits[0] if len(hits) == 1 else None)
             require(type(index) is int and index in hits, "invalid_piece")
             seen.add(index)
+            audio_index = index
         elif extracts:
             part = next((s for s in row["pieces"] if s["frames"][0] <= a < b <= s["frames"][1]), None)
             require(part, "outside_extract")
@@ -330,7 +346,13 @@ def check_output(record, task, row, checks):
             seen.add(key)
             if row["format"]["fps"] == "25/2":
                 require(a + a % 2 < b, "proxy_frame_missing", review=True)
+        require(audio_index not in silent or (check["method"] != "listening"
+                and wanted.get(key, {}).get("effect") != "sfx"), "output_track_missing", review=True)
+        require(check["method"] != "listening" or audio_index not in pending,
+                "local_playback_required", review=True)
         if check["result"] == "listen_pending":
+            require(not p.selective(record) or record["brief"]["output_mode"] == "local",
+                    "listening_required", review=True)
             require(check["method"] == "technical" and wanted.get(key, {}).get("effect") == "sfx",
                     "listening_required", review=True)
     require(not (required - seen) and len(fine) == len(details), "checks_required", review=True)
@@ -339,6 +361,12 @@ def check_output(record, task, row, checks):
     elif extracts:
         require(all(tuple(s) in seen for s in row["ranges"]), "extract_checks_required", review=True)
     return full
+
+
+def file_index(check):
+    if "detail_index" in check:
+        return check["detail_index"] + 1
+    return check.get("piece_index", 0)
 
 
 def output(run, record, task, proof):
@@ -369,7 +397,22 @@ def output(run, record, task, proof):
         else:
             p.recheck(run, record, sources(record, [proof["place"]]))
     require(not row.get("shown") and not row.get("checked"), "already_checked")
-    full_ready = check_output(record, task, row, value["checks"])
+    pending, silent = set(), set()
+    if p.selective(record):
+        from . import playback
+        entries = playback.complete(run, record, playback.target_for(proof))
+        silent = {e["index"] for _, _, e in entries if e["status"] == "missing"}
+        # Silence approval cannot satisfy a required sound cue or listening window.
+        require(not any(file_index(item) in silent and (item["method"] == "listening"
+                        or item["kind"] in ("source_audio", "sfx"))
+                        for item in expected), "output_track_missing", review=True)
+        if record["brief"]["output_mode"] == "local":
+            pending = {e["index"] for _, _, e in entries if playback.gaps(e)}
+            # Keep every window, including joins and detail files. Never attest to unheard speech.
+            expected = [item | {"method": "technical", "pending_audio": True}
+                        if item["method"] == "listening" and file_index(item) in pending else item
+                        for item in expected]
+    full_ready = check_output(record, task, row, value["checks"], pending=pending, silent=silent)
     if story:
         story_checks.require_seen(expected, value["story_checks"])
     row["full_ready"] = full_ready
@@ -426,12 +469,20 @@ def shown(run, record, task, proof, received_at):
     # Keep the receipt time separate from the cost of rechecking the delivered file.
     ready_at = row.get("ended_at") or row.get("ready_at") or row["at"]
     delivered = value.get("delivered_at", received_at)
+    if p.selective(record):
+        from . import playback
+        require("delivered_at" in value, "delivery_time_required")
+        entries = playback.complete(run, record, playback.target_for(proof), delivery=True)
+        require(all(stamp(entry["ready_at"]) <= stamp(delivered) for _, _, entry in entries),
+                "invalid_delivery_time")
     require(stamp(ready_at) <= stamp(delivered)
             and stamp(delivered).replace(microsecond=0) <= stamp(received_at), "invalid_delivery_time")
     p.recheck(run, record, sources(record, places) if places else row["sources"])
     row.setdefault("deliveries", []).append(proof["id"])
     row["shown"] = proof["id"]
     record["metrics"]["events"].append({
+        **({"full": True, "direction": task["direction"], "reviewed_at": row["ready_at"]}
+           if p.selective(record) and profile == "balanced" and row.get("full_ready") and places else {}),
         "kind": "shown", "profile": profile, "end": now(), "received_at": received_at,
         "delivered_at": delivered, "clock": "delivery" if "delivered_at" in value else "receipt",
         "delivery_id": value["delivery_id"]})
@@ -546,6 +597,9 @@ def confirm(run, record, body, *, cache=None, received_at=None):
             p.require_active(record, task)
         if kind == "details":
             require(task.get("detail_confirmation") == key, "details_required", review=True)
+        if p.selective(record) and kind in ("output", "shown"):
+            from . import playback
+            playback.complete(run, record, playback.target_for(prior), delivery=kind == "shown")
         if kind == "output" and supports_story(record):
             value = prior["value"]
             if "extract_id" in value:

@@ -1,6 +1,6 @@
 # 제작이 멈췄을 때 이어 가는 법
 
-[English](recovery.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.7
+[English](recovery.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.6.0
 
 렌더나 도구 실행이 멈추면 Film Me는 `input/`의 읽기 전용 원본, 이미 완료한 모든 편집, 시안, 시사본, 납품본과 무관한 장면을 그대로 보존합니다. 원인을 해결한 뒤 완료된 파일을 덮어쓰지 않고 영향을 받은 가장 좁은 지점에서 재개합니다.
 
@@ -67,4 +67,8 @@ Film Me 루트에서 실행하는 `.venv/bin/python -m workshop`을 아래에서
 
 ## 함께 읽기
 
-[작업 재개와 재제작](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/recovery.ko.md) · [작업공간과 기록](workspace.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md) · [이전 계약으로 재개하기](legacy.ko.md)
+[작업 재개와 재제작](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/recovery.ko.md) · [작업공간과 기록](workspace.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md) · [이전 계약으로 재개하기](legacy.ko.md)
+
+## 계약 1.6
+
+한도 신호에 미결 구간과 마지막 채택을 남긴다. 원래 세션 신호가 오면 허가와 자료 판을 대조하고 미결만 이어간다. [연동 조건](../workshop/README.ko.md)

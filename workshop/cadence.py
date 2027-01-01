@@ -16,7 +16,7 @@ CADENCES = (24, 25, 30)
 LATE = Fraction(1, 10)
 
 
-def pick(pts, base, first, last, speed, cadence, count, fps=FPS):
+def pick(pts, base, first, last, speed, cadence, count, fps=FPS, *, clock_map=None):
     """[first, last) 안의 프레임 자리를 count개 돌려준다. n은 항상 컷의 시작부터 센다.
 
     목표 시각보다 늦지 않은 마지막 프레임을 고른다. 첫 프레임이 늦으면 0.1초까지만 당기고,
@@ -34,7 +34,9 @@ def pick(pts, base, first, last, speed, cadence, count, fps=FPS):
         return list(range(low, high))
     begin, chosen = first * base, []
     for n in range(count):
-        target = begin + speed * Fraction(n * cadence // fps, cadence)
+        # Keep fractional retime ticks until the original PTS lookup, including VFR sources.
+        tick = clock_map.get(n, n) if clock_map else n
+        target = begin + (tick / fps if clock_map else speed * Fraction(n * cadence // fps, cadence))
         chosen.append(max(low, bisect_right(pts, math.floor(target / base), low, high) - 1))
     return chosen
 
@@ -70,3 +72,25 @@ def stagger(ticks):
             parts.append(f"gte(N,{n})*({extra - drift})")
             drift = extra
     return "+".join(parts)
+
+
+def retime_frames(spec, count):
+    """Sparse source clock in edit-frame units. Keep duration, order and endpoints."""
+    if (not isinstance(spec, dict) or set(spec) != {"preset", "at_ms", "duration_ms"}
+            or spec["preset"] not in ("freeze", "ramp-in", "ramp-out")
+            or any(type(spec[k]) is not int or spec[k] % 40 for k in ("at_ms", "duration_ms"))):
+        raise WorkshopError("retime: preset, 40ms 단위 at_ms와 duration_ms가 필요합니다.")
+    first, length = spec["at_ms"] // 40, spec["duration_ms"] // 40
+    last = first + length
+    if not (1 <= first and 6 <= length <= 75 and last < count):
+        raise WorkshopError("retime: 6~75프레임과 앞뒤 원속도 화면을 확보하세요.")
+    result = {}
+    for step in range(1, length):
+        if spec["preset"] == "freeze":
+            offset = max(0, 2 * step - length)
+        else:
+            # Quadratic clock with slope from 0.5 to 1.5, or the reverse.
+            offset = Fraction(step * (length - step), 2 * length)
+            offset = step + (offset if spec["preset"] == "ramp-out" else -offset)
+        result[first + step] = first + offset
+    return result

@@ -1,20 +1,26 @@
 # Workshop 명령과 편집 명세
 
-[English](README.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](../docs/README.ko.md) · 1.5.7
+**로컬 1.6.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. 시작·청취·전달은 1.6 절을 우선한다.
+
+[English](README.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](../docs/README.ko.md) · 1.6.0
 
 <a id="개요"></a>
 
 Coordinator와 작업자가 Workshop 명령, 작업 필드, `edit.json`, 반환값과 복구 방법을 확인하는 문서입니다. 사용자는 채팅에서 작품을 요청하고 결과를 승인합니다.
 
-## 계약 1.5 · Balanced Preview
+## v8 공통 명령 · 1.5 기준
 
-새 작품은 허용된 작업공간에서 Film Flow와 Film Me `1.5.7`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 맞추고 Orca가 확인한 `gpt-6.3-astra xhigh` Coordinator로 시작합니다. `mode`는 없습니다. 기존 작품은 처음 쓴 버전, owner, 세션, 작업공간을 유지합니다.
+프로젝트 전용 Gemini Scout 도구와 진행자의 인계는 [원음 응답 대조](COVERAGE.ko.md#scout-audio)를 따릅니다. 연결이나 발급만으로 청취를 기록하지 않습니다.
+
+기존 1.5 작품은 허용된 작업공간에서 Film Flow와 Film Me `1.5.7`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 맞추고 Orca가 확인한 `gpt-6.3-astra xhigh` Coordinator로 시작합니다. `mode`는 없습니다. 기존 작품은 처음 쓴 버전, owner, 세션, 작업공간을 유지합니다.
+
+1.6의 `session --inherit`와 신규 `start`는 두 채팅 출처 모두 로컬 Orca에서 현재 채팅, Codex 스레드, 세션 기록 파일과 작업공간의 연결도 확인합니다. 표준 설치 위치의 Orca CLI와 활성화된 대화 인덱스가 필요합니다. 이 프로젝트에서 `film-flow`를 검색한 최신 100개 결과에 현재 스레드가 없거나 연결이 불분명하면 시작을 보류합니다. 대화 내용으로 모델이나 권한을 판단하지 않습니다. 기존 1.5.7의 검색 한도는 20개입니다.
 
 아래 네 장은 v8 명령과 필드를 정의하는 Workshop 명세입니다. 이전 예시와 다르면 이 명세를 따릅니다.
 
 - [시작, 배정, 출력 규격, 확인, 구간 처리와 승인](BALANCED.ko.md) · owner만 `.venv/bin/python -m workshop start --workflow v8 --run RUN_ID input/PATH`로 새 작품을 시작합니다.
 - [원본 근거, 관찰과 조사 범위](COVERAGE.ko.md) · 열리지 않는 파일까지 허용 범위에 포함합니다.
-- [편집 시간, 제목, 자막, 내장 효과와 소리](EFFECTS.ko.md) · `contract`는 `"1.5"`, `output`은 `{"width":1920,"height":1080,"fps":"25/1"}`, `music`은 `[]`입니다. 아래 공통 컷과 PTS 필드는 유지합니다.
+- [편집 시간, 제목, 자막, 내장 효과와 소리](EFFECTS.ko.md) · 신규 작품의 `contract`는 `"1.6"`(기존 1.5 작품은 `"1.5"`), `output`은 `{"width":1920,"height":1080,"fps":"25/1"}`, `music`은 `[]`입니다. 아래 공통 컷과 PTS 필드는 유지합니다.
 - [등장 기록, 추적과 가림 확인](FACES.ko.md) · 배정된 프로필을 씁니다. 본편에서 새 그림은 [오프라인 렌더러](renderer/README.ko.md)를 씁니다.
 
 v8의 [키네틱 타이포그래피와 고정 핀](EFFECTS.ko.md#kinetic-type)은 아래 구계약의 지명 전용 예시와 구분합니다. 발화만 `captions[]`에 연결합니다. 제목·부제·소제목은 `titles[]`의 `style_ref`로 움직이고, 소제목이 사라진 뒤 확인한 지명과 공개 주소에 `pin:true`를 씁니다. [편집본과 실제 파일 확인](../docs/delivery.ko.md#story-checks)은 각각 해당 판에서 진행합니다. 1.5.6부터 양쪽 시안에서 [주 영상 컷의 하단 독백과 반응](EFFECTS.ko.md#cut-accents)은 `diary[]`, `reactions[]`로 지정합니다. `kick`과 `bounce`는 `captions[].motion` 전용입니다.
@@ -1396,3 +1402,23 @@ workshop play --run jeju --product P0052
 ## 함께 읽기
 
 [관찰 결과 읽기](../docs/observation.ko.md) · [편집과 시간 좌표](../docs/editing.ko.md) · [오프라인 렌더러](renderer/README.ko.md) · [중단된 로컬 작업 복구](../docs/recovery.ko.md) · [이전 계약으로 재개하기](../docs/legacy.ko.md)
+
+## 계약 1.6
+
+배포본 1.5.7은 기존 규칙을 따른다. 계약 1.6은 엔진 7과 팔레트 4를 쓰며 신규 작품에 적용한다. session --inherit는 주 채팅의 실제 설정과 지원 여부를 읽는다. Orca 호스트 연결과 양쪽 소스 버전·Orca 진입 규칙 일치 전까지 새 계약을 시작하지 않는다. 기존 Run의 계약이나 소유자를 바꾸지 않는다.
+
+신규 전용 task 작업은 [청취 계획](COVERAGE.ko.md)과 [출력 절차](BALANCED.ko.md)를 따른다. restrict는 stop에 중지할 배정 ID 목록, reason에 근거를 받는다. 빈 목록은 외부 전송 전체를 막는다. 같은 owner의 신원과 열린 턴이 확인되면 설정 변경 중에도 중지할 수 있다. 실제 종료 확인 뒤 cancel한다.
+
+usage_delta에는 task(owner 또는 실제 배정 ID)와 items를 적는다. 각 항목은 provider, at, response_id, input, output, cache_read다. 누적 보고는 response_id와 세 수치 대신 start와 세 수치를 담은 before, after를 쓴다. 동일 세션의 응답은 한 번만 센다. complete_until과 active_intervals는 각각 보고 종료 시각과 실제 활동 시각 쌍의 전체 목록이다. result에도 usage_delta 배열과 두 필드를 함께 실을 수 있다. 시각에는 시간대를 포함한다. owner의 remaining_s는 analysis, edit, masks, render, review, repair의 잔여 초다. task --budget과 --metrics의 preview에서 대기·청취 예상과 역할별 소계를 확인한다. 미보고 역할이 있으면 총량은 unknown이다.
+
+팔레트 4는 계약 1.6에서만 사용한다. captions[].phrases, captions[].avoid, graphics[].preset, video.camera, video.retime은 [EFFECTS](EFFECTS.ko.md#팔레트-4), Beat 및 delivery_ready 추가 필드는 [BALANCED](BALANCED.ko.md#팔레트-4)를 따른다. Brief 요구와 방향 선택 요소에도 retime을 쓸 수 있다.
+
+listen_status의 선택 정수 page는 0부터 시작한다. pending만 최대 12개로 제한하고 전체 개수, 상태와 사건별 판정을 유지한다. 필요한 경우에만 next_page가 null일 때까지 이어간다. 근거나 basis가 바뀌면 다시 시작한다. 생략하면 전체를 돌려준다.
+
+usage_delta 또는 result에 선택 필드 phase_intervals를 쓸 수 있다. 배정 안의 시간대를 포함한 [phase, start, end] 목록이다. ingest, discovery, listening, model_wait, approval_wait, dispatch_wait, editing, rendering, review, repair를 쓴다. usage_delta로 시간만 보고할 때는 items를 비운다. 관찰한 구간만 기록하고 중복은 합친다. 토큰 보고 완료를 대신하지 않는다. preview.phases와 preview.since_choice_phases에서 기록된 렌더와 quota_wait를 포함한 observed_s, 합집합 union_s, 출처가 없는 unattributed_s를 확인한다. 범주 간 시간이 겹치며 미집계 시간을 유휴 시간으로 단정하지 않는다.
+
+### 1.6 Orca 연결 및 검토 방식
+
+session --inherit는 local_analysis, verified_source, verified_output을 구분한다. 미지원 verified 요청은 Brief에서 audio_route_unavailable로 중단한다. supported는 대응 배포본의 시작 설정도 필요하다. 현재 Codex 주 채팅의 열린 최상위 턴과 작업공간을 확인하고 관찰 시 같은 Run, Dispatch, 프로젝트, 모델과 추론 강도에 연결된 실제 작업자 세션을 요구한다. 신원이 불명확하면 중단한다. 검증된 오디오 연결은 아직 없다.
+
+Brief의 source_mode와 output_mode는 각각 local(기본) 또는 verified로 고정한다. local은 허용된 관찰을 활용하고 WAV나 PCM을 전송하지 않는다. 사람의 실제 재생 확인 또는 허용된 출력의 직접 청취 기록과 도구 수신 증명을 구분한다. verified는 별도 권한과 호스트 응답 대조가 필요하다. 자동 전환하지 않는다. 두 모드 모두 팔레트 4, 익명 비교, 세 번의 결정, 파일별 확인과 사용자의 최종 전편 시청·청취 확인을 유지한다. [원본 검토](COVERAGE.ko.md#계약-16)와 [출력 검수](BALANCED.ko.md#계약-16)를 따른다.

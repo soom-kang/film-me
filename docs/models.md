@@ -1,6 +1,8 @@
 # What each session can open
 
-**English** · [한국어](models.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
+**Local 1.6.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. The 1.6 sections override earlier setup, listening and delivery rules.
+
+**English** · [한국어](models.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.6.0
 
 Report only what an authorized tool actually returned to this session. A saved file, a path in an Orca request or a player on the Mac tells you nothing about what the model saw or heard. Do not probe access with a trial call.
 
@@ -53,4 +55,8 @@ Retry a tool error once while the assignment stays valid. Stop immediately if in
 
 ## Keep reading
 
-[Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/models.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/observation.md) · [Reading observations](observation.md)
+[Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/models.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/observation.md) · [Reading observations](observation.md)
+
+## Contract 1.6
+
+Keep the verified Codex main chat model and effort as Coordinator. Director and listener settings remain independent. [Integration](../workshop/README.md)

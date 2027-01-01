@@ -1,6 +1,6 @@
 # Source time and edit time
 
-**English** · [한국어](editing.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
+**English** · [한국어](editing.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.6.0
 
 Speech and picture meet when `edit.json` maps source PTS ranges onto absolute edit milliseconds at 25 fps. Source timing slices each recording, and edit timing aligns picture, sound, and captions.
 
@@ -18,7 +18,7 @@ Connect arrival at each major destination and first display in a single visit. C
 
 ## Source time and edit time
 
-Set `contract` to `"1.5"`, `output` to `{"width":1920,"height":1080,"fps":"25/1"}` and `music` to `[]`. Keep 30 fps only for existing 1.4 edits. Each cut needs `id`, `source`, and `video` or `audio`. Use half-open intervals (`[start,end)`) and the [1.5 face fields](../workshop/FACES.md) when applicable.
+Set `contract` to `"1.6"` for new films (keep `"1.5"` for 1.5 Runs), `output` to `{"width":1920,"height":1080,"fps":"25/1"}` and `music` to `[]`. Keep 30 fps only for existing 1.4 edits. Each cut needs `id`, `source`, and `video` or `audio`. Use half-open intervals (`[start,end)`) and the [1.5 face fields](../workshop/FACES.md) when applicable.
 
 - Source time selects video and audio using `in_pts`, `out_pts`, and `time_base`, never average fps. Speech anchors (`speech_in_ms`, `speech_out_ms`) use source milliseconds.
 - Edit time sets `place_ms` for video, audio, and stills (`duration_ms`), plus `in_ms` and `out_ms` for captions, titles, subtitles, headings, diary lines, place names, overlays, and protection.

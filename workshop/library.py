@@ -17,7 +17,7 @@ from fractions import Fraction
 from pathlib import PurePosixPath
 
 from .core import (
-    BALANCED, CLEAN, CONTRACTS, DIRECT_CONTRACTS, RATE, ROOT, WorkflowIssue, WorkshopError,
+    V8_CONTRACTS, CLEAN, CONTRACTS, DIRECT_CONTRACTS, RATE, ROOT, WorkflowIssue, WorkshopError,
     balanced, cache_dir, cache_key, contract, creative,
     execute, ffmpeg, file_digest, inside, legacy_only, lock, making, modern, nearest, open_regular,
     parse_json, private_dir, read_bytes, ready, run_dir, run_record, safe_name, scratch, single,
@@ -205,7 +205,7 @@ def load_book(run, *, page=None):
     if page is not None:
         # Only a single v8 survey page may reuse a parsed book. Reopen the file
         # every time, even if its stat hints have not changed.
-        if number != BALANCED or data is None:
+        if number not in V8_CONTRACTS or data is None:
             raise WorkshopError("묶음 관찰의 원본 목록을 확인할 수 없습니다.")
         if page:
             if page["run"] != run or page["data"] != data:
@@ -218,7 +218,7 @@ def load_book(run, *, page=None):
             raise WorkshopError(f"sources.json의 {key}는 객체 목록이어야 합니다.")
     if stored and not direct:
         attach_records(run, book)
-    hashed = number == BALANCED
+    hashed = number in V8_CONTRACTS
     story = supports_story(fields)
     for entry in book["sources"]:
         trusted(entry, stored, direct, hashed=hashed, story=story)

@@ -1,4 +1,8 @@
-# Workshop 1.5 얼굴 가림
+# Workshop 1.6 얼굴 가림
+
+새 작품은 [1.6 변경 사항](#계약-16)을 먼저 적용한다. 1.5.7의 전송·청취·출력 조건은 기존 작품에만 적용한다.
+
+**로컬 1.6.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. 시작·청취·전달은 1.6 절을 우선한다.
 
 [English](FACES.md) · [Workshop CLI](README.ko.md)
 
@@ -104,3 +108,7 @@ balanced `face-track`을 반복하면 Workshop이 현재 원본 접근·관찰 �
 - [YuNet 원 프로젝트](https://github.com/ShiqiYu/YuNet)와 [OpenCV Zoo 배포 파일](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet)의 출처를 구분한다. 채택한 파일은 `cache/models/face_detection_yunet_2023mar.onnx`이고 SHA-256은 `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4`이다. 허용된 복사본에는 `cache/models/yunet-LICENSE`의 MIT 고지를 유지한다.
 - `cache/models/yunet-approved.json`의 `sha256`, `opencv`, `approved: true`가 승인한 값과 맞아야 한다. 런타임이 없거나 모델이 일치하지 않아도 수동 위치를 쓸 수 있다. Workshop은 내려받지 않는다. 버전 변경 전 호환성·출처·재배포 조건을 다시 검토한다.
 - `private/cache/faces/`와 `private/face_tracks/`는 로컬에서만 보관한다. 얼굴 임베딩이나 썸네일 모음은 만들지 않는다. Coordinator에게는 원본에서 대조할 위치를 제공한다. 재현에 필요한 동결 좌표와 설정은 유지하며 생성 가능한 캐시만 추후 정리 대상으로 둔다.
+
+## 계약 1.6
+
+같은 판의 미결 단서를 역할과 사유별로 모아도 각 인물·구간의 판단은 보존한다.

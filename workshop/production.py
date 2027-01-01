@@ -15,13 +15,15 @@ from fractions import Fraction
 
 from . import library, session
 from .core import (
-    BALANCED, CONTRACTS, DIRECT_CONTRACTS, FOUNDING, ROOT, SEAL, WorkflowIssue, WorkshopError,
+    BALANCED, SELECTIVE, V8_CONTRACTS, selective, CONTRACTS, DIRECT_CONTRACTS, FOUNDING, ROOT, SEAL, WorkflowIssue, WorkshopError,
     balanced, direct_record, file_digest, folder, inside, lock, now,
     numbered, parse_json, private_dir, read_bytes, regular, run_dir, run_record, safe_name, single,
     stable_digest, supports_story, verified_fields, worded, write_json,
 )
 
-ASTRA, OPUS = session.MODEL, "claude-opus-5-6"
+# Switched only by a paired release after entry policy and host support agree.
+START_CONTRACT = SELECTIVE
+ASTRA, OPUS = "gpt-6.3-astra", "claude-opus-5-6"
 ROLES = {
     "director": (f"{ASTRA} xhigh", f"{OPUS} xhigh"),
     "scout": ("gemini-helium medium",),
@@ -40,7 +42,7 @@ BASE = "work/film-flow"
 
 
 def v8(record):
-    return record.get("workshop_contract") == BALANCED
+    return record.get("workshop_contract") in V8_CONTRACTS
 
 
 USAGE = ("input", "output", "cache_read", "cache_write", "images_delivered", "inference_ms",
@@ -80,8 +82,11 @@ def pilot_times(record, pair):
     delivery = record["confirmations"].get(first, {}).get("value", {}).get("delivery_id")
     shown = next((e for e in record["metrics"]["events"] if e["kind"] == "shown"
                   and e["profile"] == "pilot" and delivery and e["delivery_id"] == delivery), None)
+    delivered = shown.get("delivered_at", shown["end"]) if shown else None
+    if selective(record) and shown and shown.get("clock") != "delivery":
+        delivered = None
     return {"requested_at": start, "pilot_elapsed_s": elapsed(start, pair.get("at")),
-            "pilot_shown_elapsed_s": elapsed(start, shown.get("delivered_at", shown["end"]) if shown else None),
+            "pilot_shown_elapsed_s": elapsed(start, delivered),
             "pilot_clock": shown.get("clock", "legacy_record") if shown else "unknown"}
 
 
@@ -99,7 +104,10 @@ def timing(record):
              if p["kind"] == "shown" and "extract_id" not in p["value"]}
     for item in record["metrics"]["events"]:
         if item["kind"] == "shown" and (item["profile"], item["delivery_id"]) in shown:
-            milestones.setdefault(item["profile"], item.get("delivered_at", item["end"]))
+            delivered = item.get("delivered_at", item["end"])
+            if selective(record) and item.get("clock") != "delivery":
+                delivered = None
+            milestones.setdefault(item["profile"], delivered)
             clocks.setdefault(item["profile"], item.get("clock", "legacy_record"))
     current = next((t for t in record["tasks"] if t["id"] == record.get("active_edit")
                     and not t["expired"]), {})
@@ -115,8 +123,10 @@ def timing(record):
         return minutes * 60 - spent if spent != "unknown" else "unknown"
 
     targets = {}
-    for length, goal, ceiling, checkpoints in ((10, 120, 120, (15, 80, 100)),
-                                                (60, 240, 300, (20, 155, 210))):
+    # Contract 1.6 tracks the first reviewed delivery separately in preview.
+    schedules = () if selective(record) else ((10, 120, 120, (15, 80, 100)),
+                                              (60, 240, 300, (20, 155, 210)))
+    for length, goal, ceiling, checkpoints in schedules:
         targets[str(length)] = {
             "goal_s": goal * 60, "limit_s": ceiling * 60, "goal_remaining_s": left(goal),
             "remaining_s": left(ceiling),
@@ -133,7 +143,9 @@ def budget(run):
     """원본·근거 파일을 다시 읽지 않고 owner에게 필요한 진행 정보만 알린다."""
     with lock(run_dir(run)):
         record = read_ledger(run, owned=True)
-        return timing(record) | {"open_tasks": [t["id"] for t in waiting(record) if not t["expired"]]}
+        from . import accounting
+        extra = {"preview": accounting.report(record)} if selective(record) else {}
+        return timing(record) | extra | {"open_tasks": [t["id"] for t in waiting(record) if not t["expired"]]}
 
 
 def metrics(run, *, compact=False):
@@ -223,6 +235,9 @@ def metrics(run, *, compact=False):
         if supports_story(record):
             from . import listening
             totals["listening"] = listening.metrics(record, library.load_book(run))
+        if selective(record):
+            from . import accounting
+            totals["preview"] = accounting.report(record)
         if compact:
             return totals
         return {**totals, "tasks": tasks, "events": measured["events"],
@@ -234,7 +249,8 @@ def metrics(run, *, compact=False):
 def before_publication(run, plan, latest):
     """Called while master_direct holds the Run lock."""
     from .deliveries import approved
-    directory, record = run_record(run)
+    directory, record = direct_record(run)
+    session.owner(record)
     refresh(run, record)
     row = approved(run, record, plan.rev)
     if row["binding_sha256"] != latest.sealed:
@@ -276,7 +292,7 @@ def read_ledger(run, *, owned):
         raise WorkshopError("run.json의 작업 기록이 없거나 형식이 다릅니다. 손으로 고치지 말고 owner가 "
                             "확인하세요.")
     if owned:
-        session.resume(record["owner"])
+        session.owner(record)
     return record
 
 
@@ -289,6 +305,8 @@ def ledger(run, *, owned=True, wait=False, publish=()):
         if refresh(run, record):
             write_json(directory / "run.json", record)
         yield record
+        if owned and selective(record):
+            session.owner(record)
         moved = []
         try:
             for staged, target in publish:
@@ -341,6 +359,7 @@ def told(task):
     return {"task": task["id"], "role": task["role"], "state": task["state"],
             "session": task["session"], "output": task["output"], "cuts": sorted(task["cuts"]),
             "expired": task["expired"], "adopted": task["adopted"],
+            **({"paused": task["paused"]} if task.get("paused") else {}),
             **({"narrowed_at": task["sound_narrowings"][-1]["at"]}
                if task.get("sound_narrowings") else {})}
 
@@ -600,8 +619,11 @@ def create(run, lead, key, old):
     if any(not name.startswith(".") for name in names) or any(
             name != SEAL and not name.startswith(".") for name in inner):
         raise WorkshopError("이미 다른 자료가 있는 Run 폴더입니다. 새 Run ID를 쓰세요.")
-    seal = {"run": run, **CONTRACTS[BALANCED],
+    inherited = "start_turn" in lead
+    seal = {"run": run, **CONTRACTS[SELECTIVE if inherited else BALANCED],
             **dict(zip(FOUNDING, (owner, str(ROOT), key), strict=True))}
+    if inherited:
+        seal["coordinator"] = lead
     mark = private_dir(run) / SEAL
     if not os.path.lexists(mark):
         write_json(mark, seal, new=True, mode=0o400)
@@ -632,14 +654,14 @@ def start(run, paths, old=None, workflow=None):
                                     "--restart를 쓰세요.")
             verified_fields(run)
             record = run_record(run)[1]
-            session.resume(record["owner"])
+            session.owner(record)
             if workflow and workflow != record["workflow"]:
                 raise WorkshopError("기존 Run의 workflow와 다릅니다.")
             if old and record.get("restart_of") != old:
                 raise WorkshopError("이 Run을 시작할 때 적은 --restart와 다릅니다.")
         else:
             if workflow != "v8":
-                version = CONTRACTS[BALANCED]["skill_version"]
+                version = CONTRACTS[START_CONTRACT]["skill_version"]
                 raise WorkshopError(f"새 Run은 Film Flow {version}의 start --workflow v8로 만드세요.")
             key = lineage(run, old) if old else run
             if not wanted and old:
@@ -647,7 +669,8 @@ def start(run, paths, old=None, workflow=None):
                 wanted = past["inputs"] if past.get("workshop_contract") in DIRECT_CONTRACTS else []
             if not wanted:
                 raise WorkshopError("어느 촬영분을 쓸지 파일이나 폴더를 적으세요.")
-            create(run, session.coordinator(), key, old)
+            lead = session.inherited() if START_CONTRACT == SELECTIVE else session.coordinator()
+            create(run, lead, key, old)
     # open_inputs가 스스로 Run을 잠그므로 여기서는 잠그지 않는다.
     opened = library.open_inputs(run, wanted) if wanted else {}
     unread = {row["path"] for row in opened.get("ask", ()) if "path" in row}
@@ -884,6 +907,8 @@ def assign(run, record, body):
     shape(body, {"id", "role", "model", "instructions"},
           {"session", "dispatch", "output", "base", "cuts", "sources", "user_request"} | extra)
     name = safe_name(body["id"], "요청 ID")
+    if selective(record) and name.casefold() == "owner":
+        raise WorkshopError("owner는 진행자 전용 식별자입니다.")
     mark = stable_digest({key: value for key, value in body.items()
                           if key not in ("action", "id", "session", "dispatch")})
     for task in record["tasks"]:
@@ -943,6 +968,8 @@ def assign(run, record, body):
             "adopted": None, "outputs": [], "at": now(), "ended_at": None,
             "takes_over": bool(role == "director" and asked and record["director"]
                                and (worker, model) != (record["director"], leading(record)))}
+    if selective(record):
+        task["grant_basis"] = stable_digest([record["coordinator"], record["limits"], record.get("limit_revision", 0)])
     if task["takes_over"]:
         for past in waiting(record):
             past["takes_over"] = False
@@ -1033,6 +1060,7 @@ def finish(task, state, adopted):
 def result(run, record, body):
     """끝난 요청의 결과를 반영한다. 이미 닫았거나 만료한 요청의 결과는 상태만 적고 쓰지 않는다."""
     shape(body, {"id", "state"}, {"session", "dispatch", "outputs"} |
+          ({"usage_delta", "active_intervals", "complete_until", "phase_intervals"} if selective(record) else set()) |
           ({"worker_done", "usage", "placements", "details", "handoff"} if v8(record) else set()))
     task, outputs = pick(record, body["id"]), body.get("outputs", [])
     if task["state"] not in OPEN:
@@ -1044,6 +1072,10 @@ def result(run, record, body):
         raise WorkflowIssue("blocked", "invalid_handoff")
     connect(record, task, body)
     if v8(record):
+        if {"usage_delta", "active_intervals", "complete_until", "phase_intervals"}.intersection(body):
+            from . import accounting
+            accounting.register(run, record, {"task": task["id"], "items": body.get("usage_delta", []),
+                **{k: body[k] for k in ("active_intervals", "complete_until", "phase_intervals") if k in body}})
         usage = body.get("usage", {})
         if not isinstance(usage, dict) or usage.keys() - set(USAGE) or any(
                 not (type(v) is int and v >= 0 or v == "unknown") for v in usage.values()):
@@ -1051,6 +1083,8 @@ def result(run, record, body):
         record["metrics"]["usage"][task["id"]] = {
             k: usage.get(k, "unknown") for k in USAGE}
     # ledger가 이 잠금 안에서 원본과 기준 컷을 방금 다시 견줬다.
+    if selective(record) and task.get("paused") and body["state"] == "completed":
+        raise WorkflowIssue("blocked", "task_paused")
     if body["state"] == "failed" or task["expired"]:
         return finish(task, body["state"], False)
     if not task["session"]:
@@ -1159,7 +1193,10 @@ def narrow_survey(run, record, book, limits, task_id):
 
 def limit(run, record, body):
     """사용자가 정한 제한 전체를 바꿔 적고, 이미 보낸 요청 가운데 어긋나는 것을 알린다."""
-    shape(body, {"sources", "models", "external"}, {"narrow_task"} if v8(record) else ())
+    options = {"narrow_task"} if v8(record) else set()
+    if supports_story(record):
+        options.add("first_audio_only")
+    shape(body, {"sources", "models", "external"}, options)
     rows, book = [], library.load_book(run)
     if (not isinstance(body["sources"], list) or type(body["external"]) is not bool
             or not isinstance(body["models"], list) or not worded(*body["models"])):
@@ -1183,6 +1220,10 @@ def limit(run, record, body):
         rows.append({"source": item["source"], "ranges": span or "all", **reason})
     limits = {"sources": rows, "models": body["models"], "external": body["external"]}
     previous = record["limits"]
+    if "first_audio_only" in body:
+        from . import listening
+        listening.require(limits == previous and "narrow_task" not in body, "audio_stream_scope")
+        listening.restrict_to_first(run, record, book, body["first_audio_only"])
     narrowed = None
     if "narrow_task" in body:
         try:
@@ -1200,12 +1241,21 @@ def limit(run, record, body):
             hit.append(task["id"])
             if v8(record):
                 task["expired"] = "사용자 제한 변경"
+    if selective(record) and limits != previous:
+        record["limit_revision"] = record.get("limit_revision", 0) + 1
+        for task in waiting(record):
+            if task["expired"]:
+                task["paused"] = "limits_changed"
+            elif task.get("paused") in (None, "quota"):
+                task["grant_basis"] = stable_digest([record["coordinator"], limits, record["limit_revision"]])
     if v8(record) and limits != previous:
         from .workflow import update_limits
         update_limits(run, record)
         hit.extend(t["id"] for t in waiting(record)
                    if t["expired"] and t["id"] not in expired and t["id"] not in hit)
     result = {"limits": limits, "stop_and_cancel": hit}
+    if "first_audio_only" in record:
+        result["first_audio_only"] = list(record["first_audio_only"]["sources"])
     if "narrow_task" in body:
         result["narrowed"] = narrowed if narrowed and narrowed["task"] not in hit else None
     return result
@@ -1314,6 +1364,10 @@ ACTIONS = {"assign": assign, "update": update, "result": result, "cancel": cance
            "decide": decide}
 
 
+PLAN_ACTIONS = ("listening_plan", "listening_batch", "quota", "usage_delta", "output_audio",
+                "output_listening", "delivery_ready", "source_review", "output_review", "output_status")
+
+
 def task(run, file=None):
     """작업 파일 하나를 처리한다. 파일을 빼면 바뀐 원본만 반영하고 지금 상태를 돌려준다."""
     run, body = safe_name(run, "RUN_ID"), None
@@ -1321,8 +1375,24 @@ def task(run, file=None):
         # 작업자가 쓰는 폴더의 파일은 요청으로 받지 않는다.
         path = inside(file, f"{BASE}/{run}/tasks")
         body = parse_json(read_bytes(path, "작업 파일"), "작업 파일")
+        if body.get("action") == "restrict":
+            shape(body, {"stop", "reason"})
+            with lock(run_dir(run), wait=True):
+                record = read_ledger(run, owned=False)
+                if not selective(record) or not isinstance(body["stop"], list):
+                    raise WorkshopError("지원하지 않는 중지 요청입니다.")
+                session.owner(record, restrict=True)
+                reason = words(body["reason"], "reason")
+                for name in body["stop"]:
+                    pick(record, name).update(paused="restricted", stop_reason=reason)
+                if not body["stop"]:
+                    record["limits"]["external"] = False
+                    for task in waiting(record):
+                        task.update(paused="restricted", stop_reason=reason)
+                write_json(run_dir(run) / "run.json", record)
+                return {"stop": [t["id"] for t in waiting(record) if t.get("paused")]}
         if balanced(run) and body.get("action") in (
-                "brief", "confirm", "confirm_faces", "extract", "request", "listen_returns", "listen_status"):
+                "brief", "confirm", "confirm_faces", "extract", "request", "listen_returns", "listen_status", *PLAN_ACTIONS):
             from . import workflow
             return workflow.action(run, body)
         if body.get("action") not in tuple(ACTIONS):
@@ -1394,3 +1464,8 @@ def conclude(run, rev, attempt, **fields):
     with ledger(run, wait=True) as record:
         row = next(row for row in record["attempts"] if (row["rev"], row["attempt"]) == (rev, attempt))
         row |= {**fields, "ended_at": now()}
+        if selective(record) and row["status"] == "succeeded":
+            from . import playback
+            place = "revisions/" + rev
+            maker = pick(record, record["edits"][place]["task"])
+            playback.bind(row, [inside(row["result"]["file"], "output/film-flow")], [maker["frames"] * 40])

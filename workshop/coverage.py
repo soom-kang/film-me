@@ -230,18 +230,28 @@ def common(run, first, second):
         return False
     book, record = library.load_book(run), run_record(run)[1]
 
-    def issued(task):
+    def issued(task, pictures):
         found, seen = set(), defaultdict(list)
         for path in samples.published_receipts(run, task, receipts(run, task)):
-            sample = evidence(run, task, path.stem, book=book, record=record)
+            sample, root, files = _observation_record(run, task, path.stem, book=book, record=record)
+            _verify_files(root, files)
             row = parse_json(read_bytes(path, "관찰 근거"), "관찰 근거")
             # 전사 실패 뒤에도 실제 발급된 화면과 음량은 쌍에 포함한다.
             material = {k: v for k, v in sample.items() if k not in ("sound", "evidence_id")}
             sound = {k: v for k, v in sample["sound"].items() if k != "transcript"}
-            found.add(stable_digest([material, sound, row["files"]]))
-            if sample["sound"]["transcript"]["status"] == "failed":
-                continue
-            found.add(row["sample"])
+            if (supports_story(record) and sample["picture"]["status"] == "ok"
+                    and sample["sound"]["status"] == "not_requested"):
+                # 발급 형식이 달라도 실제 원본·창·fps·시각·PTS·PNG는 모두 같아야 한다.
+                picture = {k: v for k, v in sample["picture"].items() if k != "sheet"}
+                pngs = {k: v for k, v in files.items() if k != "sheet.jpg"}
+                content = stable_digest([material | {"picture": picture}, sample["sound"], pngs])
+                found.add(content)
+                pictures[content][row["sample"], files.get("sheet.jpg")] = (root, sample, row)
+            else:
+                found.add(stable_digest([material, sound, files]))
+                if sample["sound"]["transcript"]["status"] == "failed":
+                    continue
+                found.add(row["sample"])
             entry = library.find(book, sample["source"].split("/")[0])
             for track in TRACKS:
                 if sample[track]["status"] != "ok":
@@ -257,8 +267,23 @@ def common(run, first, second):
                 return set()
         return found
 
-    left, right = issued(first), issued(second)
-    return bool(left and left == right)
+    a, b = defaultdict(dict), defaultdict(dict)
+    left, right = issued(first, a), issued(second, b)
+    if not left or left != right or a.keys() != b.keys():
+        return False
+    for content, issued_left in a.items():
+        issued_right = b[content]
+        if issued_left.keys() == issued_right.keys():
+            continue
+        if len(issued_left) != 1 or len(issued_right) != 1:
+            return False
+        plain, overview = next(iter(issued_left.values())), next(iter(issued_right.values()))
+        if "sheet" in plain[1]["picture"]:
+            plain, overview = overview, plain
+        entry = library.find(book, plain[1]["source"].split("/")[0])
+        if not samples.matching_sheet(run, record["limits"], entry, plain, overview):
+            return False
+    return True
 
 
 def require(condition):
@@ -348,6 +373,10 @@ def observed(row, book, task, lookup, *, owner=None):
             covered.append(data["source_pts"])
     result = {"range_id": name(row), "source": source, "track": track, "evidence": refs,
               "method": method, "spans": [[a, b]] if method in UNHEARD else subtract([[a, b]], holes)}
+    if track == "sound" and method in ("indirect", "mix") and task.get("grant_basis"):
+        speech = [lookup(ref)["sound"]["transcript"] for ref in refs]
+        result["analyzed"] = bool(speech) and all(item["status"] == "ok" for item in speech)
+        result["uncertain"] = any(not item.get("segments") for item in speech)
     if windows and task.get("profile") == "balanced":
         result["picture_windows"] = windows
     if owner and method == "heard":
@@ -425,13 +454,15 @@ def read_report(run, task, *, draft=False, hearing=False, record=None, book=None
     if not (inside(path, home).exists() if draft else path in task["outputs"]):
         return
     director = task["role"] == "director" and task["output"].startswith("revisions/")
-    require(director or task["role"] in ("scout", "close_look"))
+    book, record, cache = book or library.load_book(run), record or run_record(run)[1], {}
+    private = (production.selective(record) and record["brief"]["source_mode"] == "local"
+               and task["role"] == "director" and task.get("profile") in ("pilot", "micro"))
+    require(director or private or task["role"] in ("scout", "close_look"))
     raw = read_bytes(inside(path, home), "coverage.json")
     data = parse_json(raw, "coverage.json")
     require(not data.keys() - {"ranges", "decisions", "reviewed"}
             and isinstance(data.get("ranges"), list) and isinstance(data.get("decisions", []), list)
             and isinstance(data.get("reviewed", []), list))
-    book, record, cache = book or library.load_book(run), record or run_record(run)[1], {}
     story = supports_story(record)
     owner = record["owner"] if story else None
 
@@ -449,7 +480,10 @@ def read_report(run, task, *, draft=False, hearing=False, record=None, book=None
             rows.append(observed(reviewed(item, book, lookup), book, task, lookup, owner=owner))
             if "decision" in item:
                 choices.append(item)
+        if private:
+            require(not choices and all(row["method"] in ("samples", "indirect", "mix") for row in rows))
         existing = {row["range_id"] for past in record["tasks"]
+                    if not private and past.get("profile") not in ("pilot", "micro")
                     for row in past.get("coverage", {}).get("ranges", [])}
         keys = {row["range_id"] for row in rows}
         require(len(keys) == len(rows) and keys.isdisjoint(existing))
@@ -541,6 +575,8 @@ def records(record, draft=None):
                 or task["model"].split()[0] in limits["models"]):
             continue
         if task["role"] == "director":
+            if task.get("profile") in ("pilot", "micro"):
+                continue
             if (not selected or task["session"] != selected
                     or task.get("direction") != stable_digest(direction)):
                 continue
@@ -607,10 +643,40 @@ def conclusion(present, decisions, *, active=None):
 
 def totals(record, book, changed=(), unreadable=(), *, draft=None):
     groups, decisions = records(record, draft)
+    draft_pending = False
     story, gaps, inaccessible = supports_story(record), defaultdict(list), {}
     if story:
         from . import listening
         required = listening.scope(record, book, "balanced", [])
+        if production.selective(record):
+            from . import selection
+            director = next((t for t in reversed(record["tasks"]) if t.get("profile") in ("balanced", "conform")
+                             and not t["expired"] and t.get("listening_plans")
+                             and t.get("session") == record.get("director")
+                             and (t["adopted"] or t["state"] in ("assigned", "running"))), None)
+            if not director and (record.get("brief") or {}).get("source_mode") == "local":
+                for (source, stream), spec in required.items():
+                    if stream is None:
+                        inaccessible[source] = spec["reason"]
+                    else:
+                        gaps[source].extend((a, b, "listening_plan_required") for a, b in spec["spans"])
+                required = {}
+            if director:
+                plan = selection.current(record, director, required)
+                if record["brief"]["source_mode"] == "local":
+                    # Progress reads only sealed reports. Adoption checks the submitted draft separately.
+                    draft_pending = plan.get("draft_analysis") and not director["adopted"] and draft is None
+                    if not draft_pending:
+                        selection.check_analysis(record, book, director, required, plan, groups)
+                    required = {}
+                    missing_events = set(selection.pending_local(record, plan))
+                    for event in plan["events"]:
+                        if event["id"] in missing_events:
+                            for part in event["parts"]:
+                                gaps[part["source"]].append((part["start_pts"], part["end_pts"],
+                                                             "local_playback_required"))
+                else:
+                    required = selection.required(plan)
         for gap in listening.summary(record, book, required, groups=groups)["pending"]:
             if "start_pts" in gap:
                 gaps[gap["source"]].append((gap["start_pts"], gap["end_pts"], gap["reason"]))
@@ -673,12 +739,13 @@ def totals(record, book, changed=(), unreadable=(), *, draft=None):
     pending.extend({"source": alias, "reason": reason} for alias, reason in failed.items()
                    if alias not in known)
     blocked = sum(row["reason"] not in {"observation_required", "decision_required",
-                                       "decision_conflict", "listen_required"} for row in pending)
-    status = "blocked" if blocked or not allowed else "review" if pending else "ready"
+                                       "decision_conflict", "listen_required", "listening_plan_required", "local_playback_required"} for row in pending)
+    status = "blocked" if blocked or not allowed else "review" if pending or draft_pending else "ready"
     reason = ("source_changed" if changed else "source_unreadable" if unreadable else
               "inputs_unresolved" if failed else "no_usable_input" if not allowed else
               "audio_stream_scope" if "audio_stream_scope" in inaccessible.values() else
-              "audio_unavailable" if blocked else "coverage_incomplete" if pending else None)
+              "audio_unavailable" if blocked else "draft_analysis" if draft_pending else
+              "coverage_incomplete" if pending else None)
     return {"status": status, "reason": reason, "total_ranges": complete + len(pending),
             "completed_ranges": complete, "pending_ranges": len(pending), "blocked_ranges": blocked,
             "pending": pending, "mix_checks": mix}, allowed, completed
@@ -735,7 +802,7 @@ def scoped(run, record, task, plan, ranges):
                 missing.append((source, track, span))
     blocked = any(row["source"] in used and row["reason"] in ("audio_unavailable", "audio_stream_scope")
                   and "start_pts" not in row for row in result["pending"])
-    blocked |= any(row["reason"] not in ("observation_required", "decision_required", "listen_required",
+    blocked |= any(row["reason"] not in ("observation_required", "decision_required", "listen_required", "listening_plan_required", "local_playback_required",
                                         "decision_conflict")
                    and any(row["source"] == source and row.get("track") == track
                            and row.get("start_pts", 0) < b and a < row.get("end_pts", 1)

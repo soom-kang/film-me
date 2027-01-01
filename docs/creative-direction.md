@@ -1,6 +1,6 @@
 # A vlog that lets viewers travel with you
 
-**English** · [한국어](creative-direction.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
+**English** · [한국어](creative-direction.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.6.0
 
 Years later, the way the two people laughed and the air of the place should still come to mind. Give a newcomer time to understand the joke and look around. Use these defaults for new v8 films. Apply the user's current limits and requests first, then the chosen Pilot combination. Resume an existing film from its recorded Brief.
 
@@ -30,7 +30,7 @@ Use shooting order as the spine. Match different angles by a shared sound or mov
 2. Revisit whole and partial omissions before deciding length. Look for a turn hidden by an uncertain date, an empty transcript or apparent repetition. Preserve landscapes and location sound. A J or L cut must retain the real speaker and event. Record specific reasons such as repetition, distortion or privacy. Set no runtime or usage quota.
 3. Tie a fast zoom and impact lines to surprise. Jump to the second reaction and pull back to both people for the laugh. Punch in on a key line, push in slowly on a major decision or move the zoom center with a glance. Preserve quiet passages. Count a coordinated reaction once. Explore roughly twice as many such moments in comparable scenes from the previous film or selected Pilot. No extra baseline render or automatic score is needed.
 
-Hear all permitted source sound before editing. A Pilot-only request starts with the shared event. Hear the remaining material before expanding to the full film. Separate [listening evidence](observation.md#listening) from editorial judgment. After an arrival heading clears, pin the verified name and the verified public branch address together at top left. Omit unknown addresses. A short expressive sound word may join a surprised look. Keep it distinct from speech and return attention to the subject.
+Analyze the full requested scope. In local selective mode listen to uncertain exchanges and linked reactions. For `full`, hear the entire scope before editing. Separate [listening evidence](observation.md#listening) from editorial judgment. After an arrival heading clears, pin the verified name and the verified public branch address together at top left. Omit unknown addresses. A short expressive sound word may join a surprised look. Keep it distinct from speech and return attention to the subject.
 
 <a id="opening"></a>
 
@@ -158,3 +158,11 @@ Complete mask, sound and file checks and meet the stage's required treatments be
 ## Keep reading
 
 [Nine stages](workflow.md) · [Timing and diary text](editing.md) · [Reference films](references.md)
+
+<a id="palette-4"></a>
+
+## Contract 1.6
+
+Recompute exclusions separately per Pilot. Repair adjacent dialogue, effects and masks together and review each new output separately. [Integration](../workshop/README.md)
+
+Palette 4 preserves quiet travel and natural conversation, going bold on genuine comic turns. Use L1 for stillness, L2 for everyday arrivals, L3 for dialogue and reaction, L4 for reversal and comedy. The Director chooses the evidenced cue and focal point. Workshop computes phrase movement, crop recovery and speed curves. Check faces and hands at playback speed and repair weak beats against similar moments in the chosen Pilot. See [effects](../workshop/EFFECTS.md#palette-4) and [handoff and delivery](../workshop/BALANCED.md#palette-4).

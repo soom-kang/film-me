@@ -1,4 +1,4 @@
-"""Run-scoped preset and sound permissions for contract 1.5."""
+"""Run-scoped preset and sound permissions for v8."""
 
 import io
 import os
@@ -10,7 +10,8 @@ from types import SimpleNamespace
 from . import lettering, reactions
 from .core import (
     RATE, WorkflowIssue, WorkshopError, cache_dir, cache_key, digest, inside,
-    open_regular, parse_json, ready, run_record, safe_name, scratch, stable_digest, supports_story, write_json,
+    open_regular, parse_json, ready, run_record, safe_name, scratch, selective, stable_digest,
+    supports_story, write_json,
 )
 
 VLOG = "media/sfx/vlog"
@@ -106,6 +107,10 @@ def _palette(record, home, ids, *, snapshot=None):
         result.update(version=3, presets=[*result["presets"], "address", "accent",
                                           *lettering.ACCENT_MOTIONS])
         signature.extend([lettering.PIN_LAYOUT, lettering.ACCENT_LOOK, lettering.ACCENT_MOTIONS])
+    if selective(record):
+        result.update(version=4, presets=[*result["presets"], *lettering.DIRECTION_STYLES,
+                                          *lettering.PHRASES, *CAMERA, "freeze", "ramp-in", "ramp-out"])
+        signature.extend([lettering.DIRECTION_STYLES, lettering.PHRASES, CAMERA, "phrase-camera-2"])
     return result | {"sha256": stable_digest(signature)}
 
 
@@ -196,6 +201,12 @@ def freeze(plan):
         frozen["accents"] = [{"id": t.id, "cut": t.cut, "text": t.text, "frames": [t.f0, t.f1],
                               "center": t.center, "motion": t.motion_name, "poses": stable_digest(t.poses)}
                              for t in plan.accents]
+    if plan.palette["version"] == 4:
+        frozen["phrases"] = [[c.id, c.cut, c.f0, c.f1, c.top, c.emphasis, c.phrases]
+                             for c in plan.captions if hasattr(c, "phrases")]
+        frozen["placement"] = [[c.id, c.cut, c.f0, c.top] for c in plan.captions if hasattr(c, "avoid")]
+        frozen["retime"] = [[c.id, c.retime] for c in plan.cuts if hasattr(c, "retime")]
+        frozen["camera"] = [[c.id, c.zoom] for c in plan.cuts if c.zoom]
     if plan.diary:
         frozen["diary"] = [{"cut": d.cut, "id": d.id, "frames": [d.f0, d.f1],
                             "text": d.text, "motion": d.motion} for d in plan.diary]
@@ -225,3 +236,49 @@ def clip(run, event):
     if target.stat().st_size != count * 8:
         raise WorkshopError(f"{event.cut}: 효과음 캐시 길이가 다릅니다.")
     return target
+
+
+# Entry duration, release duration. A zero duration means a one-frame cut.
+CAMERA = {
+    "punch-in": (0, 240), "double-punch": (0, 240), "crash-zoom": (120, 200),
+    "dramatic-push": (800, 480), "reaction-hold": (160, 320), "snap-out": (200, 0),
+    "slow-pull": (0, 960), "reframe": (360, 360), "follow-subject": (240, 320),
+}
+
+
+def camera_keys(raw, length, where):
+    """Expand a cut-relative cue before the usual crop, tracking and privacy checks."""
+    from .edit import need, number
+    need(raw, {"preset", "at_ms", "scale", "cx", "cy", "hold_ms"}, {"to_cx", "to_cy"}, where)
+    name = raw["preset"]
+    if not isinstance(name, str) or name not in CAMERA:
+        raise WorkshopError(f"{where}: camera 프리셋을 확인하세요.")
+    start = number(raw, "at_ms", 40, length, whole=True)
+    hold = number(raw, "hold_ms", 120, length, whole=True)
+    scale = number(raw, "scale", 1.3, 2)
+    x, y = number(raw, "cx", 0, 1), number(raw, "cy", 0, 1)
+    enter, leave = CAMERA[name]
+    peak = start + enter
+    end = peak + hold
+    if start % 40 or hold % 40 or end + leave >= length:
+        raise WorkshopError(f"{where}: 40ms 경계와 컷 안의 복귀 프레임을 확보하세요.")
+
+    def key(at, size=1, cx=0.5, cy=0.5, ease="smooth"):
+        return dict(at_ms=at, scale=size, cx=cx, cy=cy, ease=ease)
+
+    keys = [key(start - 40 if not enter else start)]
+    if name == "double-punch":
+        if hold < 320:
+            raise WorkshopError(f"{where}: double-punch는 hold_ms 320 이상이 필요합니다.")
+        first = 1 + (scale - 1) * 0.55
+        ratio = (1 - 1 / first) / (1 - 1 / scale)
+        keys.append(key(start, first, 0.5 + (x - 0.5) * ratio, 0.5 + (y - 0.5) * ratio, "cut"))
+        peak += 200
+    keys.append(key(peak, scale, x, y, "smooth" if enter else "cut"))
+    if name in ("follow-subject", "reframe"):
+        x, y = number(raw, "to_cx", 0, 1), number(raw, "to_cy", 0, 1)
+    elif "to_cx" in raw or "to_cy" in raw:
+        raise WorkshopError(f"{where}: 이동 중심은 follow-subject와 reframe에만 씁니다.")
+    keys.extend([key(end if leave else end - 40, scale, x, y),
+                 key(end + leave, ease="smooth" if leave else "cut")])
+    return keys

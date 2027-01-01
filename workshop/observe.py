@@ -101,15 +101,17 @@ def assignment(args, record):
     if not session.SESSION.fullmatch(actor):
         raise WorkshopError("현재 Orca 세션을 확인할 수 없습니다.")
     if args.task is None:
-        session.resume(record["owner"])
+        session.owner(record)
         if (args.source is None or args.audio or record["stage"] != "prepare"
                 or any(row["role"] not in ("scout", "close_look")
                        or row["state"] not in ("completed", "cancelled", "failed")
                        for row in record["tasks"])):
             raise WorkshopError("--task 생략은 원래 owner의 최초 원본 관찰에만 씁니다. WAV는 만들지 않습니다.")
-        production.transport(record["limits"], f"{session.MODEL} {session.EFFORT}", "최초 관찰을 멈춥니다.")
+        lead = record.get("coordinator", {"model": session.MODEL, "effort": session.EFFORT})
+        production.transport(record["limits"], f"{lead['model']} {lead['effort']}", "최초 관찰을 멈춥니다.")
         return None
     task = production.pick(record, safe_name(args.task, "요청 ID"))
+    session.worker(record, task)
     if (task["session"] != actor or actor == record["owner"] or task["expired"] is not None
             or task["state"] not in ("assigned", "running") or task["adopted"] is not None
             or task["ended_at"] is not None
@@ -131,6 +133,8 @@ def assignment(args, record):
         production.spot(task["output"], "packets")
     production.staffed(record, role, task["model"], task["user_request"])
     if args.audio:
+        if production.selective(record):
+            session.audio_route(record, task, task.get("audio_tool"))
         production.audio_route(task, task.get("audio_tool"))
         if supports_story(record) and role != "audience":
             from . import listening
@@ -203,25 +207,32 @@ def source(args, record, task, book, target, *, grants=None):
     if args.audio and supports_story(record):
         from . import listening
         listening.authorize(record, task, entry, args.from_ms, args.to_ms)
+        if production.selective(record):
+            from . import selection
+            target.window = selection.window(record, task, entry, args.from_ms, args.to_ms)
     target.entry = entry
     target.path = library.source_path(args.run, entry)
 
 
-def edit(args, task, book, target, *, record, prior=None, report=None, submitted=False):
+def edit(args, task, book, target, *, record, prior=None, report=None, submitted=False, planning=False):
     """원본을 디코드하기 전, 편집이 참조하는 컷과 오버레이부터 배정과 대조한다."""
-    if supports_story(record):
+    if supports_story(record) and not planning:
         from . import coverage, listening
         if prior is not None and prior.hearing:
             coverage.unchanged_report(args.run, task, prior.hearing)
             report = prior.hearing
         target.hearing = listening.require_ready(args.run, record, book, task, draft=report,
-                                                submitted=submitted)
+                                                submitted=submitted, partial=not submitted)
     kind, name = task["output"].split("/")
     target.directory = protected.edit_folder(args.run, kind, name)
     base = f"{production.BASE}/{args.run}/private/renders"
     if os.path.lexists(inside(f"{base}/{task['output']}", base)):
         raise WorkshopError("이미 결과를 만든 판입니다. 작업 중인 편집만 관찰하세요.")
     target.data = read_bytes(target.directory / "edit.json", "edit.json")
+    if production.selective(record) and not planning:
+        from .core import digest
+        if task["listening_plans"][-1]["edit"] != digest(target.data):
+            raise WorkshopError("현재 편집표로 청취 계획을 갱신하세요.")
     if prior is not None:
         if target.data != prior.data or target.directory != prior.directory:
             raise WorkshopError("묶음 관찰 중 편집이 바뀌었습니다.")
@@ -379,6 +390,8 @@ def collect(args, *, batch=None):
     with lock(run_dir(run), wait=True):
         target, record, book = observation_state(args, batch=batch)
         overview = getattr(args, "overview", False)
+        cues = (production.selective(record) and target.entry is not None
+                and (record.get("brief") or {}).get("source_mode") == "local")
         if overview and not target.balanced:
             raise WorkshopError("관찰 모음은 계약 1.5에서만 씁니다.")
         refs = batch.refs if batch is not None else None
@@ -387,7 +400,19 @@ def collect(args, *, batch=None):
         if refs and refs.prior and coverage.picture_base(record, target.task) != refs.prior:
             raise WorkshopError("표본을 참조한 기준 판이 달라졌습니다.")
         repeat = None
-        if batch is not None and target.entry:
+        if hasattr(target, "window"):
+            repeat = target.window["window_id"]
+            source_receipt = coverage.receipts(run, target.task) / f"{repeat}.json"
+            receipt = samples.published_receipt(source_receipt, target.root / "observations" / repeat)
+            if receipt:
+                issued = coverage.evidence(run, target.task, repeat, book=book, record=record)
+                samples.finish_receipt(receipt)
+                reserved = target.task["listening_batch"]["issued"]
+                if repeat not in reserved:
+                    reserved.append(repeat)
+                    write_json(run_dir(run) / "run.json", record)
+                return response(target, f"observations/{repeat}", samples.summary(issued, entry=target.entry, cues=cues))
+        if batch is not None and target.entry and not hasattr(target, "window"):
             if target.entry != batch.entries[args.source]:
                 raise WorkshopError("묶음 관찰 중 원본 판이 바뀌었습니다.")
             key = ["survey-v1", run, target.task["id"], target.task["session"],
@@ -402,7 +427,7 @@ def collect(args, *, batch=None):
             if receipt:
                 issued = coverage.evidence(run, target.task, repeat, book=book, record=record)
                 samples.finish_receipt(receipt)
-                return response(target, f"observations/{repeat}", samples.summary(issued, entry=target.entry))
+                return response(target, f"observations/{repeat}", samples.summary(issued, entry=target.entry, cues=cues))
 
     def validate():
         with lock(run_dir(run), wait=True):
@@ -465,6 +490,8 @@ def collect(args, *, batch=None):
             path, offset = target.path, 0
         settings = {"offset_ms": offset, "fps": args.fps, "picture": not args.no_picture,
                     "sound": args.sound, "transcribe": args.transcribe, "audio": args.audio}
+        if hasattr(target, "window"):
+            settings["audio_pts"] = [target.window["start_pts"], target.window["end_pts"]]
         evidence = None
         if args.edit and batch is not None:
             result = edit_samples.extract(batch, room, bundle, args, size, low, high)
@@ -514,6 +541,9 @@ def collect(args, *, batch=None):
         if evidence is not None:
             evidence["issued_frames"] = len(result["picture"]["frames"])
             evidence["sheets"] = int("sheet" in result["picture"])
+        if hasattr(target, "window") and (result["sound"].get("file") != "audio.wav"
+                or result["sound"].get("source_pts") != settings["audio_pts"]):
+            raise WorkshopError("청취 창의 전체 표본을 얻지 못했습니다. 발급하지 않습니다.")
         write_json(bundle / "observation.json", result, new=True, mode=0o400)
         with lock(run_dir(run), wait=True):
             current, record, book = observation_state(args, batch=batch)
@@ -535,7 +565,7 @@ def collect(args, *, batch=None):
                     issued = coverage.evidence(run, target.task, repeat, book=book, record=record)
                     if receipt and issued == result:
                         samples.finish_receipt(receipt)
-                        return response(target, f"observations/{repeat}", samples.summary(issued, entry=target.entry))
+                        return response(target, f"observations/{repeat}", samples.summary(issued, entry=target.entry, cues=cues))
                 if edit_receipt is not None and (receipt := samples.published_receipt(edit_receipt, output)):
                     issued = edit_samples.issued(run, target, edit_key, receipt)
                     samples.finish_receipt(receipt)
@@ -543,9 +573,12 @@ def collect(args, *, batch=None):
                 raise WorkshopError("이미 있는 관찰 자료입니다. 다시 요청하세요.")
             if evidence is not None:
                 coverage.register(run, target.task, result, evidence, bundle, output)
+                if hasattr(target, "window"):
+                    current.task["listening_batch"]["issued"].append(result["evidence_id"])
+                    write_json(run_dir(run) / "run.json", record)
             elif edit_receipt is not None:
                 edit_samples.register(edit_receipt, bundle, result, output)
             else:
                 os.rename(bundle, output)
-    value = samples.summary(result, entry=target.entry) if overview else result
+    value = samples.summary(result, entry=target.entry, cues=cues) if overview else result
     return response(target, output.relative_to(target.root).as_posix(), value)

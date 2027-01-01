@@ -20,7 +20,7 @@ from . import (
     protected, render, session, sight,
 )
 from .core import (
-    ROOT, WorkshopError, begun, confirm, creative, inside, is_personal, making, modern, only_user,
+    ROOT, V8_CONTRACTS, WorkshopError, begun, confirm, creative, inside, is_personal, making, modern, only_user,
     Busy, ExecutionError, WorkflowIssue, balanced, declared, single, worded,
 )
 
@@ -65,7 +65,7 @@ class Parser(argparse.ArgumentParser):
         if not new and "--run" in sys.argv and sys.argv[1:2] and sys.argv[1] in (
                 "pilot", "preview", "neutral", "master", "task"):
             with contextlib.suppress(IndexError, OSError, WorkshopError):
-                new = declared(sys.argv[sys.argv.index("--run") + 1])["workshop_contract"] == "1.5"
+                new = declared(sys.argv[sys.argv.index("--run") + 1])["workshop_contract"] in V8_CONTRACTS
         if new:
             self.print_usage(sys.stderr)
         self.exit(1 if new else 2, f"중단: {what} {self.prog} --help로 확인하세요.\n")
@@ -109,25 +109,26 @@ def parser():
         choice.add_argument("--rev")
         choice.add_argument("--candidate")
 
-    commands.add_parser("session", help="Run 없이 현재 Orca Coordinator의 Codex 턴 확인")
-    item = command("start", "v1.5. 새 작품 열기 또는 기존 1.4 이상 재개")
+    chat = commands.add_parser("session", help="Run 없이 현재 Orca Coordinator의 Codex 턴 확인")
+    chat.add_argument("--inherit", action="store_true", help="시작 대화의 실제 모델·추론 강도 확인")
+    item = command("start", "v1.6. 새 작품 열기 또는 기존 1.4 이상 재개")
     item.add_argument("--workflow", choices=["v8"], help="새 Run은 v8 필수. 재개는 생략")
     item.add_argument("--restart", metavar="OLD", help="같은 작품을 새로 만들 때 앞선 Run의 ID")
     item.add_argument("paths", nargs="*", metavar="PATH", help="사용자가 지정한 파일이나 폴더")
     item = command("task", "작업 배정, 결과, 사용자 결정 기록. 빼면 현재 상태")
     query = item.add_mutually_exclusive_group()
     query.add_argument("--file", help="Run 폴더의 tasks/ 안에 둔 JSON 파일")
-    query.add_argument("--metrics", action="store_true", help="v1.5 경과 시간과 사용량")
-    query.add_argument("--budget", action="store_true", help="v1.5 owner의 전달 시각과 남은 제작 시간")
-    query.add_argument("--analysis", help="v1.5 owner의 활성 분석 근거 ID")
+    query.add_argument("--metrics", action="store_true", help="v8 경과 시간과 사용량")
+    query.add_argument("--budget", action="store_true", help="v8 owner의 전달 시각과 남은 제작 시간")
+    query.add_argument("--analysis", help="v8 owner의 활성 분석 근거 ID")
     item.add_argument("--cuts", nargs="+", help="--analysis에서 이 컷들의 트랙만 반환")
     item.add_argument("--pending", action="store_true", help="--analysis에서 미결 컷만 묶어 반환")
     item.add_argument("--compact", action="store_true", help="--metrics 합계 또는 --pending 사유별 컷 목록만 표시")
-    item = command("coverage", "v1.5 owner의 전체 조사 현황")
+    item = command("coverage", "v8 owner의 전체 조사 현황")
     item.allow_abbrev = False
     item.add_argument("--compact", action="store_true", help="원본 재검사 없이 채택 기록의 미결 건수만 조회")
     for name in ("face-track", "snapshot"):
-        item = command(name, "v1.5 활성 감독의 편집 스냅샷 및 선택 구간 가림 분석")
+        item = command(name, "v8 활성 감독의 편집 스냅샷 및 선택 구간 가림 분석")
         item.allow_abbrev = False
         item.add_argument("--task", required=True)
         item.add_argument("--edit", action="store_true", required=True)
@@ -144,10 +145,10 @@ def parser():
     item.add_argument("--sound", action="store_true", help="음량 추이 포함")
     item.add_argument("--transcribe", action="store_true", help="--sound 구간만 한국어로 전사")
     item.add_argument("--audio", action="store_true", help="--sound 구간의 WAV. 전달 도구를 확인한 세션만")
-    item.add_argument("--overview", action="store_true", help="v1.5 표본 모음 한 장과 대사·음량 요약")
+    item.add_argument("--overview", action="store_true", help="v8 표본 모음 한 장과 대사·음량 요약")
     item.add_argument("--seen", nargs="+", help="본편 감독이 이번 배정에서 이미 본 원본 근거 ID")
     item.add_argument("--changes", action="store_true", help="채택한 기준 판과 같은 원본 표본은 모음에서 참조")
-    item = command("survey", "v1.5 배정의 지정 원본 또는 편집을 시간순으로 나눠 관찰", span=True)
+    item = command("survey", "v8 배정의 지정 원본 또는 편집을 시간순으로 나눠 관찰", span=True)
     item.allow_abbrev = False
     item.add_argument("--task", required=True)
     target = item.add_mutually_exclusive_group(required=True)
@@ -200,11 +201,11 @@ def parser():
     item.add_argument("--release", action="append", help="v1.1~v1.3 필수")
     item.add_argument("--request", help="v1.4 필수. 글을 맡긴 요청 ID")
     item = command("pilot", "Pilot 미리보기")
-    item.add_argument("--profile", help="v1.5 pilot 또는 micro")
+    item.add_argument("--profile", help="v8 pilot 또는 micro")
     item.add_argument("--candidate", required=True)
     bound(item)
     item = command("preview", "revision 전체 미리보기")
-    item.add_argument("--profile", help="v1.5 balanced 또는 conform")
+    item.add_argument("--profile", help="v8 balanced 또는 conform")
     item.add_argument("--height", type=int, help="balanced만 540 또는 360")
     item.add_argument("--fps", help="balanced만 25 또는 25/2")
     item.add_argument("--rev", required=True)
@@ -635,7 +636,7 @@ def main():
     try:
         alone = False
         if args.command in ("preview", "pilot", "neutral", "master") or new:
-            selected = declared(args.run)["workshop_contract"] == "1.5"
+            selected = declared(args.run)["workshop_contract"] in V8_CONTRACTS
             if not selected and (new or getattr(args, "profile", None) is not None or
                                  getattr(args, "height", None) is not None or
                                  getattr(args, "fps", None) is not None):
@@ -655,7 +656,10 @@ def main():
                     result = direct(args)
             return report({"status": "ready", **result})
         if args.command == "session":
-            result = session.current()
+            result = session.current(inherit=args.inherit)
+            if args.inherit:
+                result.update(session.capabilities(result))
+                result["supported"] = result["local_analysis"] and production.START_CONTRACT == production.SELECTIVE
         elif args.command == "start":
             result = production.start(args.run, args.paths, args.restart, args.workflow)
         elif args.command == "task":

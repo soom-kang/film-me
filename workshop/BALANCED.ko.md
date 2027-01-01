@@ -1,6 +1,10 @@
-# Workshop 1.5 · Balanced Preview
+# Workshop 1.6 · Balanced Preview
 
-[English](BALANCED.md) · **한국어** · [Workshop 명세](README.ko.md) · 1.5.7
+새 작품은 [1.6 변경 사항](#계약-16)을 먼저 적용한다. 1.5.7의 전송·청취·출력 조건은 기존 작품에만 적용한다.
+
+**로컬 1.6.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. 시작·청취·전달은 1.6 절을 우선한다.
+
+[English](BALANCED.md) · **한국어** · [Workshop 명세](README.ko.md) · 1.6.0
 
 작품을 시작한 Coordinator 세션(owner)이 제작 명령을 실행하고 결정을 기록합니다. 감독은 배정된 편집표를 쓰고 분석을 요청합니다. 사용자는 채팅에서 진행합니다. 이 장에서 `workshop`은 Film Me 루트의 `.venv/bin/python -m workshop`입니다. 예시 ID와 경로는 실제 기록으로 바꾸고 각 인계가 끝난 뒤 다음 명령을 실행하세요.
 
@@ -72,6 +76,8 @@ Film Flow와 Film Me `1.5.7`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 
 5. 기존 `target`과 `evidence`에 [글자가 움직일 계기](EFFECTS.ko.md#kinetic-type)와 확인할 장면을 적습니다. 두 감독에게 같은 사건에서 발화 강조와 움직임, 뒤늦은 반응, 도착 소제목에서 고정 핀으로 넘어가는 순서를 공통으로 전합니다. 본편에서 부제가 새 맥락을 더하면 메인 타이틀 뒤에 띄웁니다. `balanced`와 `conform`의 이야기 연결 요구에는 부제·소제목·풍경·회고가 앞뒤 상황을 어떻게 잇는지 적고 `effect`를 생략합니다.
 6. 1.5.7에서 최초 조사를 마치고 양쪽 배정 전, 화자의 근거와 말이 비는 시간이 함께 있으면 `diary`를, 표정 변화·손짓·짚을 대상이 보이면 `reaction`을 양쪽에 각각 필수로 넣습니다. 공통 순간 ID와 계기는 `target`에, 확인할 대상은 `evidence`에 씁니다. 적용할 전편 두 단계에도 유지합니다. Brief를 고치면 최초 요청 시각을 유지하고 새 판을 기록합니다. 근거 없는 기본 항목은 제외 사유를 남기고 명시적 필수 요구는 허용된 다른 순간을 찾아도 해결되지 않으면 해당 인계를 보류합니다.
 7. `effect`가 `reaction`인 요구에만 선택 필드 `reaction_kind`를 붙일 수 있습니다. 값은 `shake`, `impact`, `arrow`, `ring` 중 하나입니다. 여러 종류가 필수면 ID를 나눕니다. 생략하면 각 감독이 [네 종류](EFFECTS.ko.md#cut-accents) 중에서 고릅니다. 필수 본편 합성은 별도 이야기 요구로 둡니다.
+
+본편 전환 시 사용자가 두 번째 트랙을 제외한 판에는 별도로 [첫 소리 트랙 제한](COVERAGE.ko.md#first-audio-only)을 기록하고 현재 청취 범위를 다시 조회합니다.
 
 <a id="sound-tails"></a>
 
@@ -244,3 +250,27 @@ owner가 `action=extract`에 고유 `id`, `purpose`, `task`, `place`, `profile`,
 일반 화면 구간이 60프레임을 넘고 FFmpeg가 244로 종료하면 Workshop은 그 구간만 60프레임 이하의 조각으로 나눠 한 번 다시 처리합니다. 별도 장면 합성이나 그림 장식이 겹치면 자동으로 나누지 않습니다. 편집표와 소리 믹스는 그대로 둡니다. 관찰·구간 추출·프리뷰·Master의 `recovered_segments`에 남은 `joins`를 해당 출력에서 대조합니다. `segment_failed`이면 실패한 프레임 범위와 오류를 확인하고 성공한 편집과 출력을 보존합니다. 전체 지표의 `attempts`에서도 Master의 복구 연결점을 볼 수 있습니다.
 
 v8 상태 명령은 JSON 결과와 종료 코드를 함께 읽습니다. `0 ready`는 그 명령 범위에 한합니다. 새 구문 오류는 코드 1입니다. JSON이 없는 사용법 오류를 `review`로 읽지 않습니다. `2 review`는 판단을 보완합니다. `3 blocked`는 거부된 방향 선택을 포함해 범위, 입력, 규격 또는 결정을 바로잡습니다. `4 failed`에는 영구 오류도 포함됩니다. 확인된 일시적 로컬 오류만 원인을 해소하고 배정이 유효할 때 한 번 재시도합니다. `5 unknown`은 중복 작업을 금합니다. 인코딩 재시도에는 새 시도 번호와 유효한 승인 2가 필요합니다. 바뀐 승인 조건을 새 시도로 우회하지 마세요. 새 판을 쓰기 전에 [복구 안내](../docs/recovery.ko.md)를 확인하세요.
+
+<a id="palette-4"></a>
+
+## 계약 1.6
+
+1.6의 targets_by_finished_minutes는 비어 있다. 현재 방향 선택부터 해당 방향의 첫 balanced 전편 전달까지는 preview를 읽는다. reviewed_at은 전달된 파일의 검토 시각이다. 첫 시안 두 편의 전달 목표는 별도로 90분이다.
+
+방향 결정에 시간대를 포함한 사용자 메시지 시각 message_at을 남긴다. 최신 micro 또는 micro가 없을 때 pair의 실제 전달 시각이 기록됐다면 그보다 이를 수 없다. 승인 후 준비된 사건만 병행하고 최종 편집표의 모든 필수 구간을 채택 전에 확인한다. snapshot의 change_set과 joins를 보고 인접 발화까지 고친다. 같은 시각을 함께 열어도 대상마다 checks와 story_checks를 남긴다.
+
+verified의 output_audio에는 target, 파일 index(0부터), id, 별도 전송 허가 decision_ref, 해당 파일 sha256, recipient(진행자 모델과 추론 강도를 공백 하나로 구분)를 보낸다. target.kind별 식별자는 render(place, profile, render_id), extract(extract_id), pair(pair_id), master(rev, attempt)다. 인코딩본 이후 detail 순서, 익명본은 A와 B 순서다. 직접 들은 뒤 output_listening에 target, index, id, heard=true, item(tool_call_ref, response_ref, block_index)을 기록한다. 새 id로 다음 미결을 이어간다. 수신 불명은 보류하고 호스트가 미전달을 확정한 경우에만 재발급한다. 트랙이 없으면 사전에 brief.silent_outputs에 기록한 해당 profile 또는 pair, extract, master의 무음 승인 참조와 silent_decision이 같아야 한다. 미결이 없으면 기존 output 확인을 마치고 전달 직전 delivery_ready에 target과 파일별 screen_refs를 제출한다. 익명 사본과 Master에도 이 절차를 적용한다. 실제 전달 뒤 shown에 value.delivered_at을 반드시 기록한다.
+
+### 팔레트 4
+
+1.6은 인계 최상위 다섯 필드를 유지한다. 각 Beat에 trigger와 intent(각각 표시 가능한 1~120자), intensity(L1 풍경과 여운, L2 일상, L3 반응 강조, L4 예능)를 추가한다. 정적에도 근거를 남긴다. phrases에는 자막 ID를 지정하고 kinetic으로, 강조가 있으면 caption으로도 연결한다. camera는 zoom으로 연결한다. retime에는 kind, cut_id, 시작부터 원속도 복귀 첫 프레임을 포함하는 전역 반열린 frames를 쓴다. 전후와 움직임을 확인한다. 큰 스냅샷 응답은 change_counts, join_count, report를 준다. 반환된 report 경로에서 change_set과 joins를 읽는다. 되돌린 경우에도 직전 스냅샷 또는 같은 세션의 유효한 기준본과 비교해 자동 배치된 자막 위치와 공통 스타일, 인접 컷도 알려 준다. 필수 확인은 유지한다.
+
+방향 결정 시 선택한 시안 또는 일치하는 micro의 style_basis를 기록한다. 혼합 요소를 존중하며 유사한 순간을 대조한다. pair와 balanced의 delivery_ready에는 screen_refs 순서로 direction_reviews를 추가한다. 각 객체에는 실제 파일 시각을 적은 진행자 메모 ID인 pace_ref, reaction_ref, type_camera_ref와 decision=retain이 필요하다. 결함을 먼저 고친다. A와 B는 익명을 유지한다. balanced에는 pilot_match_ref 및 audience_task(같은 렌더와 해시, 완료·채택) 또는 owner_reason(다른 렌더는 later_revision, 미배정은 unavailable, 진행 중은 pending, 만료·취소·실패는 failed, 채택 전 권한 제한은 restricted) 중 하나를 추가한다. 어느 경우든 진행자가 직접 확인한다. 최초 full_ready에만 Audience를 초대하고 늦은 답을 기다리지 않는다. 판단 기록에 자동 채점이나 승인 효력은 없다.
+
+### 1.6 출력 검수 방식
+
+local에서는 대상별 output_status로 파일을 확인한다. 실제 인코딩된 파일별로 대사 경계·동기·무음·피크·연결부와 기준 효과음의 시각 및 형태를 대조한다. 결함이나 기술 근거 누락은 보류한다. 기술 검수만 마쳤다면 output_review에 target, index, sha256, 시각별 note_ref와 heard_all=false를 적는다. Workshop은 트랙 연속성과 디코딩을 확인한다. 실제 전편을 들었을 때만 heard_all=true와 playback_ref를 쓴다. 다른 파일의 검수는 재사용하지 않는다. 승인된 트랙 부재에도 output_listening의 silent_decision이 필요하다. 해당 파일을 청취했다고 기록하지 않는다. output_track_missing이면 필수 소리를 복원한 새 파일을 검수한 뒤 전달한다.
+
+technical=true, reviewed=false, listening_pending=true에서 ready는 다음 검사로 진행할 수 있다는 뜻이다. story_checks에서 listening 대상의 모든 창과 파일 번호를 유지하고 해당 창은 method=technical, result=listen_pending으로 제출한다. 시각 검사와 다른 기술 검사는 그대로 유지한다. checks에서는 효과음 시점과 형태가 확인되고 믹스 취향만 남았을 때만 technical / listen_pending을 쓴다. 청취 완료로 표시하지 않는다. 해당되는 output 확인 뒤 delivery_ready에 screen_refs와 필요한 direction_reviews를 넣는다. 전달 시 미청취 파일 번호를 밝히고 익명 선택·balanced 피드백·conform 승인에 청취 의견을 함께 받는다. 비공개 시안은 공개하지 않는다. 실제 전달 후 shown을 기록한다. 최종 수락에는 최신 Master 전체를 보고 들었다는 사용자 확인이 필요하다. verified 출력은 수신 증명을 유지한다.
+
+output_status에서 같은 해시의 파일에 한해 실패한 시간 측정을 한 번 다시 시도한다. invalid_clock이 계속되면 파일 목록은 제공하고 전달은 보류한다. 사용자가 실제 전달된 최신 Master 전체를 보고 들었다고 확인하면 decide의 decision=final에 실제 메시지 user_ref, watched_all=true, heard_all=true를 넣는다. 사전에 승인된 트랙 부재에만 heard_all="not_applicable"을 쓴다.

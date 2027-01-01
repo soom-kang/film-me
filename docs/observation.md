@@ -1,6 +1,6 @@
 # Reading an observation
 
-**English** · [한국어](observation.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
+**English** · [한국어](observation.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.6.0
 
 Start a v8 survey of explicitly assigned sources with `survey --assigned --compact`. Read sheets in time order and use `observe` to narrow down unclear dialogue or reactions. Initial owner observations, Audience and permitted WAV requests use `observe`. Contract 1.4 retains its original `observe` procedure. See [coverage](../workshop/COVERAGE.md#ranges) for linking source evidence to keep and drop decisions.
 
@@ -14,7 +14,11 @@ In commands below, `workshop` stands for `.venv/bin/python -m workshop` at the F
 
 <a id="listening"></a>
 
-## Listening before editing
+## Listening in 1.6.0
+
+Analyze the full requested scope. In local selective mode listen to uncertain exchanges and linked reactions. For `full`, hear the entire scope before editing.
+
+### Existing 1.5.7 films
 
 Palette 3 requires listening across the permitted scope before editing. Start with the shared event for a Pilot-only request or all permitted tracks for a full film. One authorized listener follows adjacent windows in source order and notes tails, replies, laughter, overlap and ambience. Compare the permitted PTS with actual returned audio and the listener’s recorded spans. A transcript, meter or issued WAV cannot complete this step.
 
@@ -91,4 +95,8 @@ Frames never equal continuous playback, and created files never prove inspection
 
 ## Keep reading
 
-[What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/observation.md) · [Inputs each session can open](models.md) · [Moment notes](../style/MOMENT.md) · [Workshop CLI and edit.json](../workshop/README.md)
+[What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/observation.md) · [Inputs each session can open](models.md) · [Moment notes](../style/MOMENT.md) · [Workshop CLI and edit.json](../workshop/README.md)
+
+## Contract 1.6
+
+Transcripts and levels guide editing. Record actual local playback separately. Count only issued audio with matched returns and listening notes as verified AI hearing. [Integration](../workshop/README.md)

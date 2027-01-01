@@ -21,11 +21,13 @@ from functools import lru_cache
 from pathlib import Path, PurePosixPath
 
 ROOT = Path.cwd().resolve()
-ENGINES = {"1.0": "3", "1.1": "4", "1.2": "5", "1.3": "5", "1.4": "6", "1.5": "7"}
+ENGINES = {"1.0": "3", "1.1": "4", "1.2": "5", "1.3": "5", "1.4": "6", "1.5": "7", "1.6": "7"}
 # New films use the latest paired Skill. Existing seals retain their original patch version.
 SINGLE = "1.4"
 BALANCED = "1.5"
-DIRECT_CONTRACTS = (SINGLE, BALANCED)
+SELECTIVE = "1.6"
+V8_CONTRACTS = (BALANCED, SELECTIVE)
+DIRECT_CONTRACTS = (SINGLE, *V8_CONTRACTS)
 SINGLE_SKILLS = ("1.4.0", "1.4.1")
 BALANCED_SKILLS = ("1.5.0", "1.5.1", "1.5.2", "1.5.3", "1.5.4", "1.5.5", "1.5.6", "1.5.7")
 # Only a paired release can opt in. The sealed Run version selects the palette.
@@ -35,6 +37,13 @@ CONTRACTS = {number: {"skill_version": SINGLE_SKILLS[-1] if number == SINGLE els
              for number in ("1.1", "1.2", "1.3", SINGLE)}
 CONTRACTS[BALANCED] = {"skill_version": BALANCED_SKILLS[-1], "workflow": "v8",
                        "workshop_contract": BALANCED, "engine": ENGINES[BALANCED]}
+CONTRACTS[SELECTIVE] = dict(CONTRACTS[BALANCED], workshop_contract=SELECTIVE, skill_version="1.6.0")
+
+
+def selective(record):
+    return all(record.get(k) == v for k, v in CONTRACTS[SELECTIVE].items())
+
+
 # v1.1 동결본에 봉인한 값. Run마다 다른 값은 contract_fields(run)로 읽는다.
 CONTRACT = CONTRACTS["1.1"]
 # private에서 사용자가 적는 실작 허용 기록과, 그 기록을 확인한 뒤 Workshop이 남기는 v1.2 계약 표시.
@@ -135,7 +144,7 @@ def run_dir(run):
 
 
 def supports_story(record):
-    return (record.get("workflow") == "v8"
+    return selective(record) or (record.get("workflow") == "v8"
             and record.get("workshop_contract") == BALANCED
             and record.get("engine") == ENGINES[BALANCED]
             and record.get("skill_version") in STORY_SKILLS
@@ -183,7 +192,7 @@ def contract_header(data):
     """동일한 바이트에서 선언 필드만 공유한다. 작업과 제한, 확인 기록은 매번 장부에서 읽는다."""
     record = parse_json(data, "run.json")
     return {k: record[k] for k in ("run", *FOUNDING, "skill_version", "workflow",
-                                    "workshop_contract", "engine", "mode") if k in record}
+                                    "workshop_contract", "engine", "mode", "coordinator") if k in record}
 
 
 def header(run):
@@ -203,7 +212,7 @@ def direct_record(run):
     directory, record = run_record(run)
     fields = declaration(directory, record)
     if fields["workshop_contract"] not in DIRECT_CONTRACTS:
-        raise WorkshopError("이 명령은 계약 1.4와 1.5에서만 씁니다.")
+        raise WorkshopError("이 명령은 계약 1.4와 v8에서만 씁니다.")
     started(directory, record, fields)
     return directory, record
 
@@ -229,7 +238,7 @@ def single(run):
 
 
 def balanced(run):
-    return contract(run) == BALANCED
+    return contract(run) in V8_CONTRACTS
 
 
 def started(directory, record, fields):
@@ -241,6 +250,13 @@ def started(directory, record, fields):
         raise WorkshopError("시작을 마치지 않은 Run입니다. start로 먼저 만드세요.")
     sealed = parse_json(read_bytes(home / SEAL, "계약 표시"), "계약 표시")
     wanted = {"run": directory.name, **fields, **{key: record.get(key) for key in FOUNDING}}
+    if fields["workshop_contract"] == SELECTIVE:
+        lead = record.get("coordinator")
+        if (not isinstance(lead, dict) or set(lead) != {"agent", "model", "effort", "orca_session",
+                "thread", "start_turn", "evidence_source"} or lead["agent"] != "codex"
+                or not worded(*lead.values()) or lead["orca_session"] != wanted["owner"]):
+            raise WorkshopError("Coordinator 시작 근거가 없거나 다릅니다.")
+        wanted["coordinator"] = lead
     if sealed != wanted or not worded(sealed["owner"], sealed["work"]):
         raise WorkshopError("계약 표시가 run.json과 다릅니다. 기록을 고쳐 맞추지 말고 owner가 확인하세요.")
     if sealed["workspace"] != str(ROOT):

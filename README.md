@@ -1,21 +1,25 @@
 # Film Me
 
-**English** · [한국어](README.ko.md) · [Explore the guides](docs/README.md) · 1.5.7 · [v1.5.7 release notes](docs/updates-v1.5.7.md)
+**English** · [한국어](README.ko.md) · [Explore the guides](docs/README.md) · [Changelog](CHANGELOG.md) · [v1.6.0 release notes](docs/updates-v1.6.0.md) · [v1.6.0 release](https://github.com/soom-kang/film-me/releases/tag/v1.6.0)
 
 **Film Me makes Korean travel and everyday vlogs on your Mac.** It reads the originals without modifying them and renders the Pilot, full preview and final `master.mp4` locally.
 
-Film Me 1.5.7 pairs with Film Flow `1.5.7`, workflow `v8`, Workshop contract `1.5` and engine `7`. Keep existing films on their original versions, owner, sessions and workspace.
+## Starting a film with 1.6.0
 
-Install [Film Flow v1.5.7](https://github.com/soom-kang/film-flow/releases/tag/v1.5.7) for **palette 3**. Reconstruct the story from dialogue and travel clues when files arrive out of order. Pin verified public names and addresses at major stops and combine [expressive words, zooms and graphics](workshop/EFFECTS.md#story-lettering) with reactions.
+Follow [setup](docs/getting-started.md) with sibling `film-flow` and `film-me` 1.6.0 directories. Film Me’s `.agents/skills/film-flow` links to the adjacent Skill. New films use workflow v8, Workshop contract 1.6, engine 7 and palette 4. [Resume older films](docs/recovery.md) with their original versions and sessions.
 
-**[Listen before editing](workshop/BALANCED.md#story-scope).** For Pilots alone, cover the entire shared event. For a full film, cover all permitted source sound. On expansion, hear the remaining intervals first. Hold editing without permission or if the Coordinator cannot verify actual audio returns. Installation grants no permission to send audio.
+- **Direction** starts with [natural conversation and travel (C)](docs/creative-direction.md#palette-4). For a genuine reversal or laugh, move up to D. Animate the turning phrase, punch in on the expression and return to the shared laugh.
+- **Listening** defaults to `local` for both source and output, with a `selective` policy. Analyze the entire requested scope and listen to ambiguous exchanges and linked reactions. Keep full listening for `full`. The current Orca adapter cannot confirm `verified` receipts, so those requests pause.
+- **Review** each file separately. Disclose files that have passed technical review but remain unheard. Watch and listen to the latest Master in full before accepting it.
 
 <a id="how-a-film-is-made"></a>
 <a id="set-up-a-mac"></a>
 
 ## Alone and with Film Flow
 
-Workshop reads footage and composites `edit.json` locally. With `$film-flow` in Orca, the verified `gpt-6.3-astra xhigh` Coordinator explains that needed scenes and audio may reach production model providers and applies your restrictions before observation. You make three decisions in chat. Choose direction from two anonymous edits of the same event, approve the full 720p screening together with its 1080p details, then accept the actual Master.
+Workshop reads the originals and composites `edit.json` locally. In Orca, choose an anonymous Pilot, approve the 720p screening with its 1080p details and accept the final file in chat.
+
+The active Orca main chat must match the project. Include restrictions in your first request because permitted frames and transcripts may reach model providers. Local mode sends no source WAV or PCM.
 
 Plan up to two hours for a finished ten-minute film. Aim for four hours with a five-hour ceiling for a one-hour film. The [time budget](workshop/BALANCED.md) includes waits and retries from the initial request to Master delivery. Actual time depends on footage, hardware and model availability.
 
@@ -78,4 +82,4 @@ Never create or restore validation or test code. The [same rules](AGENTS.md) app
 
 ## Film Flow
 
-[What Film Flow directs](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/architecture.md) · [Working with Film Me](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/film-me.md) · [From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/workflow.md) · [Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/models.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/observation.md) · [Operating skills](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/skills.md)
+[What Film Flow directs](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/architecture.md) · [Working with Film Me](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/film-me.md) · [From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/workflow.md) · [Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/models.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/observation.md) · [Operating skills](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/skills.md)

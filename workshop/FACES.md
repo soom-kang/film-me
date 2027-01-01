@@ -1,4 +1,8 @@
-# Face masks in Workshop 1.5
+# Face masks in Workshop 1.6
+
+For new films apply [1.6 changes](#contract-16) first. Keep 1.5.7 transport, listening and delivery rules for their original Runs.
+
+**Local 1.6.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. The 1.6 sections override earlier setup, listening and delivery rules.
 
 [한국어](FACES.ko.md) · [Workshop CLI](README.md)
 
@@ -104,3 +108,7 @@ An internal `mask_check` analyzes the touched layers and hashes their sources, i
 - [YuNet upstream](https://github.com/ShiqiYu/YuNet) and [OpenCV Zoo export](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) are separate sources. The selected local export is `cache/models/face_detection_yunet_2023mar.onnx`, SHA-256 `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4`. Retain the MIT notice in `cache/models/yunet-LICENSE` with any authorized copies.
 - Local `cache/models/yunet-approved.json` must match the approved `sha256`, `opencv` runtime and `approved: true`. An unavailable runtime or mismatched model leaves manual placement available. Workshop performs no download. Reassess compatibility, provenance and redistribution terms before updating these pins.
 - Keep `private/cache/faces/` and `private/face_tracks/` local. No facial embeddings or thumbnail archive are produced. Owner-only notes refer to source positions. Keep frozen coordinates and settings for reproduction. Only rebuildable caches are candidates for later cleanup.
+
+## Contract 1.6
+
+Group pending cues by role and reason within one revision. Retain each individual identity and interval decision.

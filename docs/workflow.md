@@ -1,6 +1,8 @@
 # Files across the nine stages
 
-**English** · [한국어](workflow.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
+**Local 1.6.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. The 1.6 sections override earlier setup, listening and delivery rules.
+
+**English** · [한국어](workflow.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.6.0
 
 <a id="the-harbor-film"></a>
 <a id="one-message"></a>
@@ -19,7 +21,7 @@
 <a id="observation-and-comparison"></a>
 <a id="graphics-and-changes"></a>
 
-Film Flow and Film Me `1.5.7` use workflow `v8`, Workshop contract `1.5` and engine `7` in the selected workspace. Users give goals, limits and three decisions in chat. The original Coordinator runs [Workshop](../workshop/BALANCED.md). Originals stay read-only. Each assigned folder has one writer. Work below is relative to `work/film-flow/RUN_ID/` unless noted.
+Film Flow and Film Me `1.6.0` use workflow `v8`, Workshop contract `1.6` and engine `7` in the selected workspace. Users give goals, limits and three decisions in chat. The original Coordinator runs [Workshop](../workshop/BALANCED.md). Originals stay read-only. Each assigned folder has one writer. Work below is relative to `work/film-flow/RUN_ID/` unless noted.
 
 <a id="accounting"></a>
 
@@ -48,10 +50,10 @@ For long films also report tokens and elapsed time per permitted source hour. Om
 | --- | --- | --- |
 | 1 Brief | Request, time, authorized footage and limits | `brief.md`, initial `listening_scope`, transfer notice, restrictions and versioned requirements. Distinguish [teaser, title and story](creative-direction.md#opening) from individual effects. |
 | 2 Ingest | Source paths | `sources.json` and local content revisions. Keep each unreadable allowed file pending until repaired or explicitly excluded. |
-| 3 Discover | Assigned observations | Find triggers, delayed reactions, travel and wordless scenes. Link evidence and gaps in `coverage.json`. For Pilots alone hear the shared event. For a full film hear all permitted sound. Other picture research can proceed in parallel. |
+| 3 Discover | Assigned observations | Find triggers, delayed reactions, travel and wordless scenes. Link evidence and gaps in `coverage.json`. Analyze the full requested scope. In local selective mode listen to uncertain exchanges and linked reactions. For `full`, hear the entire scope before editing. Other picture research can proceed in parallel. |
 | 4 Story | One event and ordered key moments | When `listen_status` is ready for both assignments, give both Directors the same permitted inputs and times for question, reply and reaction. Keep private preferences and the other cut out. |
 | 5 Pilot | `edit.json`, `story.md`, `handoff.json` under `pilot/NAME/` | Check each output, then show two anonymous copies with a timetable. Record the selected direction as Approval 1. |
-| 6 Edit | Chosen direction and full survey | On expansion, cover any remaining sound first. The selected Director records keep and drop decisions in `coverage.json` and `moments.md`, then places cuts in `revisions/r01/edit.json`. Link teaser payoffs, evidence for diary lines over scenery and effect opportunities in `story.md`. |
+| 6 Edit | Chosen direction and full survey | On expansion, check user [track exclusions](../workshop/COVERAGE.md#first-audio-only) and listening grants separately and apply the same listening policy to the remaining scope. The selected Director records keep and drop decisions in `coverage.json` and `moments.md`, then places cuts in `revisions/r01/edit.json`. Link teaser payoffs, evidence for diary lines over scenery and effect opportunities in `story.md`. |
 | 7 Polish | Checked edit, sound and masks | Adopt the result. Confirm the full `balanced` file for feedback after all allowed footage has been reviewed. |
 | 8 Review | Feedback and detail ranges | A changed edit gets a new revision. Approve the delivered 720p `conform` film and all required 1080p details together as Approval 2. |
 | 9 Master | Frozen approval bundle | Accept the latest successful `output/film-flow/RUN_ID/rNN/aNN/master.mp4` as Approval 3. |
@@ -83,4 +85,12 @@ Keep the [v7 stage diagram](figures/workflow.svg) with earlier Runs. Resume each
 
 ## Keep reading
 
-[From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/workflow.md) · [Opening footage](ingest.md) · [Cuts and timing](editing.md) · [Delivery and acceptance](delivery.md)
+[From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/workflow.md) · [Opening footage](ingest.md) · [Cuts and timing](editing.md) · [Delivery and acceptance](delivery.md)
+
+## Contract 1.6
+
+Analyze all authorized footage. Local selective review covers uncertain exchanges and linked events. Verified listening also covers candidates and exclusion samples. Review every delivered file in full. Track the 240-minute goal and 300-minute risk from direction selection to actual delivery of the first checked full preview. [Integration](../workshop/README.md)
+
+For a small local shoot without adopted Scout coverage, each Pilot Director records the same authorized samples independently in coverage.json before the first listening_plan. Include that file in outputs. Each report stays with its assignment. In verified mode include both Pilot IDs and bases in listening_batch even after one is adopted. The adopted edit stays frozen. Request only the working Director’s remaining windows.
+
+Local analysis and listening are separate. Disclose technically checked but unheard files and collect feedback with existing decisions. Final acceptance requires full viewing and listening to the latest Master.

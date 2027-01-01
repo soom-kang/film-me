@@ -146,3 +146,27 @@ def extract(batch, room, bundle, args, size, low, high):
         sound = mix(batch.plan, room, args)
     protected.same_tools(batch.tools)
     return {"picture": picture, "sound": sound}
+
+
+def change_set(previous, current):
+    """Review hints only. A neighbouring cut may share speech, a dissolve or a caption."""
+    old, new = list(previous), list(current)
+    changed = {name for name in previous.keys() | current.keys()
+               if previous.get(name) != current.get(name)}
+    edges = set()
+    for order in (old, new):
+        for index, name in enumerate(order):
+            before = order[index-1] if index else None
+            after = order[index+1] if index+1 < len(order) else None
+            if name in changed:
+                edges.update((before, after))
+    # Moving an intact block changes both the broken joins and the newly adjacent cuts.
+    for a, b in set(zip(old, old[1:])) - set(zip(new, new[1:])):
+        edges.update((a, b))
+    old_pairs = set(zip(old, old[1:]))
+    for a, b in zip(new, new[1:]):
+        if (a, b) not in old_pairs:
+            edges.update((a, b))
+    return {"changed": [name for name in new if name in changed],
+            "removed": [name for name in old if name not in current],
+            "adjacent": [name for name in new if name in edges - changed]}

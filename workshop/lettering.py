@@ -15,7 +15,7 @@ from .core import WorkshopError, cache_dir, file_digest, ready, regular, scratch
 
 # 스타일을 고르지 않은 자막과 지명의 글꼴
 BASIC = "Apple SD Gothic Neo"
-# These presets are sealed only in palette 3. Keep the older lettering signature stable.
+# These presets are sealed from palette 3 onward. Keep the older lettering signature stable.
 PIN_LAYOUT = {"revision": 1, "name": (122, 60), "gap": 8, "ratio": 0.8, "width": 1690}
 ACCENT_LOOK = {"revision": 1, "font": BASIC, "size": 86, "color": "#FFE35A",
                "outline": 5, "margin": 60}
@@ -269,3 +269,79 @@ def phases(style, place, first, last, fps, width, height, *, motion=None, pin=Fa
         else:
             found.append([frame, frame + 1, tags])
     return found
+
+
+DIRECTION_STYLES = {
+    "dialogue": dict(PRESETS["plain"], outline=4),
+    "journal": dict(PRESETS["aside"], color="#FFF4DE", spacing=1),
+    "cinematic": dict(PRESETS["plain"], font_size=68, spacing=7, outline=2),
+    "arrival": dict(PRESETS["place"], bold=True, spacing=1),
+    "response": dict(PRESETS["plain"], font_size=64, outline=5),
+    "comedy": dict(PRESETS["plain"], font_size=72, outline=6, color="#B4F8FF"),
+    "headline": dict(PRESETS["plain"], font_size=84, outline=6, spacing=-1),
+    "whisper": dict(PRESETS["aside"], font_size=38, color="#F0F0F0"),
+}
+
+
+# Palette 4. Each knot is (relative ms, percent size, angle in degrees).
+PHRASES = {
+    "word-reveal": ((0, 86, 0), (120, 100, 0)),
+    "keyword-punch": ((0, 92, 0), (80, 165, 0), (240, 122, 0)),
+    "elastic-pop": ((0, 75, 0), (120, 152, 0), (200, 94, 0), (320, 112, 0)),
+    "slam": ((0, 190, 0), (80, 108, 0), (160, 132, 0)),
+    "shake": ((0, 115, 0), (80, 121, -3), (160, 117, 3), (240, 115, 0)),
+    "oversized": ((0, 125, 0), (120, 220, 0), (280, 185, 0)),
+}
+
+
+def bind_phrases(item, rows, where):
+    """Keep speech intact. A phrase owns styling only, never a new line of dialogue."""
+    if (item.motion or not isinstance(rows, list) or not 1 <= len(rows) <= 12
+            or not item.text.isprintable()):
+        raise WorkshopError(f"{where}: phrases는 전체 움직임 없는 한 줄 자막에 1~12개만 씁니다.")
+    item.phrases = []
+    look = item.style.look if item.style else {}
+    width = settled = 0
+    previous = -1
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != {"text", "at_ms", "preset"}:
+            raise WorkshopError(f"{where}: 구절에는 text, at_ms, preset이 필요합니다.")
+        text, at, name = row["text"], row["at_ms"], row["preset"]
+        if (not isinstance(text, str) or not text.strip() or type(at) is not int or at % 40
+                or at <= previous or (not item.phrases and at != 0)
+                or not isinstance(name, str) or name not in PHRASES):
+            raise WorkshopError(f"{where}: 구절 내용, 프리셋, 0부터 증가하는 40ms 시각을 확인하세요.")
+        text = unicodedata.normalize("NFC", text)
+        keys = PHRASES[name]
+        units = sum(1 if unicodedata.east_asian_width(c) in "WF" else 0.75 for c in text)
+        base = units * look.get("font_size", 54) + len(text) * max(0, look.get("spacing", 0))
+        width += base * max(k[1] for k in keys) / 100
+        settled = max(settled, at + keys[-1][0])
+        item.phrases.append((text, at, name))
+        previous = at
+    if ("".join(t for t, _, _ in item.phrases) != item.text
+            or item.emphasis and not any(item.emphasis == t.strip() for t, _, _ in item.phrases)):
+        raise WorkshopError(f"{where}: 공백 포함 발화 원문과 구절을 맞추고 강조 구절을 분리하세요.")
+    if width + 2 * look.get("outline", 3) > 1680 or settled + 400 > (item.f1 - item.f0) * 40:
+        raise WorkshopError(f"{where}: 최대 구절 폭과 마지막 동작 뒤 400ms 읽기 시간을 확보하세요.")
+    item.settled = item.f0 + settled // 40
+
+
+def phrase_text(item, frame):
+    """Use absolute edit frames even for extracts. Hide each later phrase until its cue."""
+    chunks = [r"{\q2}"]
+    for text, at, name in item.phrases:
+        delta = (frame - item.f0) * 40 - at
+        keys = PHRASES[name]
+        _, size, angle = keys[-1]
+        for (a, left, tilt), (b, right, turn) in itertools.pairwise(keys):
+            if delta < b:
+                part = max(0, delta - a) / (b - a)
+                size, angle = left + (right - left) * part, tilt + (turn - tilt) * part
+                break
+        scale = round(size, 2)
+        alpha = "FF" if delta < 0 else "00"
+        chunks.append(f"{{\\alpha&H{alpha}&\\fscx{scale}\\fscy{scale}\\frz{angle:.2f}}}")
+        marked = item.emphasis == text.strip()
+        chunks.append((ACCENT if marked else "") + escape(text) + (r"{\1c}" if marked else ""))
+    return "".join(chunks)

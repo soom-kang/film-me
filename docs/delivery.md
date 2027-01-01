@@ -1,14 +1,14 @@
 # Finding your final film file
 
-**English** · [한국어](delivery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
+**English** · [한국어](delivery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.6.0
 
-Film Me 1.5.7 delivers one `output/film-flow/RUN_ID/rNN/aNN/master.mp4` at 1080p25 by default. Captions as separate files, chapters and shorter edits are on request.
+Film Me 1.6.0 delivers one `output/film-flow/RUN_ID/rNN/aNN/master.mp4` at 1080p25 by default. Captions as separate files, chapters and shorter edits are on request.
 
 1. Compare the anonymous Pilots at matching moments. Select a base and any elements to borrow from the other cut. An optional combination can clarify that choice before Approval 1.
 2. Give feedback on the full `balanced` file. It can be 540p or 360p at 25 or 12.5 fps. If 12.5 fps skips a text movement or reaction, the Coordinator checks a 25 fps output of the same edit before sharing. Approval 2 applies only to the complete 720p25 `conform` screening with every agreed 1080p25 detail.
 3. Check the resulting Master and accept that exact file in chat for Approval 3. Report any issue with the file and playback time so the Coordinator can find the matching edit and original frame.
 
-The [v7 diagram](figures/delivery.svg) applies to earlier films. See [Workshop 1.5](../workshop/BALANCED.md) for owner commands and delivery records.
+The [v7 diagram](figures/delivery.svg) applies to earlier films. See [Workshop 1.6](../workshop/BALANCED.md) for owner commands and delivery records.
 
 <a id="what-changed"></a>
 <a id="what-needs-a-new-revision"></a>
@@ -115,4 +115,8 @@ In existing notes, record **revision and file · edit time · observation · pro
 
 ## Keep reading
 
-[Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/production.md) · [Workspace and records](workspace.md) · [Recovering a local job](recovery.md)
+[Approvals and revisions](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/production.md) · [Workspace and records](workspace.md) · [Recovering a local job](recovery.md)
+
+## Contract 1.6
+
+Disclose any unheard files after local technical review. Verified mode requires complete listening. Recheck sources and screen evidence before sharing and separate delivery from receipt time. [Integration](../workshop/README.md)

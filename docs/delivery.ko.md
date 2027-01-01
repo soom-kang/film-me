@@ -1,14 +1,14 @@
 # 최종 영상 파일 확인하기
 
-[English](delivery.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.7
+[English](delivery.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.6.0
 
 v8의 기본 납품물은 1080p25 `output/film-flow/RUN_ID/rNN/aNN/master.mp4` 한 편입니다. 별도 자막 파일, 챕터와 짧은 편집은 요청할 때만 만듭니다.
 
 1. 익명 시안 두 편에서 같은 순간을 비교하고 기준 흐름과 다른 시안에서 가져올 요소를 고릅니다. 승인 1 전에 짧은 조합본으로 방향을 확인할 수 있습니다.
 2. `balanced` 전편을 보고 의견을 주세요. 540p 또는 360p에서 25 또는 12.5 fps로 볼 수 있습니다. 12.5 fps에서 빠진 글자 동작이나 표정은 Coordinator가 전달 전에 같은 판의 25 fps 출력에서 확인합니다. 승인 2는 720p25 `conform` 전편과 정한 1080p25 세부 구간을 함께 봤을 때만 받습니다.
-3. 완성된 Master를 확인하고 그 파일을 채팅에서 수락하면 승인 3입니다. 문제가 있다면 파일과 재생 시각을 알려 주세요. Coordinator가 해당 편집과 원본 프레임을 찾습니다.
+3. 전달받은 최신 Master 전체를 보고 들은 뒤 그 파일을 채팅에서 수락하면 승인 3입니다. 문제가 있다면 파일과 재생 시각을 알려 주세요. Coordinator가 해당 편집과 원본 프레임을 찾습니다.
 
-[v7 그림](figures/delivery.ko.svg)은 이전 작품 기준입니다. owner 명령과 전달 기록은 [Workshop 1.5](../workshop/BALANCED.ko.md)를 확인하세요.
+[v7 그림](figures/delivery.ko.svg)은 이전 작품 기준입니다. owner 명령과 전달 기록은 [Workshop 1.6](../workshop/BALANCED.ko.md)를 확인하세요.
 
 <a id="변경-후-다시-진행하기"></a>
 <a id="새-판이-필요한-변경"></a>
@@ -115,4 +115,8 @@ v8의 기본 납품물은 1080p25 `output/film-flow/RUN_ID/rNN/aNN/master.mp4` �
 
 ## 함께 읽기
 
-[승인과 수정](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/production.ko.md) · [작업공간과 기록](workspace.ko.md) · [중단된 로컬 작업 복구](recovery.ko.md)
+[승인과 수정](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/production.ko.md) · [작업공간과 기록](workspace.ko.md) · [중단된 로컬 작업 복구](recovery.ko.md)
+
+## 계약 1.6
+
+로컬 기술 검수 후 미청취 파일을 밝힌다. verified에서는 전량 청취를 요구한다. 전달 직전에 원본과 화면 근거를 다시 확인하고 실제 전달과 접수 시각을 구분한다. [연동 조건](../workshop/README.ko.md)

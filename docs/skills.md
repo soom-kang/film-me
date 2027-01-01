@@ -1,6 +1,6 @@
 # Choosing among 27 project skills
 
-**English** · [한국어](skills.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.5.7
+**English** · [한국어](skills.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.6.0
 
 [Skill index](../workshop/skill-index.json) 1.2.0 lists 27 entries. Use only guidance available in this workspace for the current stage and role. An index entry alone does not establish installation.
 
@@ -22,7 +22,7 @@ Skip procedures that generate validation or test code. The [project rules](../AG
 
 ## Reading the table
 
-In workflow `v8` under Workshop contract `1.5` and engine `7`, invoking a single project Skill inside a Run never delegates work to another agent, grants new permissions, or creates extra approval gates. The calling role applies the guidance directly inside its assigned scope. User chat requests differ from operator and Coordinator Run instructions. Skills marked on request run only when the user asks in chat, and any Skill used outside a Run answers in user chat and writes a new file outside `work/film-flow/` only when the user chooses a save location.
+In workflow `v8` under Workshop contract `1.6` and engine `7`, invoking a single project Skill inside a Run never delegates work to another agent, grants new permissions, or creates extra approval gates. The calling role applies the guidance directly inside its assigned scope. User chat requests differ from operator and Coordinator Run instructions. Skills marked on request run only when the user asks in chat, and any Skill used outside a Run answers in user chat and writes a new file outside `work/film-flow/` only when the user chooses a save location.
 
 All 27 Skills appear once in index `1.2.0` with no duplicate registrations. If a nested guide shares a name, the top-level registered Skill governs. No Skill runs bundled scripts, auto-cuts footage, auto-transcribes, uploads, or publishes.
 
@@ -106,6 +106,6 @@ Next, pick only the Skills required for the current stage and engine, apply thei
 
 ## Keep reading
 
-[Operating skills](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/skills.md) · [Engines and dependencies](engines.md) · [Editing materials](materials.md)
+[Operating skills](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/skills.md) · [Engines and dependencies](engines.md) · [Editing materials](materials.md)
 
 [Project skill index](../workshop/skill-index.json)

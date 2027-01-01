@@ -1,4 +1,8 @@
-# Source evidence and coverage for contract 1.5
+# Source evidence and coverage for contract 1.6
+
+For new films apply [1.6 changes](#contract-16) first. Keep 1.5.7 transport, listening and delivery rules for their original Runs.
+
+**Local 1.6.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. The 1.6 sections override earlier setup, listening and delivery rules.
 
 **English** · [한국어](COVERAGE.ko.md) · [Workshop CLI](README.md) · [Observation guide](../docs/observation.md)
 
@@ -22,6 +26,14 @@ Workshop records pending items before opening individual files. It hashes the en
 - Apply user restrictions before observation or assignment. The `limits` action replaces the whole list. Each source item needs a nonempty `reason`. Use an ID such as `S001` for a confirmed source, or the exact unresolved ID for a whole-item exclusion. For a registered source, `"track":"picture"` or `"track":"sound"` restricts one track. Omitting `track` covers both. Omit `ranges` for the full duration, otherwise use nonempty half-open source millisecond pairs. Restrict each task's picture and sound permissions separately.
 - A Director's `drop` decision still requires evidence and a current source. Only a user's explicit exclusion removes material from the survey.
 
+<a id="first-audio-only"></a>
+
+### Excluding the second audio track for this film
+
+In 1.5.7, after direction selection and only on the user's explicit exclusion of the second audio track for identified revisions, the owner submits a separate `action=limits` with `first_audio_only={run,sources,text}`. Supply the current Run ID, distinct revision labels and the user's exact words. Keep the existing `sources,models,external` unchanged and omit `narrow_task`. Each current revision must have exactly two audio tracks with registered first stream index 1. Check the returned `first_audio_only` list.
+
+The exclusion is bound to this Run, owner, source revisions and content hashes. It survives ordinary limit changes and does not transfer to replacements. Stop affected work and revisit the decision before changing the list or withdrawing the exclusion. Preserve pictures and originals. Other multi-track files remain blocked. Listening and transfer still require a separate grant and binding.
+
 <a id="listening"></a>
 
 ## Listening and interval decisions for palette 3
@@ -35,6 +47,18 @@ Use these actions and fields in 1.5.7. Omit them on 1.5.6 and earlier. Intervals
 5. In the assignment's `moments.md` give each note a unique `### NOTE_ID` heading followed by timing, exchanges, laughter, afterbeats and uncertainty. Add `return_refs` and `note_ref` to each `method=heard` row in `coverage.json`. Submit both files. Count the intersection of the claimed interval and matched returns for that row's source, track and `evidence`, less `unverified`. Issuance, `reviewed`, transcripts and levels alone never increase heard time.
 6. After binding both Pilots and before edit instructions, after the full survey and after repairs, the owner requests `action=listen_status,task=TASK`. A Pilot-only request covers the common assignment. A film or an expansion covers every current source less user exclusions. Only the active selected Director's listening draft augments eligible adopted records. This query never adopts a draft. Start editing on `ready`. Recover only the reported `pending` PTS for `review / listen_required`. Resolve permission, tool or assignment for `blocked / audio_unavailable`. Keep even single samples pending. For [short tails](BALANCED.md#sound-tails) retry once changing only the start. Require user exclusion and refreshed grants for any narrowing.
 7. In explicit `decisions` the Director may add both `start_pts,end_pts` to `range_id,decision,reason`. Keep `keep` or `drop` within assigned observations. Omitting both applies to the valid row. Resolve `decision_conflict` within a revision and `decision_required` in gaps. A newer choice supersedes older ones only over the stated part. Do not copy private listener notes. Complete listening and Director decisions separately before full adoption. Use `coverage --run ID` afterwards to check originals. Reserve `--compact` for progress.
+
+<a id="scout-audio"></a>
+
+### Gemini Scout audio responses
+
+The local `.agents/plugins.json` and `.agents/plugins/filmme` configure `workshop/scout_audio.py` over stdio in the project's virtual environment. It needs no global configuration or network listener. Use it only for a 1.5.7 Gemini Helium Scout.
+
+**Observed host limitation** · With Orca 1.4.327 and Antigravity CLI 1.6.5, the tool appeared after the server started. Only the reference text arrived for a native `audio` block. The host converted an embedded WAV `resource` into a `Resource offloaded` file reference. Neither result established hearing. Do not resend recordings under the same conditions. Require evidence of direct return support before reopening this route, even if the tool is visible and the server has a send record.
+
+1. The Film Flow owner confirms the decision for this Run, recipient and intervals. Include the Run ID in the assignment. Confirm `film_me_listen` in the session's tool list without trial calls. After checking the live Orca session and model, send `audio_tool=film_me_listen` and `audio_scope` together on the existing `update`. Local Orca project search for the Run must uniquely match the bound Scout to a Gemini conversation. Hold on a missing or ambiguous match.
+2. After each authorized sound-only `observe`, the Scout supplies only `run`, `task` and `evidence_id`. Use the alias and purpose alone for any host-required `toolSummary`. The MCP caller conversation, live task, source revision, grant and issued WAV must match. Block 0 contains an embedded `resource` with the actual `audio/wav` bytes. Its URI is a local identifier. Block 1 holds a text reference. Never resend an observation. Stop if audio is missing or only references are available.
+3. The owner compares original response metadata in `private/scout-audio/<evidence_id>.json` with the corresponding tool call and result in the bound session. The references in `item` identify that response and invocation locally. `sent_at` records only a completed stdio write. Hold on delivery failures, errors, uncertain matches or missing hearing evidence. Submit only matched items via `listen_returns`, then give the listener those references. Require adopted evidence and the listener handoff before editing. After interruption reconcile the same task and transmission state first.
 
 <a id="evidence"></a>
 
@@ -53,6 +77,8 @@ Open only the listed files under the returned relative `path`. Record the actual
 Both Pilot sessions must be connected to the same pair and common inputs. Issue matching source observations to both, including additions. Each common moment's PTS and track clock must fall within a successful observation. Use PTS 0 at `1/1000` for a still. Repeat a failed transcription on both sides after repair. Workshop compares the resulting material before anonymous comparison. One local writer prepares a sample bundle for matching source content, version, interval, settings and restrictions. Workshop rechecks the assignment and permissions and issues separate copies and IDs. No worker receives the peer's request, location or reuse statistics. An edit or preview observation cannot serve as a source receipt.
 
 ### Ordered sheets and resuming
+
+For a 1.5.7 picture-only Pilot window issued with `--overview` on just one side, the source revision, range, fps, frame order, times, PTS and every PNG must match. Workshop compares both issuance keys and renders the ordered sheet in memory from the individual PNGs. The resulting bytes must match the peer's issued `sheet.jpg`. A format mismatch with multiple variants for the window or insufficient evidence holds comparison. This never changes issued files or receipts and does not apply to sound, transcripts or mixed requests.
 
 In v8 add `--overview` to `observe` to get one numbered, timed `picture.sheet` for the window. Keep individual PNGs and `observation.json` at the same `path`. Sound summaries return peak 100 ms RMS per second and requested segment times and text. Open individual frames and word times for both sides of a cut, expressions, line endings, masks and small text. Without local OpenCV or NumPy use regular `observe`.
 
@@ -167,3 +193,27 @@ Before a complete report Workshop compares all allowed content again, including 
 ## Earlier contracts and release evidence
 
 Keep 1.4's metadata-only revision reader and the earlier protected source records on their recorded contracts. Never change a Run's version fields or copy approvals. For compatibility, compare the reader's fields and refusal conditions with authorized original records, then verify actual resume in the original installation and workspace with its original owner. Record the versions, environment, time and outcome separately. A static comparison alone leaves real resume unverified and cannot clear the compatibility requirement.
+
+## Contract 1.6
+
+Keep brief listening_scope as pilot or film. listening_policy defaults to selective. Preserve explicit full listening. Collect samples and local transcript and level observations (indirect or mix) across the authorized scope. Recover failed transcripts or obtain an exclusion. Empty transcripts expand the event.
+
+Owner listening_plan takes id, task (Director), revision (initially 0) and events. Events contain id, links, parts and optional expand reason. Each part has versioned source, stream, time_base, start_pts, end_pts, kind (candidate, risk, exclude), reason and optional quiet. Partition permitted audio in event order without overlap. Record no_audio_reason for an empty scope. Register the same common events and links for both Pilots. Include three seconds on each side and extend conversations through reactions. Hear the remaining 30 seconds or less per event, otherwise ten seconds per third. Expand discoveries and revisit links. Resubmit with edit set to the current edit.json SHA-256 after candidate changes. Check listen_status for uncovered use and replacement samples.
+
+listening_batch takes id, listener task, plans mapping Director task IDs to basis, and event. Combine both Pilots for the same event. Use ordered windows with from_ms and to_ms. Actual trimming uses integer PTS. Compare up to 12 windows of at most 30 seconds. Resolve registered_pending through existing references. Recover the same listen_returns request without resending audio. Open Scout work cannot satisfy coverage. Report quota with task, state=waiting and optional resume_at. Use state=resumed only on the original signal. Never poll, switch accounts or resend automatically.
+
+The optional quiet flag is boolean. Linked events must be ready together before editing their connected exchange. Unrelated ready events may proceed after selection under selective listening. During a pause, unresolved windows without an active authorized recipient remain blocked. Recover the current batch only with the same ID and payload. Once replaced, its ID cannot start another batch.
+
+### Local source review in 1.6
+
+This section overrides direct listening requirements only for source_mode=local. Keep listening_scope, local analysis of all permitted inputs, source versions, restrictions, decisions and the same linked event plan for both Pilots. Do not issue audio grants or listening batches. Use candidate for supported moments, risk for ambiguous speech, tone, laughter, overlapping voices, uncertain reaction timing or a consequential sound cue. Do not infer these from text or levels. Empty transcripts and expanded events require review. Under selective, review every flagged event and its connected exchange. Under full, review every event in scope before editing. Never lower a full or explicit verified request.
+
+listen_status returns mode, analyzed_ms, verified_heard_ms (zero locally), reviewed_events, events and pending event IDs with local_playback_required. Ready means editorial readiness. Resolve each pending event through the user's actual local listening to all listed parts. The owner submits source_review with task, current plan basis and nonempty items of event, user_ref (actual message ID), note_ref (timecoded observation) and heard_all=true. Keep the common facts neutral. Reuse only identical review scope and restrictions. Resolve before adoption. Only selective balanced drafts may continue on unrelated ready events. Never log local reviews as heard coverage or invent confirmations. If unavailable, hold affected events. Verified keeps the batch and return checks above.
+
+Before the local film plan exists, coverage reports listening_plan_required. Preserve risk ranges on revision. Once one Pilot is adopted, common_plan_frozen prevents the other from replacing their shared plan. For a small local shoot without adopted Scout coverage, each Pilot Director records the same authorized samples independently in coverage.json before the first listening_plan. Include that file in outputs. Each report stays with its assignment. In verified mode include both Pilot IDs and bases in listening_batch even after one is adopted. The adopted edit stays frozen. Request only the working Director’s remaining windows.
+
+For local Pilot and micro reports use ranges with samples, indirect or mix, or reviewed entries without decisions. Keep the issued observation IDs for story references. A private report cannot establish hearing or replace matching Pilot evidence. In balanced work the selected Director can include their own analysis in the revision report and must still submit decisions and notes. Ledger progress shows draft_analysis while relying on unsubmitted observations. Use listen_status for the current assignment. For verified planning or gaps outside the assignment, adopt authorized Scout or Close look reports first. On analysis_required hold the affected plan without expanding grants.
+
+For local selective planning, inspect the picture, word timing and 100 ms levels once more around ambiguous intervals. Compact source timing_cues suggest peak_ms, peak_word_ms, word_overlap_ms, rise_ms, up to two pauses_ms and words_per_s when available. Use --sound --transcribe on permitted audio. Word overlap refers to transcript clocks only. These are timing hints only. For an empty transcript with confirmed incidental sound and no dependency on speech meaning, put context_ref on the event before registering it. Cite a shared neutral timecoded observation with evidence and reason. Never use this for failed transcription, declared risk, expansion or full listening. If meaning, tone or a critical sound remains uncertain, mark risk and request actual playback of the linked exchange together. Keep independent visible reactions expressive.
+
+In 1.6 record first_audio_only before the first affected plan, even before Director selection. Add only versions for which the user explicitly excluded the second track. When repartitioning, including after limits change, retain each risk and its replies in one connected group. Restore omitted links on linked_context_required.

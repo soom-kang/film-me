@@ -1,6 +1,6 @@
 # 관찰 결과를 읽는 법
 
-[English](observation.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.5.7
+[English](observation.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.6.0
 
 v8의 첫 조사는 명시적으로 배정된 원본을 `survey --assigned --compact`로 살피는 방식이 기본입니다. 화면 모음을 시간순으로 읽고, 대화나 표정이 모호하면 `observe`로 구간을 좁힙니다. 최초 owner 관찰과 Audience, 허용된 WAV 요청에는 `observe`를 씁니다. 계약 1.4는 원래의 `observe`를 유지합니다. [조사 명세](../workshop/COVERAGE.ko.md#ranges)에서 원본 근거와 사용·제외 판단을 연결하는 방법을 확인하세요.
 
@@ -14,7 +14,11 @@ Film Me 루트에서 실행하는 `.venv/bin/python -m workshop`을 아래에서
 
 <a id="listening"></a>
 
-## 편집 전 원음 청취
+## 1.6.0 원본 청취
+
+요청한 범위 전체를 분석합니다. 로컬 선택 청취에서는 불확실한 대화와 연결된 반응을 듣고, `full`에서는 범위 전체를 들은 뒤 편집합니다.
+
+### 1.5.7 기존 작품
 
 팔레트 3에서만 전량 청취가 편집 시작 조건입니다. 제한된 시안은 공통 사건부터, 전편 요청은 허용된 전체를 대상으로 합니다. 먼저 한 명이 승인된 배정과 도구로 원본별 인접 구간을 차례로 듣고 말끝·대답·웃음·겹침과 주변 소리를 시각별로 기록합니다. 허용 길이와 유효한 실제 반환·청취 범위를 트랙의 PTS로 대조합니다. 전사·음량·WAV 발급만으로 완료할 수 없습니다.
 
@@ -91,4 +95,8 @@ owner는 `workshop coverage --run jeju`로 [남은 구간](../workshop/COVERAGE.
 
 ## 함께 읽기
 
-[영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/observation.ko.md) · [세션별로 열 수 있는 자료](models.ko.md) · [장면 메모 양식](../style/MOMENT.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)
+[영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/observation.ko.md) · [세션별로 열 수 있는 자료](models.ko.md) · [장면 메모 양식](../style/MOMENT.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)
+
+## 계약 1.6
+
+전사와 음량은 편집 근거로 쓰고 실제 로컬 재생 확인은 별도로 기록한다. 발급 오디오와 수신 블록 및 청취 메모가 일치하는 범위만 검증된 AI 청취로 센다. [연동 조건](../workshop/README.ko.md)

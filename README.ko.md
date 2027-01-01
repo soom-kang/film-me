@@ -1,21 +1,25 @@
 # Film Me
 
-[English](README.md) · **한국어** · [문서 찾아보기](docs/README.ko.md) · 1.5.7 · [v1.5.7 업데이트 노트](docs/updates-v1.5.7.ko.md)
+[English](README.md) · **한국어** · [문서 찾아보기](docs/README.ko.md) · [변경 기록](CHANGELOG.md) · [v1.6.0 업데이트 노트](docs/updates-v1.6.0.ko.md) · [v1.6.0 릴리즈](https://github.com/soom-kang/film-me/releases/tag/v1.6.0)
 
 **Film Me는 Mac에서 여행과 일상 촬영분을 한국어 브이로그로 만듭니다.** 원본은 그대로 두고 시안, 전체 시사본, 최종 파일 `master.mp4`를 로컬에 저장합니다.
 
-Film Me 1.5.7은 Film Flow `1.5.7`, workflow `v8`, Workshop 계약 `1.5`, 엔진 `7`과 함께 씁니다. 기존 작품은 원래 버전, owner, 세션과 작업공간에서 이어 갑니다.
+## 1.6.0으로 새 작품 시작하기
 
-[Film Flow v1.5.7](https://github.com/soom-kang/film-flow/releases/tag/v1.5.7)을 설치하면 새 작품에서 **팔레트 3**을 씁니다. 파일 순서가 뒤섞여도 대화와 이동 경로를 따라 이야기를 구성합니다. 주요 장소가 바뀌면 확인한 장소명과 공개 주소를 좌상단에 표시하고, 놀라는 순간에는 [의성어·줌·그래픽](workshop/EFFECTS.ko.md#story-lettering)을 함께 쓸 수 있습니다.
+[준비 안내](docs/getting-started.ko.md)에 따라 같은 상위 폴더에 `film-flow`와 `film-me` 1.6.0을 둡니다. Film Me의 `.agents/skills/film-flow` 링크가 옆 저장소의 Skill을 가리킵니다. 새 작품은 workflow v8, Workshop 계약 1.6, 엔진 7, 팔레트 4를 사용합니다. [기존 작품](docs/recovery.ko.md)은 원래 버전과 담당 세션에서 이어 갑니다.
 
-**편집 전에 [원음을 직접 듣습니다](workshop/BALANCED.ko.md#story-scope).** 시안만 요청하면 두 감독이 다룰 사건 전체를, 처음부터 전편을 요청하면 허용된 원음 전체를 듣습니다. 전편으로 확대할 때는 빠진 구간을 먼저 듣습니다. 청취 권한이 없거나 진행자가 실제 오디오 응답을 확인할 수 없으면 편집을 보류합니다. 설치만으로 원음 전송을 허용하지 않습니다.
+- **연출**은 [자연스러운 여행과 대화(C)](docs/creative-direction.ko.md#palette-4)를 기본으로 합니다. 반전이나 웃음이 터지는 장면은 D까지 높여 핵심 구절을 움직이고 표정에 줌을 맞춘 뒤 함께 웃는 구도로 돌아옵니다.
+- **청취**는 원본과 출력 모두 `local`, 정책은 `selective`가 기본입니다. 요청 범위 전체를 분석하고 의미가 모호한 대화와 이어지는 반응은 실제로 듣습니다. `full`은 전량 청취를 유지합니다. 현재 Orca 연결은 `verified`를 지원하지 않아 해당 요청을 보류합니다.
+- **검수**는 파일별로 진행합니다. 기술 검수만 마친 파일은 미청취 상태를 알립니다. 최신 Master를 처음부터 끝까지 보고 들은 뒤 수락합니다.
 
 <a id="한-편이-만들어지는-과정"></a>
 <a id="mac-준비하기"></a>
 
 ## 단독 사용과 Film Flow 연동
 
-Workshop은 로컬에서 원본을 읽고 `edit.json`대로 합성합니다. Orca에서 `$film-flow`를 호출하면 확인된 `gpt-6.3-astra xhigh` Coordinator가 장면과 소리가 제작 모델 제공사에 전달될 수 있음을 알리고 관찰 전에 사용자 제한을 적용합니다. 사용자는 같은 사건으로 만든 익명 시안 두 편에서 방향을 고르고, 720p 전편과 1080p 세부 구간을 함께 승인한 뒤 실제 최종 파일을 수락합니다.
+Workshop은 원본을 읽고 `edit.json`에 따라 로컬에서 합성합니다. Orca에서는 익명 시안 선택, 720p 전편과 1080p 세부 구간 승인, 최종 파일 수락을 채팅으로 진행합니다.
+
+실제 Orca 주 채팅과 프로젝트가 일치해야 합니다. 허용한 화면과 전사문이 모델 제공사에 전달될 수 있으므로 첫 요청에 제한을 적어 주세요. 로컬 모드에서는 원음 WAV나 PCM을 전송하지 않습니다.
 
 완성본 10분은 최대 2시간, 60분은 4시간 목표·5시간 상한으로 계획합니다. [제작 시간](workshop/BALANCED.ko.md)은 최초 요청부터 Master 전달까지 대기와 재시도를 포함합니다. 실제 소요 시간은 촬영량과 기기, 모델 가용성에 따라 달라집니다.
 
@@ -78,4 +82,4 @@ $film-flow
 
 ## Film Flow
 
-[Film Flow의 역할](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/architecture.ko.md) · [Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/film-me.ko.md) · [첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/workflow.ko.md) · [역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/models.ko.md) · [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/observation.ko.md) · [제작을 운영하는 Skill](https://github.com/soom-kang/film-flow/blob/v1.5.7/docs/skills.ko.md)
+[Film Flow의 역할](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/architecture.ko.md) · [Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/film-me.ko.md) · [첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/workflow.ko.md) · [역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/models.ko.md) · [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/observation.ko.md) · [제작을 운영하는 Skill](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/skills.ko.md)

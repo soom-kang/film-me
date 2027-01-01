@@ -73,6 +73,13 @@ def pending_review(run, record, task, basis, cuts, *, compact=False):
                 [r["from_frame"], r["to_frame"], r["role"], r["reason"]])
     require(cuts is None or set(groups) == set(cuts), "unknown_pending_cut")
     header = {"basis": basis, "snapshot": task["snapshot"], "pending_ranges": len(faces["pending"])}
+    if p.selective(record):
+        hints = {}
+        for cut, rows in groups.items():
+            for a, b, role, reason in rows:
+                hints.setdefault((role, reason), []).append([cut, a, b])
+        header["review_groups"] = [{"role": role, "reason": reason, "ranges": items}
+                                   for (role, reason), items in hints.items()]
     if compact:
         by_reason = {}
         for cut, rows in groups.items():
@@ -161,6 +168,37 @@ def snapshot(args):
                     and face_tracks.confirmations(record, task, profile)
                     == face_tracks.confirmations(current, current_task, profile), "assignment_changed")
             protected.unchanged(directory, plan)
+            if p.selective(current):
+                from . import edit_samples
+                previous = current["snapshots"].get(current_task.get("snapshot"), {})
+                base = current["edits"].get(task.get("base"), {})
+                prior = previous.get("cut_revisions", {})
+                if not prior and base and not base.get("expired") and base.get("task"):
+                    parent = p.pick(current, base["task"])
+                    if parent["session"] == task["session"] and parent["adopted"] and not parent["expired"]:
+                        prior = current["snapshots"].get(parent.get("snapshot"), {}).get("cut_revisions", {})
+                data = p.edit_bytes(run, task["output"])
+                require(digest(data) == plan.digest, "edit_changed")
+                rows, _, document = p.cuts_of(run, task["output"], data=data)
+                # A shared style can affect multiple otherwise byte-identical captions.
+                styles = {g["id"]: g for g in document.get("graphics", [])}
+                # A neighbouring mask or title can move an unchanged caption.
+                bands = {}
+                for caption in plan.captions:
+                    if hasattr(caption, "avoid"):
+                        bands.setdefault(caption.cut, []).append(caption.top)
+                for sequence in document["sequences"]:
+                    for cut in sequence["cuts"]:
+                        refs = {t["style_ref"] for field in ("titles", "captions")
+                                for t in cut.get(field, []) if "style_ref" in t}
+                        rows[cut["id"]] = stable_digest([rows[cut["id"]], sequence.get("change"),
+                                                        [styles.get(ref) for ref in sorted(refs)],
+                                                        bands.get(cut["id"])])
+                summary["cut_revisions"] = rows
+                # A rollback may revisit the same snapshot with a different predecessor.
+                summary["change_set"] = edit_samples.change_set(prior, rows)
+                result["change_set"] = summary["change_set"]
+                result["joins"] = story_checks.audio_joins(plan)
             current["snapshots"][key] = summary
             current_task["snapshot"] = key
             p.event(current, args.command, started, task=task["id"], frame_llm_tokens=0,
@@ -170,12 +208,16 @@ def snapshot(args):
                     unplaced_sound_count=len(gaps))
         if len(json.dumps(result, ensure_ascii=False).encode()) > 768:
             # The worker can open its own scoped details on demand. Never return raw tracks.
-            report = directory / f"{key}.json"
+            suffix = "-" + stable_digest(result)[:16] if p.selective(record) else ""
+            report = directory / f"{key}{suffix}.json"
             if not os.path.lexists(report):
                 write_json(report, result, new=True, mode=0o400)
             require(parse_json(read_bytes(report, "face report"), "face report") == result,
                     "face_report_changed")
             result = {k: v for k, v in result.items() if k not in ("masks", "analyses", "pending")}
+            if p.selective(record):
+                result["join_count"] = len(result.pop("joins"))
+                result["change_counts"] = {k: len(v) for k, v in result.pop("change_set").items()}
             result["report"] = report.name
         result["unplaced_sound_count"] = len(gaps)
         if gaps:
@@ -291,6 +333,8 @@ def public(row):
         result["recovered_segments"] = row["recovered_segments"]
     if "story_count" in row:
         result["story_count"] = row["story_count"]
+        if "joint_review" in row:
+            result["joint_review"] = row["joint_review"]
     return result
 
 
@@ -379,6 +423,11 @@ def preview(args):
             complete(run, current, place, plan)
             rows = current["renders"].setdefault(place, {}).setdefault(profile, {})
             require(key not in rows and not os.path.lexists(home), "render_conflict")
+            if p.selective(current):
+                from . import playback
+                row["joint_review"] = story_checks.joint_review(expected)
+                playback.bind(row, [made / "preview.mp4", *(made / f"detail/{i:04}.mp4" for i in range(len(details)))],
+                              [row["duration_ms"], *((b-a)*40 for a, b in config["details"])])
             rows[key] = row
             p.event(current, profile, started, render_id=key, recovered_segments=plan.recovered_segments)
             if not pilot and current["stage"] not in ("done", "master"):
@@ -411,7 +460,8 @@ def extract_source(run, record, task, body):
     live(record, task)
     if supports_story(record):
         from . import listening
-        listening.require_ready(run, record, library.load_book(run), task)
+        listening.require_ready(run, record, library.load_book(run), task,
+                                partial=purpose in ("mask_check", "work_segment", "interim"))
     row, _ = snapshot_data(run, record, task, body["basis"])
     require(file_digest(run_dir(run) / task["output"] / "edit.json") == row["edit"], "snapshot_changed")
     if purpose != "mask_check":
@@ -541,7 +591,7 @@ def extract(run, body):
             active["story_windows"] = [row for i, piece in enumerate(pieces)
                                        for row in story_checks.output_windows(
                                            plan, active["targets"], piece, piece_index=i)]
-            active["listening_basis"] = listening.scope_id(listening.scope(
+            active["listening_basis"] = listening.plan_basis(record, task, listening.scope(
                 record, library.load_book(run), profile, task["inputs"]))
             active["visual"] = plan.visual_key
         if plan.recovered_segments:
@@ -560,6 +610,10 @@ def extract(run, body):
             require(ready_scope(run, current, latest, plan, spans, purpose) == scope, "scope_changed")
             protected.unchanged(directory, plan)
             p.recheck(run, current, scope["sources"])
+            if p.selective(current) and row["reader"] == "user":
+                from . import playback
+                playback.bind(row, [made / f"{i:04}.mp4" for i in range(len(pieces))],
+                              [(b-a)*40 for a, b in spans])
             current["extracts"][key] = row
         return extract_result(row)
 
