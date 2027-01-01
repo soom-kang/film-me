@@ -111,7 +111,7 @@ def parser():
 
     chat = commands.add_parser("session", help="Run 없이 현재 Orca Coordinator의 Codex 턴 확인")
     chat.add_argument("--inherit", action="store_true", help="시작 대화의 실제 모델·추론 강도 확인")
-    item = command("start", "v1.6. 새 작품 열기 또는 기존 1.4 이상 재개")
+    item = command("start", "v1.7. 새 작품 열기 또는 기존 1.4 이상 재개")
     item.add_argument("--workflow", choices=["v8"], help="새 Run은 v8 필수. 재개는 생략")
     item.add_argument("--restart", metavar="OLD", help="같은 작품을 새로 만들 때 앞선 Run의 ID")
     item.add_argument("paths", nargs="*", metavar="PATH", help="사용자가 지정한 파일이나 폴더")
@@ -659,7 +659,7 @@ def main():
             result = session.current(inherit=args.inherit)
             if args.inherit:
                 result.update(session.capabilities(result))
-                result["supported"] = result["local_analysis"] and production.START_CONTRACT == production.SELECTIVE
+                result["supported"] = result["local_analysis"] and production.START_CONTRACT == production.DIRECTION
         elif args.command == "start":
             result = production.start(args.run, args.paths, args.restart, args.workflow)
         elif args.command == "task":

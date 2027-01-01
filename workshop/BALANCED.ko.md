@@ -1,10 +1,10 @@
-# Workshop 1.6 · Balanced Preview
+# Workshop 1.7 · Balanced Preview
 
-새 작품은 [1.6 변경 사항](#계약-16)을 먼저 적용한다. 1.5.7의 전송·청취·출력 조건은 기존 작품에만 적용한다.
+새 작품은 [1.7 원본 조사](COVERAGE.ko.md#direction-first)를 우선한다. 나머지 1.6 규칙과 기존 작품의 원래 계약을 유지한다.
 
-**로컬 1.6.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. 시작·청취·전달은 1.6 절을 우선한다.
+**로컬 1.7.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.7`이다. 1.6 규칙보다 [1.7 조사](COVERAGE.ko.md#direction-first)를 먼저 적용한다.
 
-[English](BALANCED.md) · **한국어** · [Workshop 명세](README.ko.md) · 1.6.0
+[English](BALANCED.md) · **한국어** · [Workshop 명세](README.ko.md) · 1.7.0
 
 작품을 시작한 Coordinator 세션(owner)이 제작 명령을 실행하고 결정을 기록합니다. 감독은 배정된 편집표를 쓰고 분석을 요청합니다. 사용자는 채팅에서 진행합니다. 이 장에서 `workshop`은 Film Me 루트의 `.venv/bin/python -m workshop`입니다. 예시 ID와 경로는 실제 기록으로 바꾸고 각 인계가 끝난 뒤 다음 명령을 실행하세요.
 

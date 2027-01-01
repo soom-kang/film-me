@@ -1,8 +1,8 @@
-# 계약 1.6의 원본 근거와 전편 조사
+# 계약 1.7의 원본 근거와 전편 조사
 
-새 작품은 [1.6 변경 사항](#계약-16)을 먼저 적용한다. 1.5.7의 전송·청취·출력 조건은 기존 작품에만 적용한다.
+새 작품은 [1.7 원본 조사](COVERAGE.ko.md#direction-first)를 우선한다. 나머지 1.6 규칙과 기존 작품의 원래 계약을 유지한다.
 
-**로컬 1.6.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. 시작·청취·전달은 1.6 절을 우선한다.
+**로컬 1.7.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.7`이다. 1.6 규칙보다 [1.7 조사](COVERAGE.ko.md#direction-first)를 먼저 적용한다.
 
 [English](COVERAGE.md) · **한국어** · [Workshop 명령](README.ko.md) · [관찰 결과 읽기](../docs/observation.ko.md)
 
@@ -217,3 +217,14 @@ local Pilot과 micro 보고에는 ranges에 samples, indirect, mix를 쓰거나 
 local selective에서 애매한 부분만 화면·단어 시각·100ms 음량으로 다시 살핀다. 원본 요약의 timing_cues에는 가능한 경우 peak_ms, peak_word_ms, word_overlap_ms, rise_ms, pauses_ms(최대 두 곳), words_per_s가 나온다. 허용된 소리에 --sound --transcribe를 사용한다. 단어 시각의 겹침은 동시 발화의 증거가 아니며 모든 수치는 타이밍 후보로만 쓴다. 전사가 비었지만 장면의 의미가 말에 의존하지 않고 부수적인 소리로 판단할 근거가 충분할 때만 최초 등록 전 사건에 context_ref를 적는다. 근거와 이유가 있는 시각별 공통 관찰 메모를 참조한다. 전사 실패, 명시한 risk, 확장 또는 full에는 쓰지 않는다. 말뜻·억양·핵심 소리가 여전히 모호하면 risk로 표시하고 연결 대화까지 묶어 실제 청취를 요청한다. 독립적으로 확인된 표정과 행동은 적극적으로 연출한다.
 
 1.6에서는 해당 원본의 첫 계획 전에 감독 선택 전이라도 위 first_audio_only 제한을 기록할 수 있다. 사용자가 명시적으로 두 번째 트랙을 제외한 판만 추가한다. 제한 변경이나 대화 재분할 후에도 허용 범위에 남은 기존 위험 사건과 답변을 같은 연결 그룹에 유지한다. linked_context_required이면 빠진 연결을 복구한다.
+
+<a id="direction-first"></a>
+## 연출 중심 조사
+
+계약 1.7에서 원본이 local + selective일 때만 위 전수 조사 규정보다 이 절이 우선한다. 최초 Brief 범위, 실제 출력 검토, 제한과 버전 연결을 유지한다. full 또는 verified 원본 요청은 1.6의 근거 요건을 지킨다.
+
+1. 조합 시안은 같은 쌍과 세션의 위험 구간 및 연결 기록을 유지한다. 전편 요청도 Pilot과 micro는 연결 맥락을 포함한 배정 범위로 시작한다. 첫 적합한 비교 사건을 찾으면 탐색을 끝낸다. common.samples와 common.moments를 유지한다. 두 감독에게 같은 common을 준다. range_ids에는 채택한 Scout 또는 Close look 구간 ID, owner_refs에는 최초 owner 관찰 ID 앞에 owner-를 붙여 중복 없이 적는다. 허용한 트랙과 구간만 쓴다. owner 근거를 story에서 참조할 때는 접두사를 붙인 ID 뒤에 -picture 또는 -sound를 붙인다. 비공개 보고서를 복사하지 않는다. 각 배정 화면 구간에는 표본이 필요하고 두 시안의 추가 관찰도 일치해야 한다.
+2. listening_plan과 revision 순서를 유지한다. 관련 원음 부분만 실제 시계와 links로 적는다. 부분끼리 겹치지 않게 하고 각각에 음량이나 전사 관찰을 겹쳐 둔다. 계획한 원음이 없으면 events=[]와 no_audio_reason을 보낸다. 사용하는 원음은 모두 사건에 포함하고 사용하는 각 화면 원본에 편집과 겹치는 표본을 둔다. 편집 digest와 준비 확인은 유지한다. 미사용 구간을 전부 전사하거나 사건으로 분할할 필요는 없다.
+3. 한 차례 더 살펴도 모호하면 연결 대화를 빼거나 그룹 내 모든 사건에 original_ref로 로컬 메모 ID를 적는다. 재생 순서대로 부분을 적는다. 전체 그룹을 빼거나 각 부분을 동기 1배속 단일 화면과 원음으로 끊김 없이 잇는다. 음소거, 재생 속도 변경, 반복, 자막, 독백, 반응 그래픽, 강조 글자, 오버레이와 장면 합성를 넣지 않는다. 제목·컷·효과음으로 의미를 단정하지 않는다. 이외의 위험 사건은 실제 청취한다. original_events는 보존 정책이며 청취 증명이 아니다. sampled_ms와 analyzed_ms는 관찰한 원음 범위를 중복 없이 센다. 로컬 verified_heard_ms는 0이다.
+4. 선택 뒤 남은 파일을 한 번 살핀다. coverage.json의 reviewed에 track, range_id, evidence, decision, reason을 적거나 채택한 Scout 구간에 decisions를 붙인다. 선택 감독은 현재 입력 권한 안에서 기존 owner- ID를 evidence에 재사용할 수 있다. 새 range_id를 쓴다. 표본별 keep 또는 drop을 남기고 허용 파일마다 대표 화면 하나 이상을 포함한다. 소리만 허용되면 소리 표본을 쓴다. moments.md를 유지한다. 필수 미결은 보류하고 대표 판단 누락 시 전편 채택을 막는다. 미조사 길이를 검토 완료로 세지 않는다.
+5. analysis_required이면 빠진 표본을 확보한다. used_outside_scope이면 허용 범위 안에서 사용한 원음을 사건에 넣는다. linked_context_required이면 연결을 복원한다. original_exchange_required 또는 unconfirmed_caption이면 동기본을 복구하거나 대화 전체를 빼거나 실제 검토한다. 수정본 digest를 다시 연결한다. 권한을 넓히거나 청취를 꾸미지 않는다. 가림, 실제 출력 확인과 세 번의 결정을 유지한다.

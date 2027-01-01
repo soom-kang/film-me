@@ -1,6 +1,6 @@
 # Blur a face for part of a shot
 
-**English** · [한국어](face-blur.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.6.0
+**English** · [한국어](face-blur.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.7.0
 
 For **contract 1.5**, record only roles to mask in the Brief. In a couple’s vlog, use standard face-only blur for the established male partner and preserve shared scenes and dialogue. Never infer the role from gender or appearance alone. Omit `presence` and `face_blur` if there are no such roles. Masks change the rendered picture only. Models may see the original. Apply transfer restrictions first.
 

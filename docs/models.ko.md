@@ -1,8 +1,8 @@
 # 세션별로 열 수 있는 자료
 
-**로컬 1.6.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. 시작·청취·전달은 1.6 절을 우선한다.
+**로컬 1.7.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. 1.7 조사 절차와 1.7 전달 보호 규칙을 적용한다.
 
-[English](models.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.6.0
+[English](models.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.7.0
 
 이 세션에서 허용된 도구로 직접 확인한 화면, 글, 소리만 기록합니다. Mac에 파일이 있거나 Orca 요청에 경로가 들어 있어도 모델이 보고 들은 범위는 알 수 없습니다. 접근 가능 여부를 시험하려고 별도로 호출하지 마세요.
 
@@ -55,7 +55,7 @@ Audience는 처음 `full_ready:true`가 된 `balanced` 전편의 표본만 한 �
 
 ## 함께 읽기
 
-[역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/models.ko.md) · [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/observation.ko.md) · [관찰 결과 읽기](observation.ko.md)
+[역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/models.ko.md) · [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/observation.ko.md) · [관찰 결과 읽기](observation.ko.md)
 
 ## 계약 1.6
 

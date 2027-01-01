@@ -1,8 +1,8 @@
-# 계약 1.6의 내장 연출과 로컬 효과음
+# 계약 1.7의 내장 연출과 로컬 효과음
 
-새 작품은 [1.6 변경 사항](#계약-16)을 먼저 적용한다. 1.5.7의 전송·청취·출력 조건은 기존 작품에만 적용한다.
+새 작품은 [1.7 원본 조사](COVERAGE.ko.md#direction-first)를 우선한다. 나머지 1.6 규칙과 기존 작품의 원래 계약을 유지한다.
 
-**로컬 1.6.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. 시작·청취·전달은 1.6 절을 우선한다.
+**로컬 1.7.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.7`이다. 1.6 규칙보다 [1.7 조사](COVERAGE.ko.md#direction-first)를 먼저 적용한다.
 
 [English](EFFECTS.md) · **한국어** · [Workshop 편집 명세](README.ko.md)
 
@@ -190,7 +190,7 @@ Coordinator가 로컬에서 허용된 파일과 구간만 확인합니다. `surv
 
 ### 팔레트 4
 
-계약 1.6 전용이다. 기존 보호 조건과 허용 로컬 효과음, 음악 제한을 유지한다. 두 시안에 같은 내장 기능을 준다. 25 fps에서 새 시각은 정수 40 ms 배수다.
+계약 1.6과 1.7에 적용한다. 기존 보호 조건과 허용 로컬 효과음, 음악 제한을 유지한다. 두 시안에 같은 내장 기능을 준다. 25 fps에서 새 시각은 정수 40 ms 배수다.
 
 - graphics[].preset에 dialogue, journal, cinematic, arrival, response, comedy, headline, whisper도 쓸 수 있다. captions 또는 titles에서만 style_ref로 연결한다. diary[]는 별도다. 시안의 글꼴과 개별 변경 제한은 유지한다.
 - captions[].phrases는 정확히 text, at_ms, preset을 담는 객체 1~12개다. 각 구절에 표시할 글자가 필요하고 공백까지 합치면 한 줄 NFC 발화 원문이어야 한다. 자막 시작 기준 0부터 엄격히 증가시켜 발화 중에 각 구절을 시작한다. word-reveal(120 ms), keyword-punch(240), elastic-pop(320), slam(160), shake(240), oversized(280)를 쓴다. 각 구절은 지정 시각에 나타나 자막 끝까지 남는다. 모든 동작 뒤 400 ms를 확보한다. 윤곽 포함 최대 폭은 설계 기준 1680 px 이하다. emphasis는 양끝 공백을 제외한 고유 구절 하나와 맞춘다. 자막 전체 움직임이나 장면 합성 배치와 겹치지 않는다. 구절 인계에는 고유한 자막 id가 필수다. kinetic 동작과 구절 색상 강조를 각각 확인한다.

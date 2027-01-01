@@ -192,7 +192,7 @@ def serve():
                 version = params.get("protocolVersion")
                 _send(rpc_id, {"protocolVersion": version if version in versions else versions[0],
                                "capabilities": {"tools": {}},
-                               "serverInfo": {"name": "film-me", "version": "1.6.0"}})
+                               "serverInfo": {"name": "film-me", "version": "1.7.0"}})
                 initialized = True
             elif method == "ping":
                 _send(rpc_id, {})

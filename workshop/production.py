@@ -15,14 +15,14 @@ from fractions import Fraction
 
 from . import library, session
 from .core import (
-    BALANCED, SELECTIVE, V8_CONTRACTS, selective, CONTRACTS, DIRECT_CONTRACTS, FOUNDING, ROOT, SEAL, WorkflowIssue, WorkshopError,
-    balanced, direct_record, file_digest, folder, inside, lock, now,
+    BALANCED, DIRECTION, V8_CONTRACTS, selective, CONTRACTS, DIRECT_CONTRACTS, FOUNDING, ROOT, SEAL, WorkflowIssue, WorkshopError,
+    balanced, direction_first, direct_record, file_digest, folder, inside, lock, now,
     numbered, parse_json, private_dir, read_bytes, regular, run_dir, run_record, safe_name, single,
     stable_digest, supports_story, verified_fields, worded, write_json,
 )
 
 # Switched only by a paired release after entry policy and host support agree.
-START_CONTRACT = SELECTIVE
+START_CONTRACT = DIRECTION
 ASTRA, OPUS = "gpt-6.3-astra", "claude-opus-5-6"
 ROLES = {
     "director": (f"{ASTRA} xhigh", f"{OPUS} xhigh"),
@@ -619,11 +619,9 @@ def create(run, lead, key, old):
     if any(not name.startswith(".") for name in names) or any(
             name != SEAL and not name.startswith(".") for name in inner):
         raise WorkshopError("이미 다른 자료가 있는 Run 폴더입니다. 새 Run ID를 쓰세요.")
-    inherited = "start_turn" in lead
-    seal = {"run": run, **CONTRACTS[SELECTIVE if inherited else BALANCED],
+    seal = {"run": run, **CONTRACTS[START_CONTRACT],
             **dict(zip(FOUNDING, (owner, str(ROOT), key), strict=True))}
-    if inherited:
-        seal["coordinator"] = lead
+    seal["coordinator"] = lead
     mark = private_dir(run) / SEAL
     if not os.path.lexists(mark):
         write_json(mark, seal, new=True, mode=0o400)
@@ -669,7 +667,7 @@ def start(run, paths, old=None, workflow=None):
                 wanted = past["inputs"] if past.get("workshop_contract") in DIRECT_CONTRACTS else []
             if not wanted:
                 raise WorkshopError("어느 촬영분을 쓸지 파일이나 폴더를 적으세요.")
-            lead = session.inherited() if START_CONTRACT == SELECTIVE else session.coordinator()
+            lead = session.inherited()
             create(run, lead, key, old)
     # open_inputs가 스스로 Run을 잠그므로 여기서는 잠그지 않는다.
     opened = library.open_inputs(run, wanted) if wanted else {}
@@ -1243,6 +1241,14 @@ def limit(run, record, body):
                 task["expired"] = "사용자 제한 변경"
     if selective(record) and limits != previous:
         record["limit_revision"] = record.get("limit_revision", 0) + 1
+        if direction_first(record):
+            epochs = record.setdefault("source_limit_revisions", {})
+            for alias in {row["source"] for row in previous["sources"] + limits["sources"]}:
+                def affected(policy):
+                    return sorted(stable_digest([r.get("track"), r["ranges"]])
+                                  for r in policy["sources"] if r["source"] == alias)
+                if affected(previous) != affected(limits):
+                    epochs[alias] = record["limit_revision"]
         for task in waiting(record):
             if task["expired"]:
                 task["paused"] = "limits_changed"

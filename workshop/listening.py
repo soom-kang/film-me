@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from fractions import Fraction
 
 from . import coverage, library, production as p, session
-from .core import WorkflowIssue, now, safe_name, stable_digest
+from .core import WorkflowIssue, direction_first, now, safe_name, stable_digest
 from .guard import merge, overlap, subtract
 
 SCOUT_TOOL = "film_me_listen"
@@ -281,9 +281,14 @@ def confirmed_spans(task, row, observations, *, owner, stream):
     return merge(span for spans in events.values() for span in spans), events
 
 
+def whole_scope(record, profile):
+    return profile in ("balanced", "conform") or (
+        record["brief"]["listening_scope"] == "film" and not direction_first(record))
+
+
 def scope(record, book, profile, inputs):
     """Use the whole current library for a film, even during a single-cut revision."""
-    whole = profile in ("balanced", "conform") or record["brief"]["listening_scope"] == "film"
+    whole = whole_scope(record, profile)
     assigned, required = p.source_scope(inputs), {}
     limits = defaultdict(list)
     for item in record["limits"]["sources"]:

@@ -1,5 +1,6 @@
 """계약 1.5의 관찰 근거, 감독 판단과 허용한 원본 구간의 차이."""
 
+import itertools
 import math
 import re
 from collections import Counter, defaultdict
@@ -9,7 +10,7 @@ from . import library, production, samples
 from .core import (
     RATE, WorkflowIssue, WorkshopError, balanced, digest, inside, nearest, now, parse_json,
     lock, open_regular, private_dir, read_bytes, run_dir, run_record, safe_name, stable_digest,
-    supports_story,
+    direction_first, supports_story,
 )
 from .guard import merge, overlap, subtract
 
@@ -62,7 +63,9 @@ def _observation_record(run, task, evidence_id, *, book=None, record=None):
 def _issued(run, live, evidence_id, record, book, grants):
     if not isinstance(evidence_id, str) or not re.fullmatch("[a-f0-9]{32}", evidence_id):
         raise WorkshopError("관찰 근거 ID를 확인하세요.")
-    home = f"{production.BASE}/{run}/{live['output']}"
+    home = f"{production.BASE}/{run}"
+    if live:
+        home += f"/{live['output']}"
     root = inside(f"{home}/observations/{evidence_id}", home)
     try:
         path = receipts(run, live) / f"{evidence_id}.json"
@@ -77,12 +80,13 @@ def _issued(run, live, evidence_id, record, book, grants):
     entry = library.find(book, result["source"].split("/")[0])
     span = "all" if entry["kind"] == "still" else [[result["from_ms"], result["to_ms"]]]
     requested = {kind: [] if result[kind]["status"] == "not_requested" else span for kind in TRACKS}
-    if requested["sound"] and any(production.barred({"sources": change["excluded"]}, entry, requested)
+    if live and requested["sound"] and any(production.barred({"sources": change["excluded"]}, entry, requested)
                                   for change in live.get("sound_narrowings", ())):
         raise WorkflowIssue("blocked", "excluded_sound_receipt")
     if production.barred(record["limits"], entry, requested):
         raise WorkshopError("사용자가 제한한 관찰 구간입니다.")
     if result["sound"].get("file"):
+        require(live is not None)
         production.audio_route(live, live.get("audio_tool"))
         if supports_story(record):
             from . import listening
@@ -115,8 +119,21 @@ def _verify_files(root, files):
 
 
 def evidence(run, task, evidence_id, *, book=None, record=None):
-    """자기 배정에서 발급한 원본 관찰만 확인한다. 파일 생성은 청취나 판독의 증거가 아니다."""
-    result, root, files = _observation_record(run, task, evidence_id, book=book, record=record)
+    """Resolve an assigned receipt or an explicitly shared initial owner observation."""
+    if (record and task and direction_first(record) and task["role"] == "director"
+            and isinstance(evidence_id, str) and evidence_id.startswith("owner-")):
+        shared = (task.get("common") or {}).get("owner_refs", [])
+        if task.get("profile") in ("balanced", "conform"):
+            shared = {ref for prior in record["tasks"] if prior.get("profile") == "pilot"
+                      and prior["adopted"] and not prior["expired"]
+                      and prior["session"] == task["session"] == record.get("director")
+                      for ref in prior["common"].get("owner_refs", [])}
+        require(book is not None and isinstance(shared, (list, set)) and evidence_id in shared)
+        production.transport(record["limits"], task["model"], "관찰 자료 사용이 제한됩니다.")
+        result, root, files = _issued(run, None, evidence_id[6:], record, book,
+                                      production.source_scope(task["inputs"]))
+    else:
+        result, root, files = _observation_record(run, task, evidence_id, book=book, record=record)
     _verify_files(root, files)
     return result
 
@@ -223,6 +240,35 @@ def picture_matches(run, task, entry, result, hashes, *, seen, previous, cache):
     return {ref: sorted(indices) for ref, indices in matches.items()}
 
 
+def shared_rows(record, task, book):
+    """Resolve only explicitly named common observations inside this Director's grants."""
+    common = task.get("common") or {}
+    selected = common.get("range_ids", [])
+    owners = common.get("owner_refs", [])
+    for keys in (selected, owners):
+        require(isinstance(keys, list) and all(isinstance(key, str) for key in keys)
+                and len(keys) == len(set(keys)))
+    rows = {row["range_id"]: row for group in records(record)[0].values() for row in group}
+    grants = production.source_scope(task["inputs"])
+    for key in selected:
+        row = rows.get(key)
+        require(row and row["method"] in ("samples", "indirect", "mix")
+                and library.current(book, row["source"]) and row["source"] in grants)
+        entry = library.find(book, row["source"].split("/")[0])
+        require(not subtract(row["spans"], pts(entry, row["track"], grants[row["source"]][row["track"]])))
+        yield row
+    for ref in owners:
+        require(ref.startswith("owner-"))
+        sample = evidence(record["run"], task, ref, book=book, record=record)
+        for track in TRACKS:
+            if sample[track]["status"] != "ok":
+                continue
+            item = dict(range_id=f"{ref}-{track}", track=track, evidence=[ref])
+            require(item["range_id"] not in rows)
+            lookup = {ref: sample}.__getitem__
+            yield observed(reviewed(item, book, lookup), book, task, lookup)
+
+
 def common(run, first, second):
     """비교 직전에 두 후보의 실제 공통 자료와 내용을 대조한다. 배정별 파일명은 비교에서 제외한다."""
     if (first["id"] == second["id"] or not first.get("pair_id")
@@ -261,6 +307,12 @@ def common(run, first, second):
                 spans = ([sample["sound"]["source_pts"]] if track == "sound"
                          else pts(entry, track, [[sample["from_ms"], sample["to_ms"]]]))
                 seen[sample["source"], base].extend(spans)
+        if direction_first(record):
+            for row in shared_rows(record, task, book):
+                entry = library.find(book, row["source"].split("/")[0])
+                base = Fraction(entry[TRACKS[row["track"]]].get("time_base", "1/1000"))
+                seen[row["source"], base].extend(row["spans"])
+                found.add(stable_digest(row))
         for moment in task["common"]["moments"]:
             spans = seen[moment["source_revision"], Fraction(moment["time_base"])]
             if not any(a <= moment["pts"] < b for a, b in spans):
@@ -641,9 +693,24 @@ def conclusion(present, decisions, *, active=None):
     return None if judged else "decision_required"
 
 
+def representative(parts, primary):
+    """Report sampled decisions only. Unsampled tails never count as observed or heard."""
+    first = next(parts, None)
+    if first is None:
+        return
+    found = False
+    for key, present in itertools.chain([first], parts):
+        if present:
+            found = True
+            yield key, present
+    if primary and not found:
+        yield first
+
+
 def totals(record, book, changed=(), unreadable=(), *, draft=None):
     groups, decisions = records(record, draft)
     draft_pending = False
+    sparse = direction_first(record)
     story, gaps, inaccessible = supports_story(record), defaultdict(list), {}
     if story:
         from . import listening
@@ -712,8 +779,14 @@ def totals(record, book, changed=(), unreadable=(), *, draft=None):
                 allowed.add(source)
                 continue
             missing = gaps[source] if track == "sound" else []
-            for key, present in pieces(item, track, limits[alias, track], groups[source, track],
-                                       decisions if story else None, [(a, b) for a, b, _ in missing]):
+            parts = pieces(item, track, limits[alias, track], groups[source, track],
+                           decisions if story else None, [(a, b) for a, b, _ in missing])
+            if sparse and not missing and alias not in failed and source not in changed and source not in unreadable:
+                primary = track == "picture" or not item["video"] or not subtract(
+                    pts(item, "picture", "all"),
+                    [span for r in limits[alias, "picture"] for span in pts(item, "picture", r)])
+                parts = representative(parts, primary)
+            for key, present in parts:
                 allowed.add(source)
                 a, b = key.get("start_pts", 0), key.get("end_pts", 1)
                 reason = next((why for c, d, why in missing if c <= a and b <= d), None)
@@ -798,7 +871,8 @@ def scoped(run, record, task, plan, ranges):
             used.add(source)
             if not library.current(book, source):
                 raise WorkflowIssue("blocked", "source_changed")
-            if subtract([span], completed[source, track]):
+            if (not overlap([span], completed[source, track]) if direction_first(record)
+                    else subtract([span], completed[source, track])):
                 missing.append((source, track, span))
     blocked = any(row["source"] in used and row["reason"] in ("audio_unavailable", "audio_stream_scope")
                   and "start_pts" not in row for row in result["pending"])

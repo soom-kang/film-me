@@ -1,15 +1,15 @@
 # Film Me
 
-[English](README.md) · **한국어** · [문서 찾아보기](docs/README.ko.md) · [변경 기록](CHANGELOG.md) · [v1.6.0 업데이트 노트](docs/updates-v1.6.0.ko.md) · [v1.6.0 릴리즈](https://github.com/soom-kang/film-me/releases/tag/v1.6.0)
+[English](README.md) · **한국어** · [문서 찾아보기](docs/README.ko.md) · [변경 기록](CHANGELOG.md) · [v1.7.0 업데이트 노트](docs/updates-v1.7.0.ko.md) · [v1.7.0 릴리즈](https://github.com/soom-kang/film-me/releases/tag/v1.7.0)
 
 **Film Me는 Mac에서 여행과 일상 촬영분을 한국어 브이로그로 만듭니다.** 원본은 그대로 두고 시안, 전체 시사본, 최종 파일 `master.mp4`를 로컬에 저장합니다.
 
-## 1.6.0으로 새 작품 시작하기
+## 1.7.0으로 새 작품 시작하기
 
-[준비 안내](docs/getting-started.ko.md)에 따라 같은 상위 폴더에 `film-flow`와 `film-me` 1.6.0을 둡니다. Film Me의 `.agents/skills/film-flow` 링크가 옆 저장소의 Skill을 가리킵니다. 새 작품은 workflow v8, Workshop 계약 1.6, 엔진 7, 팔레트 4를 사용합니다. [기존 작품](docs/recovery.ko.md)은 원래 버전과 담당 세션에서 이어 갑니다.
+[준비 안내](docs/getting-started.ko.md)에 따라 같은 상위 폴더에 `film-flow`와 `film-me` 1.7.0을 둡니다. Film Me의 `.agents/skills/film-flow` 링크가 옆 저장소의 Skill을 가리킵니다. 새 작품은 workflow v8, Workshop 계약 1.7, 엔진 7, 팔레트 4를 사용합니다. [기존 작품](docs/recovery.ko.md)은 원래 버전과 담당 세션에서 이어 갑니다.
 
-- **연출**은 [자연스러운 여행과 대화(C)](docs/creative-direction.ko.md#palette-4)를 기본으로 합니다. 반전이나 웃음이 터지는 장면은 D까지 높여 핵심 구절을 움직이고 표정에 줌을 맞춘 뒤 함께 웃는 구도로 돌아옵니다.
-- **청취**는 원본과 출력 모두 `local`, 정책은 `selective`가 기본입니다. 요청 범위 전체를 분석하고 의미가 모호한 대화와 이어지는 반응은 실제로 듣습니다. `full`은 전량 청취를 유지합니다. 현재 Orca 연결은 `verified`를 지원하지 않아 해당 요청을 보류합니다.
+- **연출**은 대화의 핵심 어절에 움직이는 자막을 넣고 표정 변화에 맞춰 과감하게 확대합니다. 풍경에는 여백을 둡니다. BGM과 마지막 컷 정리는 사용자가 단일 1080p25 `master.mp4`에서 진행합니다. 자막과 효과는 합성되어 있습니다.
+- **조사**는 원본 `local + selective`에서 같은 사건의 표본을 두 감독이 공유합니다. 전편 전사를 기다리지 않고 시안을 만들고, 선택 후 나머지 파일을 살핍니다. 확인하지 않은 대화는 해석을 덧붙이지 않고 그대로 보존하거나 뺍니다. `full`과 `verified` 요청은 그대로 유지합니다.
 - **검수**는 파일별로 진행합니다. 기술 검수만 마친 파일은 미청취 상태를 알립니다. 최신 Master를 처음부터 끝까지 보고 들은 뒤 수락합니다.
 
 <a id="한-편이-만들어지는-과정"></a>
@@ -82,4 +82,4 @@ $film-flow
 
 ## Film Flow
 
-[Film Flow의 역할](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/architecture.ko.md) · [Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/film-me.ko.md) · [첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/workflow.ko.md) · [역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/models.ko.md) · [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/observation.ko.md) · [제작을 운영하는 Skill](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/skills.ko.md)
+[Film Flow의 역할](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/architecture.ko.md) · [Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/film-me.ko.md) · [첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/workflow.ko.md) · [역할별 모델과 effort](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/models.ko.md) · [영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/observation.ko.md) · [제작을 운영하는 Skill](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/skills.ko.md)

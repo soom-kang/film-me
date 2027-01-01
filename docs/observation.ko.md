@@ -1,6 +1,6 @@
 # 관찰 결과를 읽는 법
 
-[English](observation.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.6.0
+[English](observation.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.7.0
 
 v8의 첫 조사는 명시적으로 배정된 원본을 `survey --assigned --compact`로 살피는 방식이 기본입니다. 화면 모음을 시간순으로 읽고, 대화나 표정이 모호하면 `observe`로 구간을 좁힙니다. 최초 owner 관찰과 Audience, 허용된 WAV 요청에는 `observe`를 씁니다. 계약 1.4는 원래의 `observe`를 유지합니다. [조사 명세](../workshop/COVERAGE.ko.md#ranges)에서 원본 근거와 사용·제외 판단을 연결하는 방법을 확인하세요.
 
@@ -14,9 +14,9 @@ Film Me 루트에서 실행하는 `.venv/bin/python -m workshop`을 아래에서
 
 <a id="listening"></a>
 
-## 1.6.0 원본 청취
+## 1.7.0 원본 청취
 
-요청한 범위 전체를 분석합니다. 로컬 선택 청취에서는 불확실한 대화와 연결된 반응을 듣고, `full`에서는 범위 전체를 들은 뒤 편집합니다.
+1.7 로컬 선택 청취에서는 공용 표본으로 시안을 만들고 선택 뒤 나머지 파일을 살핍니다. 모호한 연결 대화는 해석 없이 원음과 화면을 함께 보존하거나 실제 청취합니다. `full`은 전체 청취를 유지합니다.
 
 ### 1.5.7 기존 작품
 
@@ -95,7 +95,7 @@ owner는 `workshop coverage --run jeju`로 [남은 구간](../workshop/COVERAGE.
 
 ## 함께 읽기
 
-[영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/observation.ko.md) · [세션별로 열 수 있는 자료](models.ko.md) · [장면 메모 양식](../style/MOMENT.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)
+[영상과 소리의 관찰 범위](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/observation.ko.md) · [세션별로 열 수 있는 자료](models.ko.md) · [장면 메모 양식](../style/MOMENT.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)
 
 ## 계약 1.6
 

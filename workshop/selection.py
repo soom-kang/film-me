@@ -4,7 +4,7 @@ from collections import defaultdict
 from fractions import Fraction
 
 from . import coverage, library, listening, production as p
-from .core import digest, now, stable_digest
+from .core import digest, direction_first, now, stable_digest
 from .guard import merge, overlap, subtract
 from .listening import require, reference
 
@@ -35,9 +35,30 @@ def sample(parts):
     return chosen
 
 
-def analysis(record, book, task, allowed, groups):
+def observations(record, task, book, draft):
+    if direction_first(record) and task["profile"] in ("pilot", "micro"):
+        groups = defaultdict(list)
+        for row in coverage.shared_rows(record, task, book):
+            groups[row["source"], row["track"]].append(row)
+        for row in (draft or {}).get("ranges", []):
+            groups[row["source"], row["track"]].append(row)
+        return groups
+    return coverage.records(record, draft)[0]
+
+
+def analysis(record, book, task, allowed, groups, events, pictures):
     """A gap, a failed transcription and a missing audio track are distinct."""
-    whole = task["profile"] in ("balanced", "conform") or record["brief"]["listening_scope"] == "film"
+    whole = listening.whole_scope(record, task["profile"])
+    sparse = direction_first(record)
+    focus = defaultdict(list)
+    if sparse:
+        for event in events:
+            require(isinstance(event, dict) and isinstance(event.get("parts"), list), "invalid_event")
+            for part in event["parts"]:
+                require(isinstance(part, dict) and isinstance(part.get("source"), str)
+                        and type(part.get("start_pts")) is int and type(part.get("end_pts")) is int,
+                        "invalid_part")
+                focus[part["source"]].append([part["start_pts"], part["end_pts"]])
     inputs = p.source_scope(task["inputs"])
     uncertain, refs = defaultdict(list), []
     for entry in book["sources"]:
@@ -50,12 +71,20 @@ def analysis(record, book, task, allowed, groups):
             limit = [part for row in record["limits"]["sources"] if row["source"] == entry["id"]
                      and row.get("track", track) == track for part in coverage.pts(entry, track, row["ranges"])]
             spans = subtract(coverage.pts(entry, track, "all" if whole else inputs[source][track]), limit)
+            if sparse:
+                if track == "sound":
+                    spans = focus[source]
+                elif whole:
+                    # A working cut need not wait for every file. Adoption checks the inventory.
+                    spans = pictures.get(source, [])
+                if not spans:
+                    continue
             seen = []
             for row in groups[source, track]:
                 if row["method"] not in ("samples", "indirect", "mix"):
                     continue
                 if track == "sound":
-                    if not row.get("analyzed"):
+                    if not sparse and not row.get("analyzed"):
                         continue
                     if row.get("uncertain"):
                         uncertain[source].extend(row["spans"])
@@ -63,7 +92,15 @@ def analysis(record, book, task, allowed, groups):
                     refs.append(stable_digest([source, track, row["range_id"], row["evidence"],
                                                row["spans"], row.get("uncertain")]))
                 seen.extend(row["spans"])
-            require(not subtract(spans, seen), "analysis_required", source=source, track=track)
+            if sparse:
+                if track == "picture" and source in pictures:
+                    require(overlap(pictures[source], seen), "analysis_required", source=source, track=track)
+                if whole and track == "picture":
+                    continue
+                require(all(overlap([span], seen) for span in spans),
+                        "analysis_required", source=source, track=track)
+            else:
+                require(not subtract(spans, seen), "analysis_required", source=source, track=track)
     require(all(k[1] is not None for k in allowed), "audio_stream_scope")
     return uncertain, refs
 
@@ -75,12 +112,70 @@ def candidate(run, record, task, book, edit):
     observe.inputs(run, record, task, book)
     observe.edit(SimpleNamespace(run=run), task, book, target, record=record, planning=True)
     require(digest(target.data) == edit, "edit_changed")
-    plan = protected.open_direct(run, target.directory, target.data, bare=True)
+    # Bare plans omit composites, including layers that change which source is visible.
+    bind_layers = direction_first(record) and target.has_composites
+    plan = protected.open_direct(run, target.directory, target.data, bare=not bind_layers)
     protected.heed(plan, lambda entry, wanted: observe.within(target.scope, entry, wanted))
     used = defaultdict(list)
     for source, track, span in coverage.used_tracks(plan, 0, plan.frames):
         used[source, track].append(span)
-    return used
+    return used, plan
+
+
+def sampled_ms(groups, allowed):
+    seconds = 0
+    for (source, _), spec in allowed.items():
+        spans = [span for row in groups[source, "sound"] if row["method"] in ("indirect", "mix")
+                 for span in row["spans"]]
+        seconds += sum((b - a) * Fraction(spec["time_base"])
+                       for a, b in overlap(spans, spec["spans"]))
+    return round(seconds * 1000)
+
+
+def original_exchange(plan, parts):
+    """An unconfirmed exchange may be omitted or kept whole in sync, never quoted."""
+    from .edit import acting, shown_throughout
+    windows = []
+    for part in parts:
+        source = part["source"]
+        lo, hi = part["start_pts"], part["end_pts"]
+        base = Fraction(part["time_base"])
+        clips = [clip for clip in plan.clips if library.label(clip.entry) == source
+                 and clip.pts[0] < hi and lo < clip.pts[1]]
+        start, end = lo * base, hi * base
+        pictures = [c for c in plan.cuts if library.label(c.entry) == source
+                    and c.begin < end and start < c.end]
+        if not clips and not pictures:
+            continue
+        require(len(clips) == len(pictures) == 1, "original_exchange_required")
+        clip = clips[0]
+        shift = clip.place - clip.begin
+        a, b = start + shift, end + shift
+        require(clip.begin <= start < end <= clip.end and not clip.mutes
+                and any(library.label(c.entry) == source and c.speed == 1
+                        and not hasattr(c, "clock_map") and c.begin <= start and end <= c.end
+                        and abs(c.place - c.begin - shift) <= Fraction(1, plan.fps)
+                        and shown_throughout(plan, c, math.ceil(a * plan.fps), math.ceil(b * plan.fps))
+                        for c in pictures), "original_exchange_required")
+        treatments = (*plan.captions, *plan.diary, *plan.reactions, *plan.accents,
+                      *plan.overlays, *plan.decorations)
+        require(not acting(plan, a * plan.fps, b * plan.fps)
+                and not any(c.f0 < b * plan.fps and a * plan.fps < c.f1 for c in treatments),
+                "unconfirmed_caption")
+        windows.append((a, b))
+    if windows:
+        require(len(windows) == len(parts) and all(abs(b - c) <= Fraction(1, plan.fps)
+                for (_, b), (c, _) in zip(windows, windows[1:])), "original_exchange_required")
+
+
+def check_originals(plan, events, preserved):
+    if not preserved:
+        return
+    for component in linked_events(events):
+        if component.intersection(preserved):
+            require(component.issubset(preserved), "linked_context_required")
+            if plan is not None:
+                original_exchange(plan, [part for e in events if e["id"] in component for part in e["parts"]])
 
 
 def linked_events(events):
@@ -100,6 +195,33 @@ def linked_events(events):
             unseen.difference_update(near)
             component.update(near)
         yield component
+
+
+def retain_risks(prior, allowed, covered, used, book):
+    """Dropping a whole exchange is safe. Reusing its picture still requires context."""
+    by_id = {e["id"]: e["parts"] for e in prior["events"]}
+    for linked in linked_events(prior["events"]):
+        if linked.isdisjoint(prior["expanded"]):
+            continue
+        retained = []
+        needed = False
+        for name in linked:
+            for part in by_id[name]:
+                source = part["source"]
+                key = source, part["stream"]
+                original = [[part["start_pts"], part["end_pts"]]]
+                spans = overlap(original, allowed.get(key, {}).get("spans", []))
+                retained.append((spans, covered[key]))
+                needed |= bool(overlap(spans, covered[key]))
+                if used.get((source, "picture")):
+                    entry = library.find(book, source.split("/")[0])
+                    ratio = Fraction(entry["video"]["time_base"]) / Fraction(part["time_base"])
+                    picture = [[a * ratio, b * ratio] for a, b in used[source, "picture"]]
+                    visible = overlap(original, picture)
+                    require(not subtract(visible, spans), "linked_context_required")
+                    needed |= bool(visible)
+        if needed:
+            require(all(not subtract(spans, known) for spans, known in retained), "linked_context_required")
 
 
 def preserve_exchanges(prior, rows, components):
@@ -127,6 +249,15 @@ def local_report(run, record, book, task):
         return coverage.read_report(run, task, draft=True, record=record, book=book)
 
 
+def scoped_limits(record, task):
+    limits = record["limits"]
+    if not direction_first(record):
+        return stable_digest(limits)
+    sources = {row["source"].split("/")[0] for row in [*task["inputs"], *p.leaned(task)]}
+    return stable_digest([limits["external"], limits["models"],
+                          [row for row in limits["sources"] if row["source"] in sources]])
+
+
 def register(run, record, body):
     from . import workflow
     p.shape(body, {"id", "task", "revision", "events"}, {"edit", "no_audio_reason"})
@@ -152,20 +283,37 @@ def register(run, record, body):
     book = library.load_book(run)
     allowed = listening.scope(record, book, task["profile"], task["inputs"])
     draft = local_report(run, record, book, task)
-    groups = coverage.records(record, draft)[0]
-    uncertain, refs = analysis(record, book, task, allowed, groups)
+    groups = observations(record, task, book, draft)
+    sparse = direction_first(record)
     events = body["events"]
-    require(isinstance(events, list) and (events or not allowed and body.get("no_audio_reason")),
+    require(isinstance(events, list) and (events or (sparse or not allowed) and body.get("no_audio_reason")),
             "events_required")
-    if not allowed:
+    if not events:
         p.words(body["no_audio_reason"], "no_audio_reason")
     pilot = task["profile"] in ("pilot", "micro")
     common = listening.scope({**record, "brief": {**record["brief"], "listening_scope": "pilot"}},
                              book, "pilot", task["inputs"]) if pilot else allowed
-    used = candidate(run, record, task, book, body["edit"]) if "edit" in body else {}
+    used, cut = candidate(run, record, task, book, body["edit"]) if "edit" in body else ({}, None)
     local = record["brief"]["source_mode"] == "local"
+    pictures = {source: merge(spans) for (source, track), spans in used.items() if sparse and track == "picture"}
+    uncertain, refs = analysis(record, book, task, allowed, groups, events, pictures)
+    prior_plans = list(history)
+    if sparse and task["profile"] != "pilot":
+        # Expiration revokes evidence, never the obligation to preserve a known exchange.
+        # Carry only timing constraints from the chosen session, including interrupted edits.
+        micro = task["profile"] == "micro"
+        session = task["session"] if micro else record["director"]
+        for previous in record["tasks"]:
+            if previous is task:
+                break
+            if micro and previous.get("pair_id") != task["pair_id"]:
+                continue
+            if (previous.get("role") == "director" and session and previous.get("session") == session
+                    and previous.get("listening_plans")):
+                prior_plans.extend(previous["listening_plans"])
+        prior_plans = list({plan["shared"]: plan for plan in prior_plans if plan["expanded"]}.values())
     previous_risk = defaultdict(list)
-    for prior in history:
+    for prior in prior_plans:
         for event in prior["events"]:
             for part in event["parts"]:
                 if event["id"] in prior["expanded"] or part["kind"] == "risk":
@@ -173,13 +321,22 @@ def register(run, record, body):
     covered, ids, active, expanded = defaultdict(list), set(), set(), set()
     rows = []
     contextual = defaultdict(list)
+    preserved = set()
     for event in events:
         require(isinstance(event, dict), "invalid_event")
-        p.shape(event, {"id", "parts", "links"}, {"expand", "context_ref"} if local else {"expand"})
+        options = {"expand", "context_ref"} if local else {"expand"}
+        if sparse:
+            options.add("original_ref")
+        p.shape(event, {"id", "parts", "links"}, options)
         eid = reference(event["id"])
         require(eid not in ids and isinstance(event["parts"], list) and event["parts"]
                 and isinstance(event["links"], list), "invalid_event")
         ids.add(eid)
+        if "original_ref" in event:
+            reference(event["original_ref"])
+            require("context_ref" not in event, "context_not_applicable")
+            preserved.add(eid)
+            expanded.add(eid)
         # A second look can resolve incidental non-speech, never a declared risk or full listening.
         incidental = "context_ref" in event
         if incidental:
@@ -212,14 +369,20 @@ def register(run, record, body):
             if k in common and overlap([[a, b]], common[k]["spans"]):
                 active.add(eid)
             rows.append((eid, k, a, b, part))
-    require(all(not subtract(spec["spans"], covered[k]) for k, spec in allowed.items()), "event_gap")
+    if not sparse:
+        require(all(not subtract(spec["spans"], covered[k]) for k, spec in allowed.items()), "event_gap")
+    check_originals(cut, events, preserved)
     components = {}
     for group, component in enumerate(linked_events(events)):
         components.update(dict.fromkeys(component, group))
         if not component.isdisjoint(active):
             active.update(component)
     # A limit on unrelated material must not detach a reply. Only surviving PTS overlap.
-    if history:
+    if sparse:
+        for prior in prior_plans:
+            retain_risks(prior, allowed, covered, used, book)
+            preserve_exchanges(prior, rows, components)
+    elif history:
         preserve_exchanges(history[-1], rows, components)
     full = record["brief"]["listening_policy"] == "full"
     if full:
@@ -230,7 +393,9 @@ def register(run, record, body):
                     "used_outside_scope")
     needs = (verified_windows(rows, active, allowed, used, full, expanded)
              if record["brief"]["source_mode"] == "verified" else [])
-    shared = stable_digest([events, sorted(expanded), record["limits"], listening.scope_id(allowed)])
+    limits = scoped_limits(record, task)
+    shared = stable_digest([events, sorted(expanded), limits if sparse else record["limits"],
+                            listening.scope_id(allowed)])
     if task["profile"] == "pilot":
         for peer in record["tasks"]:
             if (peer is not task and peer.get("profile") == task["profile"] and peer.get("pair_id") == task["pair_id"]
@@ -255,8 +420,12 @@ def register(run, record, body):
     require(touched <= active or not pilot, "event_outside_pilot")
     plan = dict(touched=sorted(touched), revision=len(history) + 1, policy=record["brief"]["listening_policy"],
                 scope=listening.scope_id(allowed), events=events, expanded=sorted(expanded), active=sorted(active),
-                shared=shared, limits=stable_digest(record["limits"]), needs=needs, analysis=refs,
+                shared=shared, limits=limits, needs=needs, analysis=refs,
                 edit=body.get("edit"), no_audio_reason=body.get("no_audio_reason"))
+    if sparse:
+        plan["pictures"] = pictures
+        plan["original_events"] = sorted(preserved)
+        plan["sampled_ms"] = sampled_ms(groups, allowed)
     if contextual:
         plan["context_spans"] = {source: merge(parts) for source, parts in contextual.items()}
     if draft and draft["ranges"]:
@@ -317,14 +486,15 @@ def current(record, task, allowed):
     history = task.get("listening_plans")
     require(history and not task.get("common_pending"), "listening_plan_required")
     plan = history[-1]
-    require(plan["scope"] == listening.scope_id(allowed) and plan["limits"] == stable_digest(record["limits"])
+    require(plan["scope"] == listening.scope_id(allowed) and plan["limits"] == scoped_limits(record, task)
             and plan["policy"] == record["brief"]["listening_policy"], "basis_changed")
     return plan
 
 
 def check_analysis(record, book, task, allowed, plan, groups):
     """Recheck source analysis and paired scope before both disclosure and edit decisions."""
-    uncertain, refs = analysis(record, book, task, allowed, groups)
+    uncertain, refs = analysis(record, book, task, allowed, groups, plan["events"],
+                               plan.get("pictures", {}))
     require(set(plan["analysis"]) <= set(refs), "analysis_changed")
     for event in plan["events"]:
         if event["id"] not in plan["expanded"]:
@@ -350,10 +520,19 @@ def local_events(plan):
     for component in linked_events(plan["events"]):
         if not component.isdisjoint(flagged):
             flagged.update(component)
-    return active & flagged
+    return (active & flagged) - set(plan.get("original_events", []))
 
 
 def review_key(record, plan, event):
+    if direction_first(record):
+        linked = next(group for group in linked_events(plan["events"]) if event in group)
+        parts = sorted((e["id"], sorted((p["source"], p["stream"], p["time_base"], p["start_pts"],
+                                         p["end_pts"]) for p in e["parts"]))
+                       for e in plan["events"] if e["id"] in linked)
+        aliases = {source.split("/")[0] for _, spans in parts for source, *_ in spans}
+        revisions = record.get("source_limit_revisions", {})
+        epochs = sorted((alias, revisions.get(alias, 0)) for alias in aliases)
+        return stable_digest([parts, epochs, record["owner"], record["limits"]["external"], event])
     # Share an identical source review across the two blind edits, never across a new scope.
     return stable_digest([plan["shared"], plan["policy"], record.get("limit_revision", 0), event])
 
@@ -397,9 +576,12 @@ def local_status(record, plan, allowed):
             states.update(dict.fromkeys(component, "review"))
     pending = [{"event": e, "reason": "local_playback_required"} for e in missing]
     duration = sum((b-a) * Fraction(spec["time_base"]) for spec in allowed.values() for a, b in spec["spans"])
+    extra = {}
+    if direction_first(record):
+        extra = dict(original_events=plan["original_events"], sampled_ms=plan["sampled_ms"])
     return dict(status="review" if missing else "ready", reason="local_playback_required" if missing else None,
                 mode="local", basis=plan["basis"], revision=plan["revision"], events=states,
-                analyzed_ms=round(duration * 1000), verified_heard_ms=0, pending=pending,
+                analyzed_ms=plan.get("sampled_ms", round(duration * 1000)), **extra, verified_heard_ms=0, pending=pending,
                 pending_count=len(pending), reviewed_events=len(local_events(plan)) - len(missing))
 
 
@@ -409,7 +591,7 @@ def status(record, book, task, allowed, draft, *, final=False):
         draft = task.get("coverage")
     if plan.get("draft_analysis") and not task["adopted"]:
         require(draft and draft["ranges"], "analysis_required")
-    groups = coverage.records(record, draft)[0]
+    groups = observations(record, task, book, draft)
     check_analysis(record, book, task, allowed, plan, groups)
     if final:
         require(plan["edit"], "edit_plan_required")
@@ -562,7 +744,7 @@ def remaining(record):
         if not task.get("listening_plans") or task.get("common_pending"):
             return None
         plan = task["listening_plans"][-1]
-        if plan["limits"] != stable_digest(record["limits"]):
+        if plan["limits"] != scoped_limits(record, task):
             return None
         found = True
         if local:

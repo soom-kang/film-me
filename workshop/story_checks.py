@@ -7,7 +7,7 @@ from collections import defaultdict
 from fractions import Fraction
 
 from . import coverage, edit, library, production
-from .core import RATE, WorkflowIssue, WorkshopError, digest, inside, nearest, read_bytes, stable_digest
+from .core import RATE, WorkflowIssue, WorkshopError, direction_first, digest, inside, nearest, read_bytes, stable_digest
 from .guard import merge, overlap, subtract
 
 SAMPLES = RATE // 25
@@ -297,6 +297,8 @@ def references(plan, task, record, book, report):
     if task["profile"] in ("balanced", "conform"):
         rows = {row["range_id"]: row for group in coverage.records(record, report)[0].values()
                 for row in group if row["method"] not in coverage.UNHEARD}
+    elif direction_first(record):
+        rows = {row["range_id"]: row for row in coverage.shared_rows(record, task, book)}
     cache = {}
 
     def evidence(key):

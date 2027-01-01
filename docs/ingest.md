@@ -1,6 +1,6 @@
 # Opening and registering footage
 
-**English** · [한국어](ingest.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.6.0
+**English** · [한국어](ingest.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.7.0
 
 Workshop opens only named paths under `input/` or this Run’s `assets/`. Originals stay read-only and local during registration. In **1.5**, unreadable, unsupported and damaged inputs stay on the [survey list](../workshop/COVERAGE.md#sources) until resolved or explicitly excluded by the user.
 

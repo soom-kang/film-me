@@ -1,8 +1,8 @@
 # 아홉 단계에서 만드는 파일
 
-**로컬 1.6.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. 시작·청취·전달은 1.6 절을 우선한다.
+**로컬 1.7.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. 1.7 조사 절차와 1.7 전달 보호 규칙을 적용한다.
 
-[English](workflow.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.6.0
+[English](workflow.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.7.0
 
 <a id="항구-이야기"></a>
 <a id="한-번의-요청"></a>
@@ -21,7 +21,7 @@
 <a id="관찰과-비교"></a>
 <a id="그래픽과-변경"></a>
 
-선택한 작업공간에서 Film Flow와 Film Me `1.6.0`, workflow `v8`, Workshop 계약 `1.6`, 엔진 `7`을 함께 씁니다. 사용자는 채팅에서 목표와 제한, 세 번의 결정을 전합니다. 최초 Coordinator가 [Workshop](../workshop/BALANCED.ko.md)을 실행합니다. 원본은 읽기 전용이며 배정 폴더마다 한 명만 씁니다. 별도 표시가 없으면 `work/film-flow/RUN_ID/` 아래 경로입니다.
+선택한 작업공간에서 Film Flow와 Film Me `1.7.0`, workflow `v8`, Workshop 계약 `1.7`, 엔진 `7`을 함께 씁니다. 사용자는 채팅에서 목표와 제한, 세 번의 결정을 전합니다. 최초 Coordinator가 [Workshop](../workshop/BALANCED.ko.md)을 실행합니다. 원본은 읽기 전용이며 배정 폴더마다 한 명만 씁니다. 별도 표시가 없으면 `work/film-flow/RUN_ID/` 아래 경로입니다.
 
 <a id="accounting"></a>
 
@@ -50,7 +50,7 @@
 | --- | --- | --- |
 | 1 Brief | 요청, 시각, 허용 촬영분과 제한 | `brief.md`, 최초 청취 범위 `listening_scope`, 전송 안내, 제한과 판별 요구사항. [예고·제목·이야기](creative-direction.ko.md#opening)와 장면별 효과를 구분 |
 | 2 Ingest | 원본 경로 | `sources.json`과 로컬에서 내용을 확인한 원본 판. 열리지 않는 허용 파일은 복구 또는 사용자 제외 결정까지 미결로 유지 |
-| 3 Discover | 배정받은 구간 | 계기와 늦은 반응, 이동과 무대사 장면을 살핍니다. `coverage.json`에 원본 근거와 공백을 기록합니다. 요청한 범위 전체를 분석합니다. 로컬 선택 청취에서는 불확실한 대화와 연결된 반응을 듣고, `full`에서는 범위 전체를 들은 뒤 편집합니다. 다른 장면의 화면 조사는 병행할 수 있습니다. |
+| 3 Discover | 배정받은 구간 | 계기와 늦은 반응, 이동과 무대사 장면을 살핍니다. `coverage.json`에 원본 근거와 공백을 기록합니다. 1.7 로컬 선택 청취에서는 공용 표본으로 시안을 만들고 선택 뒤 나머지 파일을 살핍니다. 모호한 연결 대화는 해석 없이 원음과 화면을 함께 보존하거나 실제 청취합니다. `full`은 전체 청취를 유지합니다. 다른 장면의 화면 조사는 병행할 수 있습니다. |
 | 4 Story | 한 사건과 순서가 있는 핵심 순간 | 두 배정에서 `listen_status`가 `ready`이면 두 감독에게 같은 허용 자료와 질문·응답·반응 시각을 줍니다. 비공개 취향 메모와 상대의 편집은 제외 |
 | 5 Pilot | `pilot/NAME/` 아래 `edit.json`, `story.md`, `handoff.json` | 각 출력을 확인하고 익명 사본 두 편과 시각표를 전달. 선택한 방향을 승인 1로 기록 |
 | 6 Edit | 선택한 방향과 전편 조사 | 전편 확대 시 사용자 지정 [트랙 제외](../workshop/COVERAGE.ko.md#first-audio-only)와 청취 허락을 따로 대조하고 남은 범위에 같은 청취 정책을 적용합니다. 선택한 감독이 `coverage.json`과 `moments.md`에 사용·제외 판단을 남기고 `revisions/r01/edit.json`에 컷을 배치합니다. `story.md`에 예고의 회수 시각, 풍경 위 독백의 근거와 효과가 필요한 지점을 연결합니다. |
@@ -85,7 +85,7 @@ Coordinator는 [제작 시간과 사용량](../workshop/BALANCED.ko.md)에서 `t
 
 ## 함께 읽기
 
-[첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/workflow.ko.md) · [촬영분 열기](ingest.ko.md) · [편집과 시간 좌표](editing.ko.md) · [납품과 수락](delivery.ko.md)
+[첫 요청부터 최종본까지](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/workflow.ko.md) · [촬영분 열기](ingest.ko.md) · [편집과 시간 좌표](editing.ko.md) · [납품과 수락](delivery.ko.md)
 
 ## 계약 1.6
 

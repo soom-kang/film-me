@@ -1,6 +1,6 @@
 # Reading an observation
 
-**English** · [한국어](observation.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.6.0
+**English** · [한국어](observation.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.7.0
 
 Start a v8 survey of explicitly assigned sources with `survey --assigned --compact`. Read sheets in time order and use `observe` to narrow down unclear dialogue or reactions. Initial owner observations, Audience and permitted WAV requests use `observe`. Contract 1.4 retains its original `observe` procedure. See [coverage](../workshop/COVERAGE.md#ranges) for linking source evidence to keep and drop decisions.
 
@@ -14,9 +14,9 @@ In commands below, `workshop` stands for `.venv/bin/python -m workshop` at the F
 
 <a id="listening"></a>
 
-## Listening in 1.6.0
+## Listening in 1.7.0
 
-Analyze the full requested scope. In local selective mode listen to uncertain exchanges and linked reactions. For `full`, hear the entire scope before editing.
+For 1.7 local selective sources, share samples for both Pilots and survey remaining files after selection. Preserve ambiguous exchanges intact without interpretation or obtain actual playback. For `full`, hear the entire scope before editing.
 
 ### Existing 1.5.7 films
 
@@ -95,7 +95,7 @@ Frames never equal continuous playback, and created files never prove inspection
 
 ## Keep reading
 
-[What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/observation.md) · [Inputs each session can open](models.md) · [Moment notes](../style/MOMENT.md) · [Workshop CLI and edit.json](../workshop/README.md)
+[What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/observation.md) · [Inputs each session can open](models.md) · [Moment notes](../style/MOMENT.md) · [Workshop CLI and edit.json](../workshop/README.md)
 
 ## Contract 1.6
 

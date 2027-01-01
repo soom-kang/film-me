@@ -1,6 +1,6 @@
 # 이전 계약으로 작업을 이어 가는 법
 
-[English](legacy.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.6.0
+[English](legacy.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.7.0
 
 미디어를 열기 전에 `run.json`에서 처음 사용한 버전과 owner를 확인합니다. 원래 설치본, 세션과 작업공간을 유지합니다. 이전 작품을 새 버전으로 열려고 `mode`나 계약 번호를 고치지 마세요.
 
@@ -30,4 +30,4 @@
 
 ## 함께 읽기
 
-[작업 재개와 재제작](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/recovery.ko.md) · [작업공간과 기록](workspace.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)
+[작업 재개와 재제작](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/recovery.ko.md) · [작업공간과 기록](workspace.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)

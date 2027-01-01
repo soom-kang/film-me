@@ -1,8 +1,8 @@
-# Face masks in Workshop 1.6
+# Face masks in Workshop 1.7
 
-For new films apply [1.6 changes](#contract-16) first. Keep 1.5.7 transport, listening and delivery rules for their original Runs.
+Apply [1.7 discovery](COVERAGE.md#direction-first) first. Inherit other 1.6 rules. Resume each earlier film on its original contract.
 
-**Local 1.6.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. The 1.6 sections override earlier setup, listening and delivery rules.
+**Local 1.7.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.7` in edit.json. Apply [1.7 discovery](COVERAGE.md#direction-first) before 1.6 rules.
 
 [한국어](FACES.ko.md) · [Workshop CLI](README.md)
 

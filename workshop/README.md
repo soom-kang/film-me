@@ -1,8 +1,8 @@
 # Workshop CLI and edit contract
 
-**Local 1.6.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. The 1.6 sections override earlier setup, listening and delivery rules.
+**Local 1.7.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.7` in edit.json. Apply [1.7 discovery](COVERAGE.md#direction-first) before 1.6 rules.
 
-**English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.6.0
+**English** · [한국어](README.ko.md) · [Film Me](../README.md) · [Explore the guides](../docs/README.md) · 1.7.0
 
 Use this reference for Workshop commands, task fields, `edit.json`, returned values and recovery. The Coordinator and assigned workers run the commands. The user requests and approves the film in chat.
 
@@ -18,7 +18,7 @@ These chapters of the Workshop contract define the v8 commands and fields. They 
 
 - [Start, tasks, profiles, confirmations, extracts and approvals](BALANCED.md) · Only the owner starts a new film with `.venv/bin/python -m workshop start --workflow v8 --run RUN_ID input/PATH`.
 - [Source evidence, observation and coverage](COVERAGE.md) · Every allowed item counts, including unreadable files.
-- [Edit timing, titles, captions, local effects and sound](EFFECTS.md) · Set `contract` to `"1.6"` for new films (keep `"1.5"` for 1.5 Runs), `output` to `{"width":1920,"height":1080,"fps":"25/1"}` and `music` to `[]`. Retain the common cut and PTS fields below.
+- [Edit timing, titles, captions, local effects and sound](EFFECTS.md) · Set `contract` to `"1.7"` for new films (keep `"1.5"` for 1.5 Runs), `output` to `{"width":1920,"height":1080,"fps":"25/1"}` and `music` to `[]`. Retain the common cut and PTS fields below.
 - [Face presence, tracking and mask review](FACES.md) · Use the assignment's profile. Use [the offline renderer](renderer/README.md) for new artwork in a full edit.
 
 For v8 use the [kinetic type and fixed pin rules](EFFECTS.md#kinetic-type). Location-only examples below serve earlier contracts. Bind only speech to `captions[]`. Animate the title, subtitle and headings through `style_ref` in `titles[]`. Use `pin:true` for the verified public name and address after the arrival heading clears. [Inspect the edit and the actual file](../docs/delivery.md#story-checks) for the current revision. From 1.5.6, both Pilots support [bottom reflections and reactions](EFFECTS.md#cut-accents) in `diary[]` and `reactions[]` on main picture cuts. Use `kick` and `bounce` only in `captions[].motion`.
@@ -1378,7 +1378,7 @@ Follow [listening](COVERAGE.md) and [delivery](BALANCED.md) for new task actions
 
 usage_delta takes task (owner or assignment ID) and items. Each item carries provider, at, response_id, input, output and cache_read. For cumulative reports replace response_id and counts with start and before/after objects containing the three counts. Count each provider/session response once. Optional complete_until and active_intervals record the reporting boundary and complete activity interval pairs. A worker result can include a usage_delta array and both fields. Include time zones. Owner remaining_s supplies analysis, edit, masks, render, review and repair seconds. See preview in task --budget and --metrics for waits, listening estimates and subtotals. Missing roles leave the total unknown.
 
-Palette 4 belongs only to contract 1.6. See [EFFECTS](EFFECTS.md#palette-4) for captions[].phrases, captions[].avoid, graphics[].preset, video.camera and video.retime. Use [BALANCED](BALANCED.md#palette-4) for Beat and delivery_ready additions. Brief requirements and direction elements also accept retime.
+Contracts 1.6 and 1.7 use palette 4. See [EFFECTS](EFFECTS.md#palette-4) for captions[].phrases, captions[].avoid, graphics[].preset, video.camera and video.retime. Use [BALANCED](BALANCED.md#palette-4) for Beat and delivery_ready additions. Brief requirements and direction elements also accept retime.
 
 Optional listen_status page is a zero-based integer. It limits pending to twelve rows, retaining full counts, status and event decisions. Use next_page until null only as needed. Restart on basis or evidence change. Omit page for the full response.
 

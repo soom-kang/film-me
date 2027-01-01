@@ -1,8 +1,8 @@
 # Workshop은 영상을 어떻게 만드나요?
 
-[English](architecture.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · v1.6.0
+[English](architecture.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · v1.7.0
 
-Film Flow가 한 편의 연출과 역할을 정하면 Workshop이 Mac에서 원본을 읽고 편집표대로 합성합니다. Film Me는 workflow `v8`, Workshop 계약 `1.6`, 엔진 `7`을 함께 씁니다.
+Film Flow가 한 편의 연출과 역할을 정하면 Workshop이 Mac에서 원본을 읽고 편집표대로 합성합니다. Film Me는 workflow `v8`, Workshop 계약 `1.7`, 엔진 `7`을 함께 씁니다.
 
 <a id="네-영역의-책임"></a>
 <a id="film-flow와-film-me의-연결"></a>
@@ -62,7 +62,7 @@ Film Flow가 한 편의 연출과 역할을 정하면 Workshop이 Mac에서 원�
 
 ## 함께 읽기
 
-[Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/v1.6.0/docs/film-me.ko.md) · [엔진과 실행 환경](engines.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)
+[Film Me와의 연계](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/film-me.ko.md) · [엔진과 실행 환경](engines.ko.md) · [Workshop CLI와 edit.json](../workshop/README.ko.md)
 
 ## 계약 1.6
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.7.0 · 2027-01-01
+
+[Release notes](docs/updates-v1.7.0.md) · [한국어 업데이트 노트](docs/updates-v1.7.0.ko.md) · [Film Flow v1.7.0](https://github.com/soom-kang/film-flow/releases/tag/v1.7.0)
+
+Use shared Scout ranges or authorized initial owner observations. Check representative decisions per file and bind source sound to the actual edit. Preserve linked dialogue safeguards in micro edits and revisions, including composites at adoption.
+
+Scout의 공용 구간이나 권한이 확인된 최초 진행자 관찰을 재사용합니다. 파일별 대표 판단과 실제 편집에 쓴 원음을 확인합니다. 조합 시안과 수정본에서도 연결 대화를 보호하고 편집본 채택 시 합성 효과까지 확인합니다.
+
 ## v1.6.0 · 2027-01-01
 
 [Release notes](docs/updates-v1.6.0.md) · [한국어 업데이트 노트](docs/updates-v1.6.0.ko.md) · [Film Flow v1.6.0](https://github.com/soom-kang/film-flow/releases/tag/v1.6.0)

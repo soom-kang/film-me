@@ -1,8 +1,8 @@
-# Effects and local sound in contract 1.6
+# Effects and local sound in contract 1.7
 
-For new films apply [1.6 changes](#contract-16) first. Keep 1.5.7 transport, listening and delivery rules for their original Runs.
+Apply [1.7 discovery](COVERAGE.md#direction-first) first. Inherit other 1.6 rules. Resume each earlier film on its original contract.
 
-**Local 1.6.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. The 1.6 sections override earlier setup, listening and delivery rules.
+**Local 1.7.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.7` in edit.json. Apply [1.7 discovery](COVERAGE.md#direction-first) before 1.6 rules.
 
 **English** · [한국어](EFFECTS.ko.md) · [Workshop edit contract](README.md)
 
@@ -190,7 +190,7 @@ A pending effect preference cannot satisfy playback. Judge each target individua
 
 ### Palette 4
 
-Contract 1.6 only. Retain all previous protections, approved local SFX and music restrictions. Use these built-ins equally on both Pilots. Edit at 25 fps. New times are integer multiples of 40 ms.
+Contracts 1.6 and 1.7. Retain all previous protections, approved local SFX and music restrictions. Use these built-ins equally on both Pilots. Edit at 25 fps. New times are integer multiples of 40 ms.
 
 - Type styles also accept dialogue, journal, cinematic, arrival, response, comedy, headline, whisper in graphics[].preset. Use style_ref on captions or titles only. Keep diary[] separate. Existing Pilot font and customization limits stand.
 - captions[].phrases contains 1–12 objects, each exactly text, at_ms and preset. Concatenate printable nonblank spans to the exact single-line NFC utterance, including spaces. Start at zero relative to this caption, increase strictly and start every phrase during speech. Use word-reveal (120 ms), keyword-punch (240), elastic-pop (320), slam (160), shake (240) or oversized (280). Each appears on cue and stays until the caption ends. Keep 400 ms after all movement. Peak width including outline may not exceed 1680 design pixels. When using emphasis, isolate that unique phrase in one span, ignoring edge spaces. No whole-line motion or composite placement on this caption. A unique caption id is required for phrase handoff. Check kinetic motion and any emphasis separately.

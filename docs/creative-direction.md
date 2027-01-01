@@ -1,6 +1,8 @@
 # A vlog that lets viewers travel with you
 
-**English** · [한국어](creative-direction.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.6.0
+**English** · [한국어](creative-direction.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.7.0
+
+**1.7 direction** · Start exchanges at L3 and reversals at L4. Leave space for views and pauses at L1–L2. Revisit a question once only when the answer changes the edit. Carry the chosen Pilot rhythm into the film.
 
 Years later, the way the two people laughed and the air of the place should still come to mind. Give a newcomer time to understand the joke and look around. Use these defaults for new v8 films. Apply the user's current limits and requests first, then the chosen Pilot combination. Resume an existing film from its recorded Brief.
 
@@ -30,13 +32,13 @@ Use shooting order as the spine. Match different angles by a shared sound or mov
 2. Revisit whole and partial omissions before deciding length. Look for a turn hidden by an uncertain date, an empty transcript or apparent repetition. Preserve landscapes and location sound. A J or L cut must retain the real speaker and event. Record specific reasons such as repetition, distortion or privacy. Set no runtime or usage quota.
 3. Tie a fast zoom and impact lines to surprise. Jump to the second reaction and pull back to both people for the laugh. Punch in on a key line, push in slowly on a major decision or move the zoom center with a glance. Preserve quiet passages. Count a coordinated reaction once. Explore roughly twice as many such moments in comparable scenes from the previous film or selected Pilot. No extra baseline render or automatic score is needed.
 
-Analyze the full requested scope. In local selective mode listen to uncertain exchanges and linked reactions. For `full`, hear the entire scope before editing. Separate [listening evidence](observation.md#listening) from editorial judgment. After an arrival heading clears, pin the verified name and the verified public branch address together at top left. Omit unknown addresses. A short expressive sound word may join a surprised look. Keep it distinct from speech and return attention to the subject.
+For 1.7 local selective sources, share samples for both Pilots and survey remaining files after selection. Preserve ambiguous exchanges intact without interpretation or obtain actual playback. For `full`, hear the entire scope before editing. Separate [listening evidence](observation.md#listening) from editorial judgment. After an arrival heading clears, pin the verified name and the verified public branch address together at top left. Omit unknown addresses. A short expressive sound word may join a surprised look. Keep it distinct from speech and return attention to the subject.
 
 <a id="opening"></a>
 
 ## What to tease and what to save
 
-Once the full story is clear, pick contrasting moments from across it. Open with a striking line or action. Allow **about 20–30 seconds from the first teaser image to the end of the highlights**, excluding the main title and subtitle on their separate title shot. The comparison Pilot usually runs 45–75 seconds. Build the teaser separately.
+Once the full story is clear, pick contrasting moments from across it. Open with a striking line or action. Allow **10–30 seconds from the first teaser image to the end of the highlights**, excluding the main title and subtitle on their separate title shot. The comparison Pilot usually runs 45–75 seconds. Build the teaser separately.
 
 - Name the question each glimpse leaves open. Stop at the glance after an unexpected order. Showing the dish, the last line and the shared laugh would spend the surprise.
 - Check for a reveal in the background, text or an early audio entrance. Pair each question with its later payoff in `story.md` using edit times. Replace a promise the film cannot keep.

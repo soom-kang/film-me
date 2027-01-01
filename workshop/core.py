@@ -21,12 +21,13 @@ from functools import lru_cache
 from pathlib import Path, PurePosixPath
 
 ROOT = Path.cwd().resolve()
-ENGINES = {"1.0": "3", "1.1": "4", "1.2": "5", "1.3": "5", "1.4": "6", "1.5": "7", "1.6": "7"}
+ENGINES = {"1.0": "3", "1.1": "4", "1.2": "5", "1.3": "5", "1.4": "6", "1.5": "7", "1.6": "7", "1.7": "7"}
 # New films use the latest paired Skill. Existing seals retain their original patch version.
 SINGLE = "1.4"
 BALANCED = "1.5"
 SELECTIVE = "1.6"
-V8_CONTRACTS = (BALANCED, SELECTIVE)
+DIRECTION = "1.7"
+V8_CONTRACTS = (BALANCED, SELECTIVE, DIRECTION)
 DIRECT_CONTRACTS = (SINGLE, *V8_CONTRACTS)
 SINGLE_SKILLS = ("1.4.0", "1.4.1")
 BALANCED_SKILLS = ("1.5.0", "1.5.1", "1.5.2", "1.5.3", "1.5.4", "1.5.5", "1.5.6", "1.5.7")
@@ -38,10 +39,18 @@ CONTRACTS = {number: {"skill_version": SINGLE_SKILLS[-1] if number == SINGLE els
 CONTRACTS[BALANCED] = {"skill_version": BALANCED_SKILLS[-1], "workflow": "v8",
                        "workshop_contract": BALANCED, "engine": ENGINES[BALANCED]}
 CONTRACTS[SELECTIVE] = dict(CONTRACTS[BALANCED], workshop_contract=SELECTIVE, skill_version="1.6.0")
+CONTRACTS[DIRECTION] = dict(CONTRACTS[SELECTIVE], workshop_contract=DIRECTION, skill_version="1.7.0")
 
 
 def selective(record):
-    return all(record.get(k) == v for k, v in CONTRACTS[SELECTIVE].items())
+    return any(all(record.get(k) == v for k, v in CONTRACTS[number].items())
+               for number in (SELECTIVE, DIRECTION))
+
+
+def direction_first(record):
+    brief = record.get("brief") or {}
+    return (record.get("workshop_contract") == DIRECTION and selective(record)
+            and brief.get("source_mode") == "local" and brief.get("listening_policy") == "selective")
 
 
 # v1.1 동결본에 봉인한 값. Run마다 다른 값은 contract_fields(run)로 읽는다.
@@ -250,7 +259,7 @@ def started(directory, record, fields):
         raise WorkshopError("시작을 마치지 않은 Run입니다. start로 먼저 만드세요.")
     sealed = parse_json(read_bytes(home / SEAL, "계약 표시"), "계약 표시")
     wanted = {"run": directory.name, **fields, **{key: record.get(key) for key in FOUNDING}}
-    if fields["workshop_contract"] == SELECTIVE:
+    if fields["workshop_contract"] in (SELECTIVE, DIRECTION):
         lead = record.get("coordinator")
         if (not isinstance(lead, dict) or set(lead) != {"agent", "model", "effort", "orca_session",
                 "thread", "start_turn", "evidence_source"} or lead["agent"] != "codex"

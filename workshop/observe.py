@@ -239,6 +239,8 @@ def edit(args, task, book, target, *, record, prior=None, report=None, submitted
         target.scope = prior.scope
         return
     document = parse_json(target.data, "edit.json")
+    if planning:
+        target.has_composites = bool(document.get("composites"))
     target.scope = production.source_scope([*task["inputs"], *production.leaned(task)])
     try:
         for sequence in document["sequences"]:

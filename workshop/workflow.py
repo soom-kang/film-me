@@ -461,6 +461,10 @@ def before_adoption(run, record, task, body, *, report=None, book=None):
             p.recheck(run, record, [i["source"] for i in task["inputs"]])
         return
     plan = draft(run, record, task, report=report, submitted=True, book=book)
+    if p.direction_first(record):
+        from .selection import check_originals
+        current = task["listening_plans"][-1]
+        check_originals(plan, current["events"], current["original_events"])
     place = task["output"]
     require(f"{p.BASE}/{run}/{place}/edit.json" in task["outputs"], "edit_required")
     profile = task["profile"]
