@@ -188,6 +188,20 @@ def report(record):
               "received_at": first.get("received_at"), "delivered_at": actual,
               "elapsed_s": p.elapsed(start, actual), "goal_s": 14400, "limit_s": 18000,
               "budget_minutes": [30, 60, 90, 40, 40, 30]}
+    if p.review_first(record):
+        result["revisions"] = []
+        for event in metrics["events"]:
+            if event["kind"] != "shown" or not event.get("feedback"):
+                continue
+            feedback = event["feedback"]
+            received, delivered = feedback["message_at"], event["delivered_at"]
+            a, b = stamp(received), stamp(delivered)
+            result["revisions"].append({
+                "from_delivery": feedback["delivery_id"], "delivery_id": event["delivery_id"],
+                "render_id": event["render_id"], "feedback_at": received, "delivered_at": delivered,
+                "feedback_wait_s": p.elapsed(event["prior_delivered_at"], received),
+                "elapsed_s": p.elapsed(received, delivered),
+                "phases": phase_times(record, a, b), "usage": usage(record, a, b)})
     if requested != "unknown":
         result["overall"] = usage(record, stamp(requested), end)
     result["phases"] = phase_times(record, stamp(record["started_at"] if requested == "unknown" else requested), end)

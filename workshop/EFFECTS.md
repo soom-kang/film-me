@@ -1,8 +1,8 @@
-# Effects and local sound in contract 1.7
+# Effects and local sound in contract 1.8
 
-Apply [1.7 discovery](COVERAGE.md#direction-first) first. Inherit other 1.6 rules. Resume each earlier film on its original contract.
+Apply [1.8 discovery](COVERAGE.md#review-first) first. Inherit other 1.6 rules. Resume each earlier film on its original contract.
 
-**Local 1.7.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.7` in edit.json. Apply [1.7 discovery](COVERAGE.md#direction-first) before 1.6 rules.
+**Local 1.8.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.8` in edit.json. Apply [1.8 discovery](COVERAGE.md#review-first) before 1.6 rules.
 
 **English** · [한국어](EFFECTS.ko.md) · [Workshop edit contract](README.md)
 
@@ -190,10 +190,14 @@ A pending effect preference cannot satisfy playback. Judge each target individua
 
 ### Palette 4
 
-Contracts 1.6 and 1.7. Retain all previous protections, approved local SFX and music restrictions. Use these built-ins equally on both Pilots. Edit at 25 fps. New times are integer multiples of 40 ms.
+Contracts 1.6, 1.7 and 1.8. Retain all previous protections, approved local SFX and music restrictions. Use these built-ins equally on both Pilots. Edit at 25 fps. New times are integer multiples of 40 ms.
 
 - Type styles also accept dialogue, journal, cinematic, arrival, response, comedy, headline, whisper in graphics[].preset. Use style_ref on captions or titles only. Keep diary[] separate. Existing Pilot font and customization limits stand.
 - captions[].phrases contains 1–12 objects, each exactly text, at_ms and preset. Concatenate printable nonblank spans to the exact single-line NFC utterance, including spaces. Start at zero relative to this caption, increase strictly and start every phrase during speech. Use word-reveal (120 ms), keyword-punch (240), elastic-pop (320), slam (160), shake (240) or oversized (280). Each appears on cue and stays until the caption ends. Keep 400 ms after all movement. Peak width including outline may not exceed 1680 design pixels. When using emphasis, isolate that unique phrase in one span, ignoring edge spaces. No whole-line motion or composite placement on this caption. A unique caption id is required for phrase handoff. Check kinetic motion and any emphasis separately.
 - Instead of position, captions[].avoid accepts 1–16 normalized output boxes (x,y,w,h) covering important faces or hands throughout the caption. Workshop chooses a stable bottom or top band, considering vertical overlap with the boxes and protection masks, concurrent speech and titles above. Workshop considers both assignments for overlapping automatic captions. Keep all speech separate from diary lines. If both bands are blocked, recompose. Keep this option outside composite placement. It does not detect people. Inspect actual motion and cropping.
 - Instead of video.zoom, use video.camera with preset, at_ms (cut-relative onset ≥40), hold_ms (≥120), scale (1.3–2), cx, cy. Keep the crop inside the picture. Presets give entry/return milliseconds: punch-in 0/240, double-punch 0/240 (second hit after 200, hold ≥320), crash-zoom 120/200, dramatic-push 800/480, reaction-hold 160/320, snap-out 200/0, slow-pull 0/960, reframe 360/360, follow-subject 240/320. Only the last two require to_cx and to_cy for movement during the hold. Supply measured centers, no inferred tracking. Return must land inside the cut. Keep explicit zoom for multi-point tracking and native reaction shake for impact.
 - On a 1× video insert without sync audio, video.retime takes exactly preset, at_ms (cut-relative ≥40), duration_ms (240–3000). Leave a return frame inside the cut. freeze holds the first half then catches up at 2×. ramp-in accelerates from 0.5× to 1.5× and ramp-out reverses that curve. All preserve cut duration and chronological order. The clock curve applies before source PTS selection, including variable-rate footage. Use separate permitted cuts for replay. Never retime speech or falsify an event. Inspect sampled frames, masks and both joins.
+
+## Variety captions in 1.8
+
+For new local selective films use optional role on main video accents[]. Default accent keeps existing sound words. creative wraps text in parentheses and thought prefixes “(상상 속마음) ”. Supply one unmarked line, up to 28 characters including generated marks, 25–100 frames on 40 ms boundaries with existing center and snap or rebound. Place above or beside the subject clear of faces and dialogue. Reserve bottom-center captions[] for confirmed speech. Adapt recent Korean memes after checking meaning. No profanity, disguised swearing or derogatory language.

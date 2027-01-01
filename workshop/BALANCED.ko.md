@@ -1,10 +1,10 @@
-# Workshop 1.7 · Balanced Preview
+# Workshop 1.8 · Balanced Preview
 
-새 작품은 [1.7 원본 조사](COVERAGE.ko.md#direction-first)를 우선한다. 나머지 1.6 규칙과 기존 작품의 원래 계약을 유지한다.
+새 작품은 [1.8 원본 조사](COVERAGE.ko.md#review-first)를 우선한다. 나머지 1.6 규칙과 기존 작품의 원래 계약을 유지한다.
 
-**로컬 1.7.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.7`이다. 1.6 규칙보다 [1.7 조사](COVERAGE.ko.md#direction-first)를 먼저 적용한다.
+**로컬 1.8.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.8`이다. 1.6 규칙보다 [1.8 조사](COVERAGE.ko.md#review-first)를 먼저 적용한다.
 
-[English](BALANCED.md) · **한국어** · [Workshop 명세](README.ko.md) · 1.7.0
+[English](BALANCED.md) · **한국어** · [Workshop 명세](README.ko.md) · 1.8.0
 
 작품을 시작한 Coordinator 세션(owner)이 제작 명령을 실행하고 결정을 기록합니다. 감독은 배정된 편집표를 쓰고 분석을 요청합니다. 사용자는 채팅에서 진행합니다. 이 장에서 `workshop`은 Film Me 루트의 `.venv/bin/python -m workshop`입니다. 예시 ID와 경로는 실제 기록으로 바꾸고 각 인계가 끝난 뒤 다음 명령을 실행하세요.
 
@@ -274,3 +274,9 @@ local에서는 대상별 output_status로 파일을 확인한다. 실제 인코�
 technical=true, reviewed=false, listening_pending=true에서 ready는 다음 검사로 진행할 수 있다는 뜻이다. story_checks에서 listening 대상의 모든 창과 파일 번호를 유지하고 해당 창은 method=technical, result=listen_pending으로 제출한다. 시각 검사와 다른 기술 검사는 그대로 유지한다. checks에서는 효과음 시점과 형태가 확인되고 믹스 취향만 남았을 때만 technical / listen_pending을 쓴다. 청취 완료로 표시하지 않는다. 해당되는 output 확인 뒤 delivery_ready에 screen_refs와 필요한 direction_reviews를 넣는다. 전달 시 미청취 파일 번호를 밝히고 익명 선택·balanced 피드백·conform 승인에 청취 의견을 함께 받는다. 비공개 시안은 공개하지 않는다. 실제 전달 후 shown을 기록한다. 최종 수락에는 최신 Master 전체를 보고 들었다는 사용자 확인이 필요하다. verified 출력은 수신 증명을 유지한다.
 
 output_status에서 같은 해시의 파일에 한해 실패한 시간 측정을 한 번 다시 시도한다. invalid_clock이 계속되면 파일 목록은 제공하고 전달은 보류한다. 사용자가 실제 전달된 최신 Master 전체를 보고 들었다고 확인하면 decide의 decision=final에 실제 메시지 user_ref, watched_all=true, heard_all=true를 넣는다. 사전에 승인된 트랙 부재에만 heard_all="not_applicable"을 쓴다.
+
+## 1.8 전체 프리뷰 리뷰
+
+local + selective의 balanced snapshot 또는 face-track 결과가 길면 report 파일에서 creative_windows를 읽는다. 각 행은 편집본 시작 ms, 끝 직후 ms, 자막 ID 순이다. 속마음을 우선해 최대 30개, 총 5분 이하로 제안한다. 해당 출력과 연결된 시각만 전달한다. 별도 Audience는 기본 생략한다. 피드백을 묶어 영향받은 구간과 연결을 갱신하고 매번 검수한 전체 수정본을 준다. conform 승인과 최신 Master 전체 시청·청취 수락을 유지한다.
+
+수정한 전체 balanced 파일의 첫 shown에서 value.feedback에 이전 전체본의 delivery_id와 묶음의 첫 피드백 message_at(시간대 포함)을 넣는다. 같은 감독 선택에 연결된 다른 place여야 한다. 시각을 모르면 생략한다. invalid_feedback_source이면 실제 전달 ID와 판, 피드백 시각을 확인한다. task --metrics의 preview.revisions는 이전 전달부터 피드백까지의 간격 feedback_wait_s, 피드백부터 재전달까지 elapsed_s, phases와 usage를 회차별로 표시한다. 간격 전체를 실제 시청 시간으로 간주하지 않는다.

@@ -199,7 +199,8 @@ def freeze(plan):
                            "style": lettering.record(t.style) if t.style else None}
                           for t in plan.titles if t.pin]
         frozen["accents"] = [{"id": t.id, "cut": t.cut, "text": t.text, "frames": [t.f0, t.f1],
-                              "center": t.center, "motion": t.motion_name, "poses": stable_digest(t.poses)}
+                              "center": t.center, "motion": t.motion_name, "poses": stable_digest(t.poses),
+                              **({"role": t.role} if t.role != "accent" else {})}
                              for t in plan.accents]
     if plan.palette["version"] == 4:
         frozen["phrases"] = [[c.id, c.cut, c.f0, c.f1, c.top, c.emphasis, c.phrases]

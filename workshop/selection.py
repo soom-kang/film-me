@@ -4,7 +4,7 @@ from collections import defaultdict
 from fractions import Fraction
 
 from . import coverage, library, listening, production as p
-from .core import digest, direction_first, now, stable_digest
+from .core import RATE, digest, direction_first, now, review_first, stable_digest
 from .guard import merge, overlap, subtract
 from .listening import require, reference
 
@@ -132,7 +132,7 @@ def sampled_ms(groups, allowed):
     return round(seconds * 1000)
 
 
-def original_exchange(plan, parts):
+def original_exchange(plan, parts, *, creative=False):
     """An unconfirmed exchange may be omitted or kept whole in sync, never quoted."""
     from .edit import acting, shown_throughout
     windows = []
@@ -159,6 +159,13 @@ def original_exchange(plan, parts):
                         for c in pictures), "original_exchange_required")
         treatments = (*plan.captions, *plan.diary, *plan.reactions, *plan.accents,
                       *plan.overlays, *plan.decorations)
+        if creative:
+            # Keep spoken text and sound cues outside an unheard exchange.
+            treatments = (*plan.captions, *plan.diary, *plan.titles, *plan.overlays, *plan.decorations,
+                          *(item for item in plan.accents if item.role == "accent"))
+            require(not any(other is not clip and other.s0 < b * RATE and a * RATE < other.s1
+                            for other in (*plan.clips, *plan.sfx)),
+                    "unconfirmed_sound")
         require(not acting(plan, a * plan.fps, b * plan.fps)
                 and not any(c.f0 < b * plan.fps and a * plan.fps < c.f1 for c in treatments),
                 "unconfirmed_caption")
@@ -169,9 +176,15 @@ def original_exchange(plan, parts):
 
 
 def check_originals(plan, events, preserved):
-    if not preserved:
+    creative = {e["id"] for e in events if "creative_ref" in e}
+    if not preserved and not creative:
         return
     for component in linked_events(events):
+        if component.intersection(creative):
+            require(component.issubset(creative), "linked_context_required")
+            if plan is not None:
+                original_exchange(plan, [part for e in events if e["id"] in component
+                                         for part in e["parts"]], creative=True)
         if component.intersection(preserved):
             require(component.issubset(preserved), "linked_context_required")
             if plan is not None:
@@ -312,11 +325,13 @@ def register(run, record, body):
                     and previous.get("listening_plans")):
                 prior_plans.extend(previous["listening_plans"])
         prior_plans = list({plan["shared"]: plan for plan in prior_plans if plan["expanded"]}.values())
-    previous_risk = defaultdict(list)
+    previous_risk, previous_creative = defaultdict(list), defaultdict(list)
     for prior in prior_plans:
         for event in prior["events"]:
             for part in event["parts"]:
-                if event["id"] in prior["expanded"] or part["kind"] == "risk":
+                if "creative_ref" in event:
+                    previous_creative[part["source"]].append([part["start_pts"], part["end_pts"]])
+                elif event["id"] in prior["expanded"] or part["kind"] == "risk":
                     previous_risk[part["source"]].append([part["start_pts"], part["end_pts"]])
     covered, ids, active, expanded = defaultdict(list), set(), set(), set()
     rows = []
@@ -327,11 +342,17 @@ def register(run, record, body):
         options = {"expand", "context_ref"} if local else {"expand"}
         if sparse:
             options.add("original_ref")
+        if review_first(record):
+            options.add("creative_ref")
         p.shape(event, {"id", "parts", "links"}, options)
         eid = reference(event["id"])
         require(eid not in ids and isinstance(event["parts"], list) and event["parts"]
                 and isinstance(event["links"], list), "invalid_event")
         ids.add(eid)
+        if "creative_ref" in event:
+            reference(event["creative_ref"])
+            require(not {"context_ref", "original_ref", "expand"}.intersection(event), "context_not_applicable")
+            expanded.add(eid)
         if "original_ref" in event:
             reference(event["original_ref"])
             require("context_ref" not in event, "context_not_applicable")
@@ -360,6 +381,11 @@ def register(run, record, body):
             p.words(part["reason"], "reason")
             covered[k].append([a, b])
             risk = part["kind"] == "risk" or overlap([[a, b]], previous_risk[k[0]])
+            if "creative_ref" in event:
+                require(part["kind"] == "candidate" and not risk, "creative_risk_requires_review")
+            elif overlap([[a, b]], previous_creative[k[0]]):
+                # Switching from inferred intent to an ordinary exchange requires playback.
+                risk = True
             require(not incidental or not risk, "context_not_applicable")
             unclear = overlap([[a, b]], uncertain[k[0]])
             if incidental:
@@ -425,6 +451,8 @@ def register(run, record, body):
     if sparse:
         plan["pictures"] = pictures
         plan["original_events"] = sorted(preserved)
+        if review_first(record):
+            plan["creative_events"] = sorted(e["id"] for e in events if "creative_ref" in e)
         plan["sampled_ms"] = sampled_ms(groups, allowed)
     if contextual:
         plan["context_spans"] = {source: merge(parts) for source, parts in contextual.items()}
@@ -520,7 +548,7 @@ def local_events(plan):
     for component in linked_events(plan["events"]):
         if not component.isdisjoint(flagged):
             flagged.update(component)
-    return (active & flagged) - set(plan.get("original_events", []))
+    return (active & flagged).difference(plan.get("original_events", []), plan.get("creative_events", []))
 
 
 def review_key(record, plan, event):
@@ -579,6 +607,8 @@ def local_status(record, plan, allowed):
     extra = {}
     if direction_first(record):
         extra = dict(original_events=plan["original_events"], sampled_ms=plan["sampled_ms"])
+        if review_first(record):
+            extra["creative_events"] = plan["creative_events"]
     return dict(status="review" if missing else "ready", reason="local_playback_required" if missing else None,
                 mode="local", basis=plan["basis"], revision=plan["revision"], events=states,
                 analyzed_ms=plan.get("sampled_ms", round(duration * 1000)), **extra, verified_heard_ms=0, pending=pending,

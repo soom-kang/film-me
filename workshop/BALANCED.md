@@ -1,10 +1,10 @@
-# Workshop 1.7 · Balanced Preview
+# Workshop 1.8 · Balanced Preview
 
-Apply [1.7 discovery](COVERAGE.md#direction-first) first. Inherit other 1.6 rules. Resume each earlier film on its original contract.
+Apply [1.8 discovery](COVERAGE.md#review-first) first. Inherit other 1.6 rules. Resume each earlier film on its original contract.
 
-**Local 1.7.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.7` in edit.json. Apply [1.7 discovery](COVERAGE.md#direction-first) before 1.6 rules.
+**Local 1.8.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.8` in edit.json. Apply [1.8 discovery](COVERAGE.md#review-first) before 1.6 rules.
 
-**English** · [한국어](BALANCED.ko.md) · [Workshop contract](README.md) · 1.7.0
+**English** · [한국어](BALANCED.ko.md) · [Workshop contract](README.md) · 1.8.0
 
 Only the original Coordinator session (owner) issues production commands and records decisions. The Director writes the assigned edit and requests analysis. The user works in chat. In this chapter `workshop` means `.venv/bin/python -m workshop` from the Film Me root. Replace example IDs and paths with actual records. Wait for each handoff.
 
@@ -274,3 +274,9 @@ In local mode call output_status for each target. For every audio file inspect t
 With technical=true, reviewed=false and listening_pending=true, ready permits continued checks. In story_checks keep every listening window and file index but submit method=technical and result=listen_pending for those windows. Preserve visual and other technical checks. In checks only confirmed SFX timing with unresolved mix taste can use technical / listen_pending. Do not claim listening. Finish output where required, then delivery_ready with screen_refs and required direction_reviews. Disclose pending indices at delivery, collect listening feedback with the blind choice, balanced feedback and conform approval. Keep private Pilots private. Record shown after actual delivery. Require the user's complete watch and listen confirmation on the latest Master for final acceptance. Verified output retains full receipt requirements.
 
 On output_status, Workshop retries a failed clock measurement once on the same file hash. A persistent invalid_clock blocks delivery and still lists the files. For decide with decision=final include user_ref for the actual message, watched_all=true and heard_all=true after the user confirms the entire latest delivered Master. Only for a previously approved absent track use heard_all="not_applicable".
+
+## Full preview review in 1.8
+
+For local selective balanced snapshot or face-track read creative_windows in the response or its report for long results. Rows give edit start ms, exclusive end ms and accent ID. Prioritize thoughts with up to 30 suggestions totaling at most five minutes. Use only times matched to the shown file. Skip optional Audience by default. Batch feedback, update affected ranges and joins, and deliver a complete checked revision each time. Keep conform approval and full viewing and listening acceptance of the latest Master.
+
+On the first shown receipt of a revised full balanced render, supply value.feedback with the previous full delivery_id and first actual feedback message_at in the batch including timezone. Use another place under the same direction. Omit when unknown. For invalid_feedback_source inspect delivery ID, revision and time. In task --metrics, preview.revisions reports feedback_wait_s from previous delivery to feedback, elapsed_s from feedback to new delivery, phases and usage per round. The waiting interval does not measure viewing time.

@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from . import effects, gfx, lettering, orientation, place, reactions
 from .cadence import CADENCES, SPEEDS, pick, pick_asset, retime_frames
 from .core import (
-    RATE, WorkshopError, balanced, contract_fields, creative, digest, nearest, parse_json, safe_name,
+    RATE, REVIEW, direct_record, review_first, WorkshopError, balanced, contract_fields, creative, digest, nearest, parse_json, safe_name,
     single, stable_digest,
 )
 from .guard import extent, join_scope, overlap, public_label, scope_item, subtract
@@ -229,6 +229,7 @@ def load_plan(run, data, strict=False, guard=None, plain=False, bare=False, bond
     if modern:
         plan.palette = effects.palette(run)
     plan.has_reactions = modern and plan.palette["version"] in (2, 3, 4)
+    plan.review_first = modern and edit["contract"] == REVIEW and review_first(direct_record(run)[1])
     plan.has_story = modern and plan.palette["version"] in (3, 4)
     plan.expressive = modern and plan.palette["version"] == 4
     for raw in listed(edit, "graphics", "edit") if drawn else ():
@@ -722,16 +723,24 @@ def single_line(value, where):
 
 
 def read_caption_accent(plan, cut, row, unique):
-    need(row, {"id", "text", "in_ms", "out_ms", "center", "motion"}, (), cut.id)
+    need(row, {"id", "text", "in_ms", "out_ms", "center", "motion"}, {"role"} if plan.review_first else (), cut.id)
     key = unique(row, "accents")
     first, last = to_frames(*window(row, key), plan.fps, key)
     where = f"{cut.id} accents {key} [{row['in_ms']}, {row['out_ms']}) ms"
     text = single_line(row["text"], where)
-    if "note" in row or len(text) > 8:
+    role = row.get("role", "accent")
+    if role not in ("accent", "creative", "thought"):
+        raise WorkshopError(f"{where}: role은 accent, creative 또는 thought입니다.")
+    if role != "accent":
+        text = f"(상상 속마음) {text}" if role == "thought" else f"({text})"
+        if len(text) > 28:
+            raise WorkshopError(f"{where}: 표식 포함 28자 이내로 줄이세요.")
+    elif len(text) > 8:
         raise WorkshopError(f"{where}: 의성어는 1~8자로 적고 연출 메모는 story.md에 둡니다.")
+    low, high = (16, 30) if role == "accent" else (25, 100)
     if (row["in_ms"] % 40 or row["out_ms"] % 40 or not cut.f0 <= first < last <= cut.f1
-            or not 16 <= last - first <= 30):
-        raise WorkshopError(f"{where}: 이 컷 안에서 40 ms 경계에 맞춘 16~30프레임이 필요합니다.")
+            or not low <= last - first <= high):
+        raise WorkshopError(f"{where}: 이 컷 안에서 40 ms 경계에 맞춘 {low}~{high}프레임이 필요합니다.")
     center, motion = row["center"], row["motion"]
     if (not isinstance(center, list) or len(center) != 2
             or any(type(v) not in (int, float) or not 0 <= v <= 1 for v in center)
@@ -740,6 +749,7 @@ def read_caption_accent(plan, cut, row, unique):
     item = SimpleNamespace(id=key, cut=cut.id, text=text, f0=first, f1=last, where=where,
                            center=center, motion_name=motion, motion=lettering.ACCENT_MOTIONS[motion],
                            style=None)
+    item.role = role
     item.poses = lettering.accent_phases(item, plan.width, plan.height)
     plan.accents.append(item)
 

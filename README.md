@@ -1,15 +1,15 @@
 # Film Me
 
-**English** · [한국어](README.ko.md) · [Explore the guides](docs/README.md) · [Changelog](CHANGELOG.md) · [v1.7.0 release notes](docs/updates-v1.7.0.md) · [v1.7.0 release](https://github.com/soom-kang/film-me/releases/tag/v1.7.0)
+**English** · [한국어](README.ko.md) · [Explore the guides](docs/README.md) · [Changelog](CHANGELOG.md) · [v1.8.0 release notes](docs/updates-v1.8.0.md) · [v1.8.0 release](https://github.com/soom-kang/film-me/releases/tag/v1.8.0)
 
 **Film Me makes Korean travel and everyday vlogs on your Mac.** It reads the originals without modifying them and renders the Pilot, full preview and final `master.mp4` locally.
 
-## Starting a film with 1.7.0
+## Starting a film with 1.8.0
 
-Follow [setup](docs/getting-started.md) with sibling `film-flow` and `film-me` 1.7.0 directories. Film Me’s `.agents/skills/film-flow` links to the adjacent Skill. New films use workflow v8, Workshop contract 1.7, engine 7 and palette 4. [Resume older films](docs/recovery.md) with their original versions and sessions.
+Follow [setup](docs/getting-started.md) with sibling `film-flow` and `film-me` 1.8.0 directories. Film Me’s `.agents/skills/film-flow` links to the adjacent Skill. New films use workflow v8, Workshop contract 1.8, engine 7 and palette 4. [Resume older films](docs/recovery.md) with their original versions and sessions.
 
 - **Direction** uses bold camera moves and kinetic words on reactions with breathing room for scenery. Trim scenes and add BGM to one 1080p25 `master.mp4`. Captions and effects are baked in.
-- **Discovery** defaults to local selective sources. Share samples of one event and make both Pilots before surveying remaining files. Keep uncertain exchanges intact without interpretation or omit them. Honor explicit `full` and `verified` requests.
+- **Discovery** defaults to local selective sources. Share samples of one event and make both Pilots before surveying remaining files. Separate confirmed speech from comic commentary and labeled imagined thoughts. Use clean Korean memes. Receive a full revised preview with change times after feedback. Honor explicit `full` and `verified` requests.
 - **Review** each file separately. Disclose files that have passed technical review but remain unheard. Watch and listen to the latest Master in full before accepting it.
 
 <a id="how-a-film-is-made"></a>
@@ -82,4 +82,4 @@ Never create or restore validation or test code. The [same rules](AGENTS.md) app
 
 ## Film Flow
 
-[What Film Flow directs](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/architecture.md) · [Working with Film Me](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/film-me.md) · [From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/workflow.md) · [Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/models.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/observation.md) · [Operating skills](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/skills.md)
+[What Film Flow directs](https://github.com/soom-kang/film-flow/blob/v1.8.0/docs/architecture.md) · [Working with Film Me](https://github.com/soom-kang/film-flow/blob/v1.8.0/docs/film-me.md) · [From brief to Master](https://github.com/soom-kang/film-flow/blob/v1.8.0/docs/workflow.md) · [Roles, models and effort](https://github.com/soom-kang/film-flow/blob/v1.8.0/docs/models.md) · [What the crew saw and heard](https://github.com/soom-kang/film-flow/blob/v1.8.0/docs/observation.md) · [Operating skills](https://github.com/soom-kang/film-flow/blob/v1.8.0/docs/skills.md)

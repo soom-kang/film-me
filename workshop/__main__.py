@@ -111,7 +111,7 @@ def parser():
 
     chat = commands.add_parser("session", help="Run 없이 현재 Orca Coordinator의 Codex 턴 확인")
     chat.add_argument("--inherit", action="store_true", help="시작 대화의 실제 모델·추론 강도 확인")
-    item = command("start", "v1.7. 새 작품 열기 또는 기존 1.4 이상 재개")
+    item = command("start", "v1.8. 새 작품 열기 또는 기존 1.4 이상 재개")
     item.add_argument("--workflow", choices=["v8"], help="새 Run은 v8 필수. 재개는 생략")
     item.add_argument("--restart", metavar="OLD", help="같은 작품을 새로 만들 때 앞선 Run의 ID")
     item.add_argument("paths", nargs="*", metavar="PATH", help="사용자가 지정한 파일이나 폴더")
@@ -138,6 +138,8 @@ def parser():
     item.add_argument("--task", help="현재 요청 ID. owner의 최초 원본 관찰만 생략")
     target = item.add_mutually_exclusive_group(required=True)
     target.add_argument("--source", help="배정된 원본 ID. 원본 ms")
+    item.add_argument("--revisit", metavar="EVENT", help="1.8 선택 추가 조사 사건 ID")
+    item.add_argument("--reason", choices=("cut", "quote"), help="추가 조사 목적")
     target.add_argument("--edit", action="store_true", help="감독이 맡은 편집 구간. 편집 ms")
     target.add_argument("--preview", action="store_true", help="Audience가 맡은 전체 시사본. 편집 ms")
     item.add_argument("--fps", type=int, default=1, help="초당 1~24장. 기본 1, 한 번에 30초와 48장 이내")
@@ -153,6 +155,7 @@ def parser():
     item.add_argument("--task", required=True)
     target = item.add_mutually_exclusive_group(required=True)
     target.add_argument("--sources", nargs="+", help="명시한 원본 ID의 배정 구간만 순서대로 관찰")
+    item.add_argument("--representative", action="store_true", help="1.8 로컬 선택 조사에서 허용 원본별 대표 표본만 추출")
     target.add_argument("--assigned", action="store_true", help="이 배정의 명시된 원본만 배정 순서대로 관찰")
     target.add_argument("--edit", action="store_true", help="--from-ms와 --to-ms 사이의 편집")
     item.add_argument("--offset", type=int, default=0, help="다음 관찰 창의 번호. 맨 처음은 0")
@@ -659,7 +662,7 @@ def main():
             result = session.current(inherit=args.inherit)
             if args.inherit:
                 result.update(session.capabilities(result))
-                result["supported"] = result["local_analysis"] and production.START_CONTRACT == production.DIRECTION
+                result["supported"] = result["local_analysis"] and production.START_CONTRACT == production.REVIEW
         elif args.command == "start":
             result = production.start(args.run, args.paths, args.restart, args.workflow)
         elif args.command == "task":

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from . import library, production, protected, samples, session
 from .core import (
     WorkshopError, digest, direct_record, file_digest, inside, lock, parse_json, read_bytes, regular,
-    run_dir, run_record, safe_name, scratch, stable_digest, supports_story, verified_fields, write_json,
+    now, review_first, run_dir, run_record, safe_name, scratch, stable_digest, supports_story, verified_fields, write_json,
 )
 from .guard import subtract
 
@@ -384,6 +384,26 @@ def response(target, path, value):
     return result
 
 
+def reserve_revisit(args, record):
+    """Charge a discretionary attempt under the Run lock, including failed extraction."""
+    event = getattr(args, "revisit", None)
+    reason = getattr(args, "reason", None)
+    if event is None and reason is None:
+        return
+    if (not event or not reason or not args.source or not review_first(record)
+            or args.to_ms - args.from_ms > 10000):
+        raise WorkshopError("1.8 local selective 원본 10초 이내에서 --revisit EVENT와 --reason cut 또는 quote를 함께 쓰세요.")
+    event = safe_name(event, "사건 ID")
+    visits = record["metrics"].setdefault("revisits", [])
+    stage = "film" if record.get("director") else "pilot"
+    if any(row["event"] == event for row in visits):
+        raise WorkshopError("이미 추가 조사한 사건입니다. 기존 근거로 진행하세요.")
+    if sum(row["stage"] == stage for row in visits) >= (5 if stage == "film" else 2):
+        raise WorkshopError("선택 추가 조사 예산을 소진했습니다. 기존 근거로 진행하세요.")
+    visits.append(dict(event=event, stage=stage, reason=reason, at=now(), duration_ms=args.to_ms - args.from_ms))
+    write_json(run_dir(args.run) / "run.json", record)
+
+
 def collect(args, *, batch=None):
     from . import coverage, edit_samples
 
@@ -401,6 +421,7 @@ def collect(args, *, batch=None):
             refs = references(args, record, target.task, book=book)
         if refs and refs.prior and coverage.picture_base(record, target.task) != refs.prior:
             raise WorkshopError("표본을 참조한 기준 판이 달라졌습니다.")
+        reserve_revisit(args, record)
         repeat = None
         if hasattr(target, "window"):
             repeat = target.window["window_id"]

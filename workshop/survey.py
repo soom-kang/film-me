@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from . import coverage, edit_samples, library, observe, production, protected, render
 from .core import (
     Busy, ExecutionError, WorkflowIssue, WorkshopError, digest, direct_record, lock, run_dir, safe_name,
-    stable_digest,
+    review_first, stable_digest,
 )
 from .guard import extent, overlap
 
@@ -22,6 +22,21 @@ def windows(start, end, size, *, seam=0):
         if stop == end:
             break
         start = stop - seam
+
+
+def representative_windows(spans, sound):
+    """Sample on the permitted clock without crossing an excluded gap."""
+    length = sum(b - a for a, b in spans)
+    count = 3 if length > 30000 else 1
+    for index in range(count):
+        point = length * (2 * index + 1) // (2 * count)
+        for start, end in spans:
+            if point < end - start:
+                width = min(end - start, 3000 if sound else 1000)
+                left = min(end - width, start + max(0, point - width // 2))
+                yield left, left + width
+                break
+            point -= end - start
 
 
 def source_windows(args, batch):
@@ -40,6 +55,8 @@ def source_windows(args, batch):
             if entry["kind"] == "still" and scope != "all":
                 raise WorkshopError("사진 관찰에는 전체 화면 배정이 필요합니다.")
             spans = [span] if scope == "all" else overlap([span], scope)
+            if args.representative:
+                spans = representative_windows(spans, kind == "sound")
             for start, end in spans:
                 for key in windows(start, end, batch.size, seam=2 if kind == "sound" else 0):
                     tracks.setdefault(key, set()).add(kind)
@@ -85,6 +102,9 @@ def page(args):
         task = observe.assignment(args, record)
         if not production.v8(record) or not task:
             raise WorkshopError("survey는 계약 1.5의 연결한 작업에서만 씁니다.")
+        if args.representative and (not review_first(record) or args.edit or args.fps != 1
+                                    or args.transcribe or args.sound != args.no_picture):
+            raise WorkshopError("--representative는 1.8 local selective 원본 화면 또는 --no-picture --sound 전용입니다.")
         if args.compare and (not args.compact or task.get("profile") != "balanced"
                              or task["role"] != "director" or task["session"] != record["director"]):
             raise WorkshopError("--compare는 선택된 본편 감독의 survey --compact에만 씁니다.")
@@ -118,6 +138,8 @@ def page(args):
         batch.refs = observe.references(args, record, task, book=batch.catalog["book"])
     inputs = (["edit", digest(target.data), task.get("snapshot"), args.from_ms, args.to_ms] if args.edit
               else [[name, library.identity(batch.entries[name])] for name in args.sources])
+    if args.representative:
+        inputs.append(["representative-v1"])
     if batch.refs:
         inputs.append(["reference", batch.refs.key])
     batch.cursor = stable_digest(["edit-survey-v1" if args.edit else "survey-v1",

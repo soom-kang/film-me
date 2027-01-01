@@ -1,8 +1,8 @@
-# Source evidence and coverage for contract 1.7
+# Source evidence and coverage for contract 1.8
 
-Apply [1.7 discovery](COVERAGE.md#direction-first) first. Inherit other 1.6 rules. Resume each earlier film on its original contract.
+Apply [1.8 discovery](COVERAGE.md#review-first) first. Inherit other 1.6 rules. Resume each earlier film on its original contract.
 
-**Local 1.7.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.7` in edit.json. Apply [1.7 discovery](COVERAGE.md#direction-first) before 1.6 rules.
+**Local 1.8.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.8` in edit.json. Apply [1.8 discovery](COVERAGE.md#review-first) before 1.6 rules.
 
 **English** · [한국어](COVERAGE.ko.md) · [Workshop CLI](README.md) · [Observation guide](../docs/observation.md)
 
@@ -227,3 +227,12 @@ Contract 1.7 overrides the exhaustive rules above only for local selective sourc
 3. After one targeted look, omit a doubtful exchange or record original_ref (a local note ID on every event in that linked group). List parts in playback order. Leave the group out or keep every part in one continuous synchronous 1× shot per part, without mutes, retiming, replay, captions, diary, reaction graphics, accents, overlays or composites. Do not imply an interpretation with titles, cuts or sound. Otherwise get real playback for risks. original_events records this policy, never a listening receipt. sampled_ms and analyzed_ms count observed sound windows once. verified_heard_ms remains zero locally.
 4. After selection, survey remaining files once. In coverage.json use reviewed entries with track, range_id, evidence, decision and reason, or decisions over adopted Scout ranges. A selected Director may reuse the same owner- ID as evidence within current input grants. Use fresh range IDs. Record keep or drop for each sampled interval, including at least one representative picture per permitted file (sound for sound-only material). Keep moments.md. Leave unresolved required material pending. Missing representative decisions block full adoption. Do not count unsampled duration as reviewed.
 5. On analysis_required supply the missing sample. On used_outside_scope add the actual sound event within the grant. On linked_context_required restore the exchange. On original_exchange_required or unconfirmed_caption restore the synchronous edit, omit the entire exchange or obtain real review. Rebind the edited digest. Never expand access or invent listening. Keep masks, actual delivery checks and three decisions.
+
+<a id="review-first"></a>
+## Human review in 1.8
+
+For new local selective films apply this section before 1.7 Direction first. Keep full and verified scope.
+
+- Add --representative --compact to survey --sources or --assigned for the current group. Picture only at 1 fps samples up to one second at the permitted midpoint through 30 seconds or at each third's midpoint for longer files. Never cross gaps. For sound-only grants use --no-picture --sound for up to three seconds per window. No transcription or edit input. Use narrow observe for known moments or initial owner observations. Finish representative file decisions after selection.
+- Mark every optional second look on observe --source with --revisit EVENT and --reason cut or --reason quote. Keep one stable ID per event across revisions. One attempt per event up to ten seconds, two total before selection and five after. Attempts count before extraction including failures. See revisits in task --metrics. Continue on existing evidence at the limit. Mandatory work stays separate.
+- For inferred intent alone use a local note ID in creative_ref on every linked candidate event. Do not mix with original_ref, context_ref or expand. Retain playback for risks. Keep the original_ref sync, order and unmuted sound rules. Allow zoom, reactions and creative text. No spoken captions, ordinary accents, diary, titles, overlays, decorations, composites, other audio clips or SFX over these exchanges. creative_events never prove hearing. To quote after real playback remove creative_ref in a revised plan and bind the risk evidence.

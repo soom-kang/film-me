@@ -1,8 +1,8 @@
 # 관찰 결과를 읽는 법
 
-[English](observation.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.7.0
+[English](observation.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](README.ko.md) · 1.8.0
 
-v8의 첫 조사는 명시적으로 배정된 원본을 `survey --assigned --compact`로 살피는 방식이 기본입니다. 화면 모음을 시간순으로 읽고, 대화나 표정이 모호하면 `observe`로 구간을 좁힙니다. 최초 owner 관찰과 Audience, 허용된 WAV 요청에는 `observe`를 씁니다. 계약 1.4는 원래의 `observe`를 유지합니다. [조사 명세](../workshop/COVERAGE.ko.md#ranges)에서 원본 근거와 사용·제외 판단을 연결하는 방법을 확인하세요.
+1.8 로컬 선택 조사에서는 현재 그룹의 원본부터 `survey --sources ALIAS --representative --compact`로 살핍니다. 선택한 대화는 짧은 `observe`로 확인합니다. 최초 owner 관찰과 Audience, 허용된 WAV 요청에는 `observe`를 씁니다. 계약 1.4는 원래의 `observe`를 유지합니다. [조사 명세](../workshop/COVERAGE.ko.md#ranges)에서 원본 근거와 사용·제외 판단을 연결하는 방법을 확인하세요.
 
 [원본과 편집본, 시사본의 시간 기준](#원본과-편집본-시사본의-시간-기준) · [12 fps로 5초를 살피려면](#12-fps로-5초를-살피려면) · [JSON 필드와 상태](#json-필드와-상태) · [실패했을 때 다시 요청할 수 있는 조건](#실패했을-때-다시-요청할-수-있는-조건)
 
@@ -14,9 +14,9 @@ Film Me 루트에서 실행하는 `.venv/bin/python -m workshop`을 아래에서
 
 <a id="listening"></a>
 
-## 1.7.0 원본 청취
+## 1.8.0 원본 청취
 
-1.7 로컬 선택 청취에서는 공용 표본으로 시안을 만들고 선택 뒤 나머지 파일을 살핍니다. 모호한 연결 대화는 해석 없이 원음과 화면을 함께 보존하거나 실제 청취합니다. `full`은 전체 청취를 유지합니다.
+1.8 로컬 선택 청취에서는 공용 표본으로 시안을 만들고 선택 뒤 나머지 파일을 살핍니다. 감정만 추론하는 동기 대화에는 creative_ref를 쓰고 예능 자막과 실제 발언을 구분합니다. 선택 재조사는 --revisit EVENT와 --reason cut 또는 --reason quote를 붙입니다. `full`은 전체 청취를 유지합니다.
 
 ### 1.5.7 기존 작품
 

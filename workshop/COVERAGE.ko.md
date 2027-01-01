@@ -1,8 +1,8 @@
-# 계약 1.7의 원본 근거와 전편 조사
+# 계약 1.8의 원본 근거와 전편 조사
 
-새 작품은 [1.7 원본 조사](COVERAGE.ko.md#direction-first)를 우선한다. 나머지 1.6 규칙과 기존 작품의 원래 계약을 유지한다.
+새 작품은 [1.8 원본 조사](COVERAGE.ko.md#review-first)를 우선한다. 나머지 1.6 규칙과 기존 작품의 원래 계약을 유지한다.
 
-**로컬 1.7.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.7`이다. 1.6 규칙보다 [1.7 조사](COVERAGE.ko.md#direction-first)를 먼저 적용한다.
+**로컬 1.8.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.8`이다. 1.6 규칙보다 [1.8 조사](COVERAGE.ko.md#review-first)를 먼저 적용한다.
 
 [English](COVERAGE.md) · **한국어** · [Workshop 명령](README.ko.md) · [관찰 결과 읽기](../docs/observation.ko.md)
 
@@ -228,3 +228,12 @@ local selective에서 애매한 부분만 화면·단어 시각·100ms 음량으
 3. 한 차례 더 살펴도 모호하면 연결 대화를 빼거나 그룹 내 모든 사건에 original_ref로 로컬 메모 ID를 적는다. 재생 순서대로 부분을 적는다. 전체 그룹을 빼거나 각 부분을 동기 1배속 단일 화면과 원음으로 끊김 없이 잇는다. 음소거, 재생 속도 변경, 반복, 자막, 독백, 반응 그래픽, 강조 글자, 오버레이와 장면 합성를 넣지 않는다. 제목·컷·효과음으로 의미를 단정하지 않는다. 이외의 위험 사건은 실제 청취한다. original_events는 보존 정책이며 청취 증명이 아니다. sampled_ms와 analyzed_ms는 관찰한 원음 범위를 중복 없이 센다. 로컬 verified_heard_ms는 0이다.
 4. 선택 뒤 남은 파일을 한 번 살핀다. coverage.json의 reviewed에 track, range_id, evidence, decision, reason을 적거나 채택한 Scout 구간에 decisions를 붙인다. 선택 감독은 현재 입력 권한 안에서 기존 owner- ID를 evidence에 재사용할 수 있다. 새 range_id를 쓴다. 표본별 keep 또는 drop을 남기고 허용 파일마다 대표 화면 하나 이상을 포함한다. 소리만 허용되면 소리 표본을 쓴다. moments.md를 유지한다. 필수 미결은 보류하고 대표 판단 누락 시 전편 채택을 막는다. 미조사 길이를 검토 완료로 세지 않는다.
 5. analysis_required이면 빠진 표본을 확보한다. used_outside_scope이면 허용 범위 안에서 사용한 원음을 사건에 넣는다. linked_context_required이면 연결을 복원한다. original_exchange_required 또는 unconfirmed_caption이면 동기본을 복구하거나 대화 전체를 빼거나 실제 검토한다. 수정본 digest를 다시 연결한다. 권한을 넓히거나 청취를 꾸미지 않는다. 가림, 실제 출력 확인과 세 번의 결정을 유지한다.
+
+<a id="review-first"></a>
+## 1.8 사람의 리뷰 우선
+
+신규 local + selective에서 이 절을 먼저 적용하고 나머지는 1.7 연출 중심 조사를 따른다. full과 verified 범위는 유지한다.
+
+- 현재 그룹의 survey --sources 또는 --assigned에 --representative --compact를 붙인다. 1fps 화면 전용이며 허용 길이 30초 이하는 중앙 한 곳, 초과는 세 등분한 각 중앙을 최대 1초씩 살핀다. 제외 구간을 건너지 않는다. 소리만 허용된 파일은 --no-picture --sound로 각 최대 3초를 살핀다. 전사·편집과 함께 쓸 수 없다. 특정 장면이나 최초 owner는 좁은 observe를 쓴다. 선택 뒤 나머지 파일의 대표 판단을 마친다.
+- 의무 자료 확보와 구분해 선택 재조사에는 observe --source에 --revisit EVENT와 --reason cut 또는 --reason quote를 반드시 붙인다. 같은 사건 ID는 작품 전체 1회, 최대 10초, 감독 선택 전 합산 2회, 이후 수정 포함 5회다. 추출 시작 전 차감하며 실패도 포함한다. task --metrics의 revisits로 확인한다. 상한에 도달하면 기존 자료로 연출한다.
+- 감정·의도만 추론할 때 연결된 모든 candidate 사건에 creative_ref로 로컬 메모 ID를 적는다. original_ref, context_ref, expand와 혼용하지 않는다. 위험 사건은 실제 검토한다. original_ref와 같은 동기·순서·무음 금지 조건에서 줌, 반응 및 창작 자막을 허용한다. 이 구간에는 발언 자막, 일반 의성어, 독백, 제목, 오버레이, 장식, 합성, 다른 원음, 효과음을 겹치지 않는다. creative_events는 청취 증명이 아니다. 실제 청취를 거쳐 인용할 때는 새 계획에서 creative_ref를 빼고 위험 근거를 연결한다.

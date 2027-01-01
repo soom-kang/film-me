@@ -1,8 +1,8 @@
 # Workshop 명령과 편집 명세
 
-**로컬 1.7.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.7`이다. 1.6 규칙보다 [1.7 조사](COVERAGE.ko.md#direction-first)를 먼저 적용한다.
+**로컬 1.8.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.8`이다. 1.6 규칙보다 [1.8 조사](COVERAGE.ko.md#review-first)를 먼저 적용한다.
 
-[English](README.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](../docs/README.ko.md) · 1.7.0
+[English](README.md) · **한국어** · [Film Me](../README.ko.md) · [문서 찾아보기](../docs/README.ko.md) · 1.8.0
 
 <a id="개요"></a>
 
@@ -20,7 +20,7 @@ Coordinator와 작업자가 Workshop 명령, 작업 필드, `edit.json`, 반환�
 
 - [시작, 배정, 출력 규격, 확인, 구간 처리와 승인](BALANCED.ko.md) · owner만 `.venv/bin/python -m workshop start --workflow v8 --run RUN_ID input/PATH`로 새 작품을 시작합니다.
 - [원본 근거, 관찰과 조사 범위](COVERAGE.ko.md) · 열리지 않는 파일까지 허용 범위에 포함합니다.
-- [편집 시간, 제목, 자막, 내장 효과와 소리](EFFECTS.ko.md) · 신규 작품의 `contract`는 `"1.7"`(기존 1.5 작품은 `"1.5"`), `output`은 `{"width":1920,"height":1080,"fps":"25/1"}`, `music`은 `[]`입니다. 아래 공통 컷과 PTS 필드는 유지합니다.
+- [편집 시간, 제목, 자막, 내장 효과와 소리](EFFECTS.ko.md) · 신규 작품의 `contract`는 `"1.8"`(기존 1.5 작품은 `"1.5"`), `output`은 `{"width":1920,"height":1080,"fps":"25/1"}`, `music`은 `[]`입니다. 아래 공통 컷과 PTS 필드는 유지합니다.
 - [등장 기록, 추적과 가림 확인](FACES.ko.md) · 배정된 프로필을 씁니다. 본편에서 새 그림은 [오프라인 렌더러](renderer/README.ko.md)를 씁니다.
 
 v8의 [키네틱 타이포그래피와 고정 핀](EFFECTS.ko.md#kinetic-type)은 아래 구계약의 지명 전용 예시와 구분합니다. 발화만 `captions[]`에 연결합니다. 제목·부제·소제목은 `titles[]`의 `style_ref`로 움직이고, 소제목이 사라진 뒤 확인한 지명과 공개 주소에 `pin:true`를 씁니다. [편집본과 실제 파일 확인](../docs/delivery.ko.md#story-checks)은 각각 해당 판에서 진행합니다. 1.5.6부터 양쪽 시안에서 [주 영상 컷의 하단 독백과 반응](EFFECTS.ko.md#cut-accents)은 `diary[]`, `reactions[]`로 지정합니다. `kick`과 `bounce`는 `captions[].motion` 전용입니다.
@@ -1411,7 +1411,7 @@ workshop play --run jeju --product P0052
 
 usage_delta에는 task(owner 또는 실제 배정 ID)와 items를 적는다. 각 항목은 provider, at, response_id, input, output, cache_read다. 누적 보고는 response_id와 세 수치 대신 start와 세 수치를 담은 before, after를 쓴다. 동일 세션의 응답은 한 번만 센다. complete_until과 active_intervals는 각각 보고 종료 시각과 실제 활동 시각 쌍의 전체 목록이다. result에도 usage_delta 배열과 두 필드를 함께 실을 수 있다. 시각에는 시간대를 포함한다. owner의 remaining_s는 analysis, edit, masks, render, review, repair의 잔여 초다. task --budget과 --metrics의 preview에서 대기·청취 예상과 역할별 소계를 확인한다. 미보고 역할이 있으면 총량은 unknown이다.
 
-팔레트 4는 계약 1.6과 1.7에서 사용한다. captions[].phrases, captions[].avoid, graphics[].preset, video.camera, video.retime은 [EFFECTS](EFFECTS.ko.md#팔레트-4), Beat 및 delivery_ready 추가 필드는 [BALANCED](BALANCED.ko.md#팔레트-4)를 따른다. Brief 요구와 방향 선택 요소에도 retime을 쓸 수 있다.
+팔레트 4는 계약 1.6, 1.7, 1.8에서 사용한다. captions[].phrases, captions[].avoid, graphics[].preset, video.camera, video.retime은 [EFFECTS](EFFECTS.ko.md#팔레트-4), Beat 및 delivery_ready 추가 필드는 [BALANCED](BALANCED.ko.md#팔레트-4)를 따른다. Brief 요구와 방향 선택 요소에도 retime을 쓸 수 있다.
 
 listen_status의 선택 정수 page는 0부터 시작한다. pending만 최대 12개로 제한하고 전체 개수, 상태와 사건별 판정을 유지한다. 필요한 경우에만 next_page가 null일 때까지 이어간다. 근거나 basis가 바뀌면 다시 시작한다. 생략하면 전체를 돌려준다.
 

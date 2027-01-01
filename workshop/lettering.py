@@ -218,6 +218,8 @@ def accent_phases(item, width, height):
     """Screen-space reaction type. Do not inherit camera displacement or caption motion."""
     look = ACCENT_LOOK
     size, outline, margin = look["size"], look["outline"], look["margin"]
+    if item.role != "accent":
+        size = min(68, int((width - 2 * margin - 80) / (1.3 * len(item.text))))
     ink = "".join(look["color"][at:at + 2] for at in (5, 3, 1))
     phases, item.ink = [], []
     for n in range(item.f0, item.f1):

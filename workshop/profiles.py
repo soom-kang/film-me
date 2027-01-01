@@ -129,6 +129,22 @@ def sound_gaps(plan):
     return [[a, b] for a, b in subtract([[0, end]], [[c.s0, c.s1] for c in plan.clips])]
 
 
+def creative_windows(plan):
+    """Prioritize imagined thoughts, then commentary, with context on the edit clock."""
+    windows = []
+    for item in sorted(plan.accents, key=lambda t: (t.role != "thought", t.f0)):
+        if item.role == "accent":
+            continue
+        start = max(0, item.f0 * 40 - 3000)
+        end = min(plan.frames * 40, item.f1 * 40 + 3000)
+        if any(a < end and start < b for a, b, _ in windows):
+            continue
+        windows.append([start, end, item.id])
+        if len(windows) == 30:
+            break
+    return sorted(windows)
+
+
 def snapshot(args):
     run, started = args.run, now()
     args.preview = args.audio = False
@@ -206,6 +222,8 @@ def snapshot(args):
                     reused_face_cuts=plan.reused_face_cuts,
                     rebound_selectors=result.get("rebound_selectors", 0),
                     unplaced_sound_count=len(gaps))
+        if plan.review_first and profile == "balanced":
+            result["creative_windows"] = creative_windows(plan)
         if len(json.dumps(result, ensure_ascii=False).encode()) > 768:
             # The worker can open its own scoped details on demand. Never return raw tracks.
             suffix = "-" + stable_digest(result)[:16] if p.selective(record) else ""
@@ -214,7 +232,7 @@ def snapshot(args):
                 write_json(report, result, new=True, mode=0o400)
             require(parse_json(read_bytes(report, "face report"), "face report") == result,
                     "face_report_changed")
-            result = {k: v for k, v in result.items() if k not in ("masks", "analyses", "pending")}
+            result = {k: v for k, v in result.items() if k not in ("masks", "analyses", "pending", "creative_windows")}
             if p.selective(record):
                 result["join_count"] = len(result.pop("joins"))
                 result["change_counts"] = {k: len(v) for k, v in result.pop("change_set").items()}

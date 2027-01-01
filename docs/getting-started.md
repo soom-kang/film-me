@@ -1,12 +1,12 @@
 # Preparing your first film
 
-**Local 1.7.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use the 1.7 source rules and retain the 1.7 delivery safeguards.
+**Local 1.8.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use the 1.8 source rules and retain the 1.8 delivery safeguards.
 
-**English** · [한국어](getting-started.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.7.0
+**English** · [한국어](getting-started.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.8.0
 
-Set up Film Me 1.7.0 on an authorized Apple silicon Mac in its own workspace. Match the Film Flow Skill, Orca entry instructions and Film Me project rules before a new start. Keep existing Runs on their original installation.
+Set up Film Me 1.8.0 on an authorized Apple silicon Mac in its own workspace. Match the Film Flow Skill, Orca entry instructions and Film Me project rules before a new start. Keep existing Runs on their original installation.
 
-Film Me’s `.agents/skills/film-flow` links to the adjacent `../film-flow/skills/film-flow` source. Keep both repositories in the same parent directory. Require project Skill 1.7.0. Do not substitute the global 1.5.7 copy.
+Film Me’s `.agents/skills/film-flow` links to the adjacent `../film-flow/skills/film-flow` source. Keep both repositories in the same parent directory. Require project Skill 1.8.0. Do not substitute the global 1.5.7 copy.
 
 Require actual audio receipts for verified requests. For local selective sources, use shared samples and keep uncertain exchanges intact without interpretation or request playback. Preserve full listening requests.
 
@@ -31,7 +31,7 @@ Production commands and the graphics kit live in `workshop/`. Of the 27 [indexed
 | Area | Setup |
 | --- | --- |
 | Host | Apple silicon macOS, Python 3.12.x, `uv`, `ffmpeg-full`, `ffplay` (`libass`, `zimg`, `libx264`), Swift toolchain |
-| Workflow | Film Flow 1.7.0 (workflow `v8`, contract `1.7`, engine `7`, no `mode`), Orca (`orca-cli`, `orchestration`) |
+| Workflow | Film Flow 1.8.0 (workflow `v8`, contract `1.8`, engine `7`, no `mode`), Orca (`orca-cli`, `orchestration`) |
 | Models | Coordinator `gpt-6.3-astra xhigh`, two independent Directors (`gpt-6.3-astra xhigh` and `claude-opus-5-6 xhigh`) |
 | Local transcription required for scoped audio, other tools optional | `mlx_whisper` with `mlx-community/whisper-large-v3-mlx`, offline render VM (new TSX or HTML), `private/gazetteer.tsv`, `style/`, `research/`, `workshop/materials/` |
 
@@ -69,11 +69,11 @@ Keep the read-only footage under `input/` and open Film Me in Orca in a Codex ma
 
 ## First response and stop conditions
 
-The Coordinator confirms the active main chat model and effort via Orca, starts contract `1.7`, writes `brief.md`, and states once that permitted frames and transcripts may reach model providers before observation. Apply exclusions immediately and wait if the user requested prior approval for transfer.
+The Coordinator confirms the active main chat model and effort via Orca, starts contract `1.8`, writes `brief.md`, and states once that permitted frames and transcripts may reach model providers before observation. Apply exclusions immediately and wait if the user requested prior approval for transfer.
 
 Stop when any launch check fails.
 
-- Orca cannot confirm the authorized main chat or versions do not match `1.7.0`. The Brief stays saved while the needed session or version is named.
+- Orca cannot confirm the authorized main chat or versions do not match `1.8.0`. The Brief stays saved while the needed session or version is named.
 - Either Director is unavailable. Continue local preparation and hold the comparison. Never substitute a model silently.
 - The user’s limits block a required scene or effect, or no usable input exists. Keep any unreadable allowed file pending for full review until repaired or explicitly excluded.
 
@@ -85,12 +85,12 @@ Extra spend, public release, delivery outside production, or changing a named mo
 
 ## Reference records before Edit
 
-This gate is **resume only** for Runs under contracts `1.0` through `1.3`. Continue them on their original version without editing `run.json`. New `1.7.0` Runs need no pre-Edit reference records, and optional `style/` or `research/` notes go only to a named or selected Director.
+This gate is **resume only** for Runs under contracts `1.0` through `1.3`. Continue them on their original version without editing `run.json`. New `1.8.0` Runs need no pre-Edit reference records, and optional `style/` or `research/` notes go only to a named or selected Director.
 
 ## Keep reading
 
-[Set up Film Flow](https://github.com/soom-kang/film-flow/blob/v1.7.0/docs/setup.md) · [Opening footage](ingest.md) · [Privacy and transfer limits](privacy.md)
+[Set up Film Flow](https://github.com/soom-kang/film-flow/blob/v1.8.0/docs/setup.md) · [Opening footage](ingest.md) · [Privacy and transfer limits](privacy.md)
 
-## Contract 1.7
+## Contract 1.8
 
-Orca identity checks are separate from audio. Local review requires no verified audio route. Verified audio is unavailable. Use matching 1.7.0 source trees for new films. [Integration](../workshop/README.md)
+Orca identity checks are separate from audio. Local review requires no verified audio route. Verified audio is unavailable. Use matching 1.8.0 source trees for new films. [Integration](../workshop/README.md)

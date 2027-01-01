@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.8.0 · 2027-01-02
+
+[Release notes](docs/updates-v1.8.0.md) · [한국어 업데이트 노트](docs/updates-v1.8.0.ko.md) · [Film Flow v1.8.0](https://github.com/soom-kang/film-flow/releases/tag/v1.8.0)
+
+Sample one or three permitted windows per file with `survey --representative`. Record optional repeat observations with `observe --revisit` and track reported feedback rounds in `preview.revisions`.
+
 ## v1.7.0 · 2027-01-01
 
 [Release notes](docs/updates-v1.7.0.md) · [한국어 업데이트 노트](docs/updates-v1.7.0.ko.md) · [Film Flow v1.7.0](https://github.com/soom-kang/film-flow/releases/tag/v1.7.0)

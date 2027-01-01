@@ -1,8 +1,8 @@
-# 계약 1.7의 내장 연출과 로컬 효과음
+# 계약 1.8의 내장 연출과 로컬 효과음
 
-새 작품은 [1.7 원본 조사](COVERAGE.ko.md#direction-first)를 우선한다. 나머지 1.6 규칙과 기존 작품의 원래 계약을 유지한다.
+새 작품은 [1.8 원본 조사](COVERAGE.ko.md#review-first)를 우선한다. 나머지 1.6 규칙과 기존 작품의 원래 계약을 유지한다.
 
-**로컬 1.7.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.7`이다. 1.6 규칙보다 [1.7 조사](COVERAGE.ko.md#direction-first)를 먼저 적용한다.
+**로컬 1.8.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.8`이다. 1.6 규칙보다 [1.8 조사](COVERAGE.ko.md#review-first)를 먼저 적용한다.
 
 [English](EFFECTS.md) · **한국어** · [Workshop 편집 명세](README.ko.md)
 
@@ -190,10 +190,14 @@ Coordinator가 로컬에서 허용된 파일과 구간만 확인합니다. `surv
 
 ### 팔레트 4
 
-계약 1.6과 1.7에 적용한다. 기존 보호 조건과 허용 로컬 효과음, 음악 제한을 유지한다. 두 시안에 같은 내장 기능을 준다. 25 fps에서 새 시각은 정수 40 ms 배수다.
+계약 1.6, 1.7, 1.8에 적용한다. 기존 보호 조건과 허용 로컬 효과음, 음악 제한을 유지한다. 두 시안에 같은 내장 기능을 준다. 25 fps에서 새 시각은 정수 40 ms 배수다.
 
 - graphics[].preset에 dialogue, journal, cinematic, arrival, response, comedy, headline, whisper도 쓸 수 있다. captions 또는 titles에서만 style_ref로 연결한다. diary[]는 별도다. 시안의 글꼴과 개별 변경 제한은 유지한다.
 - captions[].phrases는 정확히 text, at_ms, preset을 담는 객체 1~12개다. 각 구절에 표시할 글자가 필요하고 공백까지 합치면 한 줄 NFC 발화 원문이어야 한다. 자막 시작 기준 0부터 엄격히 증가시켜 발화 중에 각 구절을 시작한다. word-reveal(120 ms), keyword-punch(240), elastic-pop(320), slam(160), shake(240), oversized(280)를 쓴다. 각 구절은 지정 시각에 나타나 자막 끝까지 남는다. 모든 동작 뒤 400 ms를 확보한다. 윤곽 포함 최대 폭은 설계 기준 1680 px 이하다. emphasis는 양끝 공백을 제외한 고유 구절 하나와 맞춘다. 자막 전체 움직임이나 장면 합성 배치와 겹치지 않는다. 구절 인계에는 고유한 자막 id가 필수다. kinetic 동작과 구절 색상 강조를 각각 확인한다.
 - position 대신 captions[].avoid에 자막 구간 내 얼굴·손 등 중요 영역을 덮는 정규화된 출력 좌표 상자(x,y,w,h) 1~16개를 준다. 상자 및 보호막과의 세로 겹침, 동시 발화와 위쪽 제목을 고려해 아래 또는 위를 고정 선택한다. 자동 배치 자막이 겹치면 위아래 두 배치를 모두 고려한다. 발화와 독백의 시간은 항상 분리한다. 둘 다 막히면 구도를 고친다. 장면 합성 배치와 분리한다. 인물 자동 탐지는 하지 않으므로 실제 움직임과 잘림을 확인한다.
 - video.zoom 대신 video.camera에 preset, at_ms(컷 기준 시작 40 이상), hold_ms(120 이상), scale(1.3~2), cx, cy를 준다. 확대 창은 화면 안에 둔다. 진입/복귀 ms는 punch-in 0/240, double-punch 0/240(200 뒤 두 번째 확대, hold 320 이상), crash-zoom 120/200, dramatic-push 800/480, reaction-hold 160/320, snap-out 200/0, slow-pull 0/960, reframe 360/360, follow-subject 240/320이다. 마지막 둘에만 유지 중 이동할 to_cx, to_cy가 필수다. 자동 추적을 가정하지 말고 관찰한 중심을 쓴다. 컷 안에서 복귀한다. 여러 지점을 따라가면 기존 zoom을, 충격에는 기존 반응 shake를 쓴다.
 - 동기 소리 없는 1배속 영상 삽입 컷에서 video.retime에는 preset, at_ms(컷 기준 40 이상), duration_ms(240~3000)만 쓴다. 복귀 프레임을 컷 안에 남긴다. freeze는 전반을 정지하고 후반에 2배속으로 따라잡는다. ramp-in은 0.5배에서 1.5배로 가속하고 ramp-out은 반대로 감속한다. 원본 프레임 순서와 컷 길이를 보존한다. 가변 프레임률 영상에서도 원본 PTS 선택 전에 속도 곡선을 적용한다. 리플레이는 허용한 별도 컷으로 구성한다. 발화의 속도나 사건 의미를 바꾸지 않는다. 선택 프레임, 가림과 양쪽 이음을 확인한다.
+
+## 1.8 예능 자막
+
+신규 local + selective의 주 영상 컷 accents[]에 선택 필드 role을 쓴다. 기본 accent는 기존 의성어다. creative는 괄호, thought는 ‘(상상 속마음) ’을 자동으로 붙인다. text에는 표식 없이 한 줄로 쓴다. 표식 포함 28자 이내, 40ms 경계에서 25~100프레임, 기존 center와 snap 또는 rebound 동작을 쓴다. 상단 또는 인물 옆에 놓고 얼굴과 대사를 피한다. captions[]는 확인된 실제 발언만 하단 중앙에 둔다. 비속어·변형 욕설·비하를 금지한다. 최근 한국 밈은 의미를 확인해 장면에 맞춘다.

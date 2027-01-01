@@ -434,6 +434,7 @@ def shown(run, record, task, proof, received_at):
     ident(value.get("delivery_id"))
     require(not any(c["kind"] == "shown" and c["value"]["delivery_id"] == value["delivery_id"]
                     for c in record["confirmations"].values()), "delivery_conflict")
+    feedback = {}
     places = [proof["place"]]
     if "pair_id" in value:
         p.shape(value, {"pair_id", "delivery_id"}, {"delivered_at"})
@@ -456,11 +457,27 @@ def shown(run, record, task, proof, received_at):
         proof["binding_sha256"] = row["binding_sha256"]
         places = []
     else:
-        p.shape(value, {"render_id", "delivery_id"}, {"delivered_at"})
+        optional = {"delivered_at"}
+        if p.review_first(record) and profile == "balanced":
+            optional.add("feedback")
+        p.shape(value, {"render_id", "delivery_id"}, optional)
         row = rendered(run, record, proof["place"], profile, value["render_id"])
         require(profile != "pilot" and row["task"] == task["id"] and row.get("checked")
                 and (row["full_ready"] or profile == "micro"), "unchecked_render")
         proof["binding_sha256"] = row["binding_sha256"]
+        if "feedback" in value:
+            source = value["feedback"]
+            require(isinstance(source, dict) and set(source) == {"delivery_id", "message_at"},
+                    "invalid_feedback_source")
+            delivery_id = ident(source["delivery_id"])
+            previous = next((e for e in record["metrics"]["events"]
+                             if e["kind"] == "shown" and e.get("full")
+                             and e.get("direction") == task["direction"]
+                             and e["delivery_id"] == delivery_id), None)
+            require(previous and previous.get("place") and previous["place"] != proof["place"]
+                    and stamp(previous["delivered_at"]) <= stamp(source["message_at"]) <= stamp(row["ready_at"])
+                    and not row.get("deliveries"), "invalid_feedback_source")
+            feedback = {"feedback": source, "prior_delivered_at": previous["delivered_at"]}
         if profile == "micro":
             pair = pair_record(run, record, task["pair_id"])
             pair.setdefault("micros", []).append({"place": row["place"], "render_id": row["render_id"],
@@ -483,6 +500,8 @@ def shown(run, record, task, proof, received_at):
     record["metrics"]["events"].append({
         **({"full": True, "direction": task["direction"], "reviewed_at": row["ready_at"]}
            if p.selective(record) and profile == "balanced" and row.get("full_ready") and places else {}),
+        **({"place": proof["place"], "render_id": value["render_id"], **feedback}
+           if p.review_first(record) and profile == "balanced" and places else {}),
         "kind": "shown", "profile": profile, "end": now(), "received_at": received_at,
         "delivered_at": delivered, "clock": "delivery" if "delivered_at" in value else "receipt",
         "delivery_id": value["delivery_id"]})
