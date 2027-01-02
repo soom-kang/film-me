@@ -1,8 +1,8 @@
 # Reading an observation
 
-**English** · [한국어](observation.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.9.0
+**English** · [한국어](observation.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.10.0
 
-For 1.9 local selective discovery start with `survey --sources ALIAS --representative --compact` on the current group. Use a narrow `observe` for selected exchanges. Initial owner observations, Audience and permitted WAV requests use `observe`. Contract 1.4 retains its original `observe` procedure. See [coverage](../workshop/COVERAGE.md#ranges) for linking source evidence to keep and drop decisions.
+For 1.10 local selective discovery start with `survey --sources ALIAS --representative --compact` on the current group. Use a narrow `observe` for selected exchanges. Initial owner observations, Audience and permitted WAV requests use `observe`. Contract 1.4 retains its original `observe` procedure. See [coverage](../workshop/COVERAGE.md#ranges) for linking source evidence to keep and drop decisions.
 
 [Three targets and time bases](#three-targets-and-time-bases) · [CLI examples and 48-image split](#cli-examples-and-48-image-split) · [JSON fields and statuses](#json-fields-and-statuses) · [Errors, stop conditions, and next step](#errors-stop-conditions-and-next-step)
 
@@ -14,9 +14,9 @@ In commands below, `workshop` stands for `.venv/bin/python -m workshop` at the F
 
 <a id="listening"></a>
 
-## Listening in 1.9.0
+## Listening in 1.10.0
 
-For 1.9 local selective sources, share samples for both Pilots and survey remaining files after selection. Use creative_ref for inferred intent on synchronous candidate exchanges and keep creative text separate from confirmed quotations. Mark discretionary repeat observations with --revisit EVENT --reason cut or --reason quote. For `full`, hear the entire scope before editing.
+For 1.10 local selective sources, share samples for both Pilots and survey remaining files after selection. Use creative_ref for inferred intent on synchronous candidate exchanges and keep creative text separate from confirmed quotations. Mark discretionary repeat observations with --revisit EVENT --reason cut or --reason quote. For `full`, hear the entire scope before editing.
 
 ### Existing 1.5.7 films
 

@@ -1,12 +1,27 @@
-# Workshop 1.9 얼굴 가림
+# Workshop 1.10 얼굴 가림
 
-새 작품은 [1.9 원본 조사](COVERAGE.ko.md#review-first)를 우선한다. 나머지 1.6 규칙과 기존 작품의 원래 계약을 유지한다.
+새 작품은 [1.10 원본 조사](COVERAGE.ko.md#review-first)를 우선한다. 나머지 1.6 규칙과 기존 작품의 원래 계약을 유지한다.
 
-**로컬 1.9.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.9`이다. 1.6 규칙보다 [1.9 조사](COVERAGE.ko.md#review-first)를 먼저 적용한다.
+**로컬 1.10.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.10`이다. 1.6 규칙보다 [1.10 조사](COVERAGE.ko.md#review-first)를 먼저 적용한다.
 
 [English](FACES.md) · [Workshop CLI](README.ko.md)
 
-Coordinator가 Brief의 `face_roles`에 필수 가림 대상을 기록한 작품에 적용한다. 가릴 역할이 없으면 `presence`와 `face_blur`를 모두 생략한다. 편집 미리보기와 출력의 가림은 관찰용 원본을 익명화하지 않는다. 원본 관찰과 전달의 제한은 배정 전에 따로 적용한다. 계약 1.4로 시작한 작품은 [기존 얼굴 가림 방식](README.ko.md#얼굴-가림)을 유지한다.
+<a id="preview-first"></a>
+## 1.10에서 가림을 시작하는 단계
+
+Brief의 `face_roles`에 `husband`를 유지한다. `husband_blur_from`을 처음 지정하거나 변경할 때 `source`에 이 작품에서 받은 사용자 지시와 출처를 적는다. 생략한 기존 설정은 유지한다. 대상이 없거나 값이 잘못되면 `invalid_husband_blur_scope`, 남편의 구간별 `privacy`와 예외가 충돌하면 `conflicting_husband_privacy`로 멈춘다. 구간 보호를 임의로 삭제하지 않는다.
+
+| 값 | 남편 얼굴을 가리지 않는 범위 |
+|---|---|
+| `pilot` 또는 최초 생략 | 없음 |
+| `micro` | 비공개 A/B와 해당 교정판 및 사본 |
+| `balanced` | 위 범위와 승인 1 전 조합본 |
+
+아래의 가림 대상은 배정의 `effective_face_roles`다. 다른 대상은 계속 가린다. 대상이 없으면 가림용 조사, 역할 확인, 등장표와 효과를 생략하고 `snapshot`을 쓴다. 대상이 남으면 `face-track`을 쓴다. `use_snapshot`이나 `face_track_required`가 나오면 배정과 명령을 대조한다. 미적용은 인물 부재나 검사 성공을 뜻하지 않는다.
+
+승인 1 뒤에는 선택한 연출만 이어받는다. 시안의 같은 장면도 원본에서 다시 구성한다. 첫 전편, 발췌, 수정본, 예고, 확정본과 Master에서 남편 얼굴을 기본 강도로 가리고 실제 출력에서 확인한다. 누락이나 오가림이 미결이면 전달하지 않는다.
+
+1.9 이하의 v8 작품에서는 Brief의 `face_roles`를 그대로 적용한다. 가릴 역할이 없으면 `presence`와 `face_blur`를 모두 생략한다. 편집 미리보기와 출력의 가림은 관찰용 원본을 익명화하지 않는다. 원본 관찰과 전달의 제한은 배정 전에 따로 적용한다. 계약 1.4로 시작한 작품은 [기존 얼굴 가림 방식](README.ko.md#얼굴-가림)을 유지한다.
 
 ## 팔레트 3의 가림과 글자
 

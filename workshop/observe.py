@@ -392,7 +392,7 @@ def reserve_revisit(args, record):
         return
     if (not event or not reason or not args.source or not review_first(record)
             or args.to_ms - args.from_ms > 10000):
-        raise WorkshopError("1.8·1.9 local selective 원본 10초 이내에서 --revisit EVENT와 --reason cut 또는 quote를 함께 쓰세요.")
+        raise WorkshopError("1.8~1.10 local selective 원본 10초 이내에서 --revisit EVENT와 --reason cut 또는 quote를 함께 쓰세요.")
     event = safe_name(event, "사건 ID")
     visits = record["metrics"].setdefault("revisits", [])
     stage = "film" if record.get("director") else "pilot"

@@ -21,7 +21,7 @@ from functools import lru_cache
 from pathlib import Path, PurePosixPath
 
 ROOT = Path.cwd().resolve()
-ENGINES = {"1.0": "3", "1.1": "4", "1.2": "5", "1.3": "5", "1.4": "6", "1.5": "7", "1.6": "7", "1.7": "7", "1.8": "7", "1.9": "7"}
+ENGINES = {"1.0": "3", "1.1": "4", "1.2": "5", "1.3": "5", "1.4": "6", "1.5": "7", "1.6": "7", "1.7": "7", "1.8": "7", "1.9": "7", "1.10": "7"}
 # New films use the latest paired Skill. Existing seals retain their original patch version.
 SINGLE = "1.4"
 BALANCED = "1.5"
@@ -29,7 +29,8 @@ SELECTIVE = "1.6"
 DIRECTION = "1.7"
 REVIEW = "1.8"
 SCENE = "1.9"
-V8_CONTRACTS = (BALANCED, SELECTIVE, DIRECTION, REVIEW, SCENE)
+PREVIEW_FIRST = "1.10"
+V8_CONTRACTS = (BALANCED, SELECTIVE, DIRECTION, REVIEW, SCENE, PREVIEW_FIRST)
 DIRECT_CONTRACTS = (SINGLE, *V8_CONTRACTS)
 SINGLE_SKILLS = ("1.4.0", "1.4.1")
 BALANCED_SKILLS = ("1.5.0", "1.5.1", "1.5.2", "1.5.3", "1.5.4", "1.5.5", "1.5.6", "1.5.7")
@@ -44,20 +45,21 @@ CONTRACTS[SELECTIVE] = dict(CONTRACTS[BALANCED], workshop_contract=SELECTIVE, sk
 CONTRACTS[DIRECTION] = dict(CONTRACTS[SELECTIVE], workshop_contract=DIRECTION, skill_version="1.7.0")
 CONTRACTS[REVIEW] = dict(CONTRACTS[DIRECTION], workshop_contract=REVIEW, skill_version="1.8.0")
 CONTRACTS[SCENE] = dict(CONTRACTS[REVIEW], workshop_contract=SCENE, skill_version="1.9.0")
+CONTRACTS[PREVIEW_FIRST] = dict(CONTRACTS[SCENE], workshop_contract=PREVIEW_FIRST, skill_version="1.10.0")
 
 
 def review_first(record):
-    return record.get("workshop_contract") in (REVIEW, SCENE) and direction_first(record)
+    return record.get("workshop_contract") in (REVIEW, SCENE, PREVIEW_FIRST) and direction_first(record)
 
 
 def selective(record):
     return any(all(record.get(k) == v for k, v in CONTRACTS[number].items())
-               for number in (SELECTIVE, DIRECTION, REVIEW, SCENE))
+               for number in (SELECTIVE, DIRECTION, REVIEW, SCENE, PREVIEW_FIRST))
 
 
 def direction_first(record):
     brief = record.get("brief") or {}
-    return (record.get("workshop_contract") in (DIRECTION, REVIEW, SCENE) and selective(record)
+    return (record.get("workshop_contract") in (DIRECTION, REVIEW, SCENE, PREVIEW_FIRST) and selective(record)
             and brief.get("source_mode") == "local" and brief.get("listening_policy") == "selective")
 
 
@@ -267,7 +269,7 @@ def started(directory, record, fields):
         raise WorkshopError("시작을 마치지 않은 Run입니다. start로 먼저 만드세요.")
     sealed = parse_json(read_bytes(home / SEAL, "계약 표시"), "계약 표시")
     wanted = {"run": directory.name, **fields, **{key: record.get(key) for key in FOUNDING}}
-    if fields["workshop_contract"] in (SELECTIVE, DIRECTION, REVIEW, SCENE):
+    if fields["workshop_contract"] in (SELECTIVE, DIRECTION, REVIEW, SCENE, PREVIEW_FIRST):
         lead = record.get("coordinator")
         if (not isinstance(lead, dict) or set(lead) != {"agent", "model", "effort", "orca_session",
                 "thread", "start_turn", "evidence_source"} or lead["agent"] != "codex"

@@ -1,12 +1,27 @@
-# Face masks in Workshop 1.9
+# Face masks in Workshop 1.10
 
-Apply [1.9 discovery](COVERAGE.md#review-first) first. Inherit other 1.6 rules. Resume each earlier film on its original contract.
+Apply [1.10 discovery](COVERAGE.md#review-first) first. Inherit other 1.6 rules. Resume each earlier film on its original contract.
 
-**Local 1.9.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.9` in edit.json. Apply [1.9 discovery](COVERAGE.md#review-first) before 1.6 rules.
+**Local 1.10.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.10` in edit.json. Apply [1.10 discovery](COVERAGE.md#review-first) before 1.6 rules.
 
 [한국어](FACES.ko.md) · [Workshop CLI](README.md)
 
-Use this contract when the owner has set required roles in the Brief's `face_roles`. With no such roles, omit both `presence` and `face_blur`. Masks in edit previews and renders do not anonymize source observations. Apply production and transfer restrictions before assigning or observing material. Keep contract 1.4 edits on their original [face blur path](README.md#face-blur).
+<a id="preview-first"></a>
+## When masking starts in 1.10
+
+Keep `husband` in Brief `face_roles`. When setting or changing `husband_blur_from`, put the user's explicit instruction for this film and its provenance in `source`. Omitted settings retain their previous values. A missing role or invalid value stops with `invalid_husband_blur_scope`. A conflicting husband interval in `privacy` stops with `conflicting_husband_privacy`. Preserve interval protections.
+
+| Value | Where the husband's face stays visible |
+|---|---|
+| `pilot` or initially omitted | Nowhere |
+| `micro` | Private A/B, their repairs and copies |
+| `balanced` | The above and any mix before Approval 1 |
+
+Use the assignment’s `effective_face_roles` throughout this chapter. Keep all other required masks. For an empty list skip mask discovery, role questions, presence rows and blur effects. Use `snapshot`. For remaining roles use `face-track`. On `use_snapshot` or `face_track_required`, reconcile the command with the assignment. Skipping a role provides no evidence of absence or completed mask review.
+
+Carry only the chosen style across Approval 1. Rebuild repeated shots from sources. Apply standard masking to the husband in the first full preview, film excerpts, revisions, teaser, conform and Master. Check the real files and hold delivery for unresolved exposure or wrong masks.
+
+In earlier v8 contracts, use the Brief's `face_roles` directly. With no such roles, omit both `presence` and `face_blur`. Masks in edit previews and renders do not anonymize source observations. Apply production and transfer restrictions before assigning or observing material. Keep contract 1.4 edits on their original [face blur path](README.md#face-blur).
 
 ## Protection and type in palette 3
 

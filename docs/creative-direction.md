@@ -2,6 +2,8 @@
 
 **English** · [한국어](creative-direction.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.7.0
 
+**1.10 Pilots**　Both Directors make bold choices on the same event. If the key action reads at normal speed, skip frame hunts for fleeting caption contact, spacing or zoom preferences. Avoid repeat handoffs for polish through the first full screening. Apply [stage-specific masking](../workshop/FACES.md#preview-first) separately.
+
 **1.7 direction** · Start exchanges at L3 and reversals at L4. Leave space for views and pauses at L1–L2. Revisit a question once only when the answer changes the edit. Carry the chosen Pilot rhythm into the film.
 
 Years later, the way the two people laughed and the air of the place should still come to mind. Give a newcomer time to understand the joke and look around. Use these defaults for new v8 films. Apply the user's current limits and requests first, then the chosen Pilot combination. Resume an existing film from its recorded Brief.

@@ -2,6 +2,8 @@
 
 **English** · [한국어](delivery.ko.md) · [Film Me](../README.md) · [Explore the guides](README.md) · 1.7.0
 
+**1.10 delivery**　Leave cosmetic preferences for the user's first screening. Resolve required checks and serious viewing problems first. A/B hides Director names. When the [Pilot exception](../workshop/FACES.md#preview-first) applies, tell the user once that their husband's face remains visible. This exception ends before the first full film or film extract. Verify masks, required sound and direction in actual outputs. Deliver at `full_ready:true` without waiting for optional Audience feedback. Disclose unheard ranges, group comments by scene and never treat silence as approval.
+
 Film Me 1.7.0 delivers one `output/film-flow/RUN_ID/rNN/aNN/master.mp4` at 1080p25 by default. Captions as separate files, chapters and shorter edits are on request.
 
 1. Compare the anonymous Pilots at matching moments. Select a base and any elements to borrow from the other cut. An optional combination can clarify that choice before Approval 1.

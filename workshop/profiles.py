@@ -7,10 +7,10 @@ from fractions import Fraction
 from . import blur, coverage, edit, effects, face_tracks, library, observe, production as p, protected, render
 from . import story_checks
 from .core import (
-    RATE, WorkflowIssue, balanced, contract_fields, digest, file_digest, inside, nearest, now, parse_json,
+    PREVIEW_FIRST, RATE, WorkflowIssue, balanced, contract_fields, digest, file_digest, inside, nearest, now, parse_json,
     private_dir, read_bytes, run_dir, scratch, stable_digest, supports_story, write_json,
 )
-from .workflow import draft, effect_windows, ident, live, policy, ranges, require, requirements
+from .workflow import draft, effect_windows, effective_face_roles, ident, live, policy, ranges, require, requirements
 
 OUTPUTS = {"pilot": 720, "micro": 720, "balanced": 540, "conform": 720, "detail": 1080,
            "master": 1080}
@@ -43,6 +43,11 @@ def snapshot_data(run, record, task, key):
     require(digest(data) == row["sha256"], "snapshot_changed")
     kept = parse_json(data, "snapshot")
     faces = kept["faces"]
+    if record["workshop_contract"] == PREVIEW_FIRST:
+        brief = record["brief"]
+        roles = effective_face_roles(brief, task["profile"])
+        require(task["policy"] == policy(brief, task["profile"])
+                and faces["policy"] == stable_digest([roles, brief["privacy"]]), "snapshot_expired")
     require(all(faces[field] == row[field] for field in ("task", "profile", "height", "edit"))
             and len(faces["pending"]) == row["pending_ranges"], "snapshot_changed")
     # A snapshot made before the explicit-grant check cannot bypass it at handoff.
@@ -56,7 +61,7 @@ def snapshot_data(run, record, task, key):
 
 
 def no_faces(run, record, task, plan):
-    require(not record["brief"]["face_roles"], "face_track_required")
+    require(not effective_face_roles(record["brief"], task["profile"]), "face_track_required")
     return face_tracks.analyze(run, record, task, plan, task["profile"], height=task["height"])
 
 
@@ -113,6 +118,8 @@ def recovery(run, record, task):
         return None
     base = record["edits"][place]
     prior = p.pick(record, base["task"])
+    if record["workshop_contract"] == PREVIEW_FIRST and task.get("face_base"):
+        require(prior["grant_basis"] == task["grant_basis"], "invalid_face_base")
     require(not base.get("expired") and prior["session"] == task["session"]
             and base["digest"] == prior["edit_digest"] == file_digest(run_dir(run) / place / "edit.json"),
             "recovery_expired")
@@ -145,6 +152,64 @@ def creative_windows(plan):
     return sorted(windows)
 
 
+def comparable_parent(run, record, task, parent, base):
+    if not (parent["session"] == task["session"] and parent["adopted"] and not parent["expired"]):
+        return False
+    if record["workshop_contract"] != PREVIEW_FIRST:
+        return True
+    if (task["profile"] != "balanced" or task["base"] != "revisions/" + (record["latest_rev"] or "")
+            or parent["output"] != task["base"] or not parent.get("snapshot")
+            or any(parent.get(k) != task.get(k) for k in
+                   ("model", "profile", "policy", "height", "direction", "grant_basis"))
+            or parent["inputs"] != task["inputs"]
+            or p.source_scope([*parent["inputs"], *p.leaned(parent)])
+            != p.source_scope([*task["inputs"], *p.leaned(task)])):
+        return False
+    snap, _ = snapshot_data(run, record, parent, parent["snapshot"])
+    return (not snap["pending_ranges"] and snap["edit"] == base["digest"] == parent["edit_digest"]
+            == file_digest(run_dir(run) / task["base"] / "edit.json"))
+
+
+def dependent_revisions(plan, rows, kept, grant_basis):
+    """Review hints only. Bind actual timeline neighbours, including split audio and SFX tails."""
+    clock = story_checks.SAMPLES
+    masks = {}
+    for mask in kept["blurs"]:
+        masks.setdefault(mask["cut"], []).append(stable_digest(mask))
+    deps = {name: {grant_basis} for name in rows}
+    sources = {name: stable_digest(binding) for name, binding in plan.bindings.items()}
+    spans = []
+    for cut in (*plan.cuts, *plan.overlays):
+        owner = getattr(cut, "cut", cut.id)
+        deps[owner].add(stable_digest([sources[cut.entry["id"]], masks.get(cut.id)]))
+        spans.append((cut.f0 * clock, cut.f1 * clock, owner))
+    for clip in plan.clips:
+        deps[clip.id].add(sources[clip.entry["id"]])
+        spans.append((clip.s0, clip.s1, clip.id))
+    for sound in plan.sfx:
+        spans.append((sound.s0, sound.s1, sound.cut))
+    for item in (*plan.captions, *plan.titles, *plan.decorations):
+        spans.append((item.f0 * clock, item.f1 * clock, item.cut))
+    for item in plan.decorations:
+        deps[item.cut].add(plan.jobs[item.graphic]["sha256"])
+    for scene in plan.composed:
+        job = plan.jobs.get(scene.get("graphic"), {})
+        key = stable_digest([scene, job.get("sha256")])
+        for start, end, owner in spans:
+            if start < scene["f1"] * clock and scene["f0"] * clock < end:
+                deps[owner].add(key)
+    direct = {name: stable_digest([row, sorted(deps[name])]) for name, row in rows.items()}
+    active = []
+    for start, end, owner in sorted(spans):
+        active = [(stop, other) for stop, other in active if stop >= start]
+        for _, other in active:
+            if owner != other:
+                deps[owner].add(direct[other])
+                deps[other].add(direct[owner])
+        active.append((end, owner))
+    return {name: stable_digest([row, sorted(deps[name])]) for name, row in rows.items()}
+
+
 def snapshot(args):
     run, started = args.run, now()
     args.preview = args.audio = False
@@ -153,7 +218,7 @@ def snapshot(args):
         profile = task.get("profile")
         require(profile in ("pilot", "micro", "balanced", "conform")
                 and args.profile in (None, profile), "profile_mismatch")
-        faces = bool(record["brief"]["face_roles"])
+        faces = bool(effective_face_roles(record["brief"], profile))
         require(faces == (args.command == "face-track"), "face_track_required" if faces else "use_snapshot")
     kind, name = task["output"].split("/")
     directory = protected.edit_folder(run, kind, name)
@@ -191,7 +256,7 @@ def snapshot(args):
                 prior = previous.get("cut_revisions", {})
                 if not prior and base and not base.get("expired") and base.get("task"):
                     parent = p.pick(current, base["task"])
-                    if parent["session"] == task["session"] and parent["adopted"] and not parent["expired"]:
+                    if comparable_parent(run, current, task, parent, base):
                         prior = current["snapshots"].get(parent.get("snapshot"), {}).get("cut_revisions", {})
                 data = p.edit_bytes(run, task["output"])
                 require(digest(data) == plan.digest, "edit_changed")
@@ -210,6 +275,8 @@ def snapshot(args):
                         rows[cut["id"]] = stable_digest([rows[cut["id"]], sequence.get("change"),
                                                         [styles.get(ref) for ref in sorted(refs)],
                                                         bands.get(cut["id"])])
+                if current["workshop_contract"] == PREVIEW_FIRST:
+                    rows = dependent_revisions(plan, rows, kept, task["grant_basis"])
                 summary["cut_revisions"] = rows
                 # A rollback may revisit the same snapshot with a different predecessor.
                 summary["change_set"] = edit_samples.change_set(prior, rows)
@@ -245,9 +312,11 @@ def snapshot(args):
 
 
 def apply_masks(run, record, task, plan, profile, height):
+    require(profile == task["profile"] or (profile == "conform" and task["profile"] == "balanced"),
+            "profile_mismatch")
     if plan.has_reactions and task.get("adopted"):
         require(task.get("visual") == plan.visual_key, "snapshot_changed")
-    if not record["brief"]["face_roles"]:
+    if not effective_face_roles(record["brief"], profile):
         face_tracks.analyze(run, record, task, plan, task["profile"], height=task["height"])
         plan.face_binding.update(profile=profile, height=height)
         return
@@ -268,7 +337,7 @@ def observe_masks(run, record, task, plan):
     require(p.pick(record, task["id"]) == task and task["policy"] == policy(record["brief"], profile),
             "assignment_changed")
     reason = "face_track_required"
-    if not record["brief"]["face_roles"]:
+    if not effective_face_roles(record["brief"], profile):
         reason = None
     elif key := task.get("snapshot"):
         row = record["snapshots"].get(key)
@@ -402,14 +471,15 @@ def preview(args):
                 complete(run, current, place, plan)
                 return public(prior) | ({"fallback": fallback} if fallback else {})
         require(not os.path.lexists(home), "unregistered_output")
-        full = movie(plan, made / "preview.mp4", fmt, 0, plan.frames)
-        details = []
-        if config["details"]:
-            (made / "detail").mkdir(mode=0o700)
-            for n, (a, b) in enumerate(config["details"]):
-                part = f"detail/{n:04}.mp4"
-                details.append(movie(plan, made / part, spec("detail"), a, b) |
-                               {"path": protected.placed_at(home / part)})
+        with p.render_attempt(run, record, task, profile, key, config["details"]):
+            full = movie(plan, made / "preview.mp4", fmt, 0, plan.frames)
+            details = []
+            if config["details"]:
+                (made / "detail").mkdir(mode=0o700)
+                for n, (a, b) in enumerate(config["details"]):
+                    part = f"detail/{n:04}.mp4"
+                    details.append(movie(plan, made / part, spec("detail"), a, b) |
+                                   {"path": protected.placed_at(home / part)})
         (made / "edit.snapshot.json").write_bytes(data)
         write_json(made / "timeline.json", {"rev": plan.rev, "edit_sha256": plan.digest,
                    "engine": contract_fields(run)["engine"]} | protected.timeline(plan))
@@ -470,6 +540,8 @@ def extract_source(run, record, task, body):
     purpose, profile = body["purpose"], body["profile"]
     require(task["role"] == "director" and task["output"] == body["place"]
             and task["profile"] == profile and not task["expired"], "wrong_extract_task")
+    if record["workshop_contract"] == PREVIEW_FIRST:
+        require(task["policy"] == policy(record["brief"], profile), "policy_changed")
     if purpose == "supplement":
         parent = deliveries.rendered(run, record, body["place"], "balanced", body["parent_render_id"])
         require(profile == "balanced" and parent["basis"] == body["basis"] and parent.get("shown")

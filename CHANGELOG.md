@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.10.0 · 2027-01-02
+
+[Release notes](docs/updates-v1.10.0.md) · [한국어 업데이트 노트](docs/updates-v1.10.0.ko.md) · [Film Flow v1.10.0](https://github.com/soom-kang/film-flow/releases/tag/v1.10.0)
+
+- Private style comparisons can defer husband masking until the first full preview on explicit instruction. Full-film protection remains mandatory.
+- Batch feedback and limit autonomous correction. Track the first actual screening separately from later output attempts.
+- 비공개 시안에서 남편 가림을 미루는 범위를 작품별로 지정합니다. 첫 전편부터 가림을 확인하고, 미세 교정을 사용자 시청 뒤로 미룹니다.
+
 ## v1.9.0 · 2027-01-02
 
 [Release notes](docs/updates-v1.9.0.md) · [한국어 업데이트 노트](docs/updates-v1.9.0.ko.md) · [Film Flow v1.9.0](https://github.com/soom-kang/film-flow/releases/tag/v1.9.0)

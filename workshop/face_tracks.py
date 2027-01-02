@@ -808,14 +808,15 @@ def analyze(run, record, task, plan, profile, *, height=None, frozen=None, obser
             recover=None, review_spans=None, checked=None):
     """배정·원본·권한 확인 뒤에 호출한다. 공개 가능 여부는 호출자가 pending과 출력 확인으로 정한다."""
     from . import production
+    from .workflow import effective_face_roles
 
     brief = record["brief"]
-    roles, permissions = brief["face_roles"], brief.get("privacy", [])
     require(plan.balanced and plan.fps == 25 and task["role"] == "director" and not task["expired"],
             "invalid_face_task")
     require(profile in ("pilot", "micro", "balanced", "conform")
             and (profile == task["profile"] or frozen and profile == "conform"
                  and task["profile"] == "balanced"), "invalid_face_profile")
+    roles, permissions = effective_face_roles(brief, profile), brief.get("privacy", [])
     if height is None:
         height = (task.get("height") or 540) if profile == "balanced" else 720
     require(height in ((360, 540) if profile == "balanced" else (720,)), "invalid_mask_height")

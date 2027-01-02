@@ -5,11 +5,11 @@ import secrets
 
 from . import coverage, effects, face_tracks, library, production as p, protected, story_checks
 from .core import (
-    CLEAN, WorkflowIssue, WorkshopError, digest, ffmpeg, file_digest, folder, inside, lock,
+    CLEAN, PREVIEW_FIRST, WorkflowIssue, WorkshopError, digest, ffmpeg, file_digest, folder, inside, lock,
     now, parse_json, private_dir, read_bytes, regular, run_dir, scratch, stable_digest, supports_story,
     write_json,
 )
-from .workflow import LABELS, combination, ident, ids, live, policy, ranges, require, requirements, stamp
+from .workflow import LABELS, combination, effective_face_roles, ident, ids, live, policy, ranges, require, requirements, stamp
 
 
 def check_file(record, path, expected):
@@ -38,6 +38,11 @@ def rendered(run, record, place, profile, key, *, active=True, expected=None):
             "basis_changed" if supports_story(record) else "render_expired")
     task = p.pick(record, row["task"])
     require(not task["expired"] and task["adopted"], "task_expired")
+    if record["workshop_contract"] == PREVIEW_FIRST:
+        require(task["output"] == place and row["profile"] == profile
+                and row["purpose"] == (profile if profile in ("pilot", "micro") else "full")
+                and (task["profile"] == profile or (task["profile"] == "balanced" and profile == "conform"))
+                and task["policy"] == policy(record["brief"], task["profile"]), "basis_changed")
     if supports_story(record):
         from . import listening
         listening.require_ready(run, record, library.load_book(run), task, submitted=True)
@@ -418,11 +423,14 @@ def output(run, record, task, proof):
     row["full_ready"] = full_ready
     row["checked"] = proof["id"]
     row["ready_at"] = now()
+    roles = effective_face_roles(record["brief"], row["profile"])
+    if record["workshop_contract"] == PREVIEW_FIRST:
+        row["masks_checked_at"] = row["ready_at"] if roles else None
     proof["binding_sha256"] = row["binding_sha256"]
     if row["full_ready"]:
         record["metrics"]["events"].append({"kind": row["profile"] + "_ready", "end": row["ready_at"],
             "render_id": key, "coverage": row["ready_at"], "story_effects": row["ready_at"],
-            "masks": row["ready_at"] if record["brief"]["face_roles"] else None, "playable": row["at"]})
+            "masks": row["ready_at"] if roles else None, "playable": row["at"]})
         if row["profile"] == "balanced":
             record.setdefault("first_full", {"place": row["place"], "render_id": key,
                                              "sha256": row["preview_sha256"], "at": row["ready_at"]})
@@ -431,6 +439,8 @@ def output(run, record, task, proof):
 
 def shown(run, record, task, proof, received_at):
     value, profile = proof["value"], proof["profile"]
+    preview_first = record["workshop_contract"] == PREVIEW_FIRST
+    track_feedback = p.review_first(record) or preview_first
     ident(value.get("delivery_id"))
     require(not any(c["kind"] == "shown" and c["value"]["delivery_id"] == value["delivery_id"]
                     for c in record["confirmations"].values()), "delivery_conflict")
@@ -458,25 +468,30 @@ def shown(run, record, task, proof, received_at):
         places = []
     else:
         optional = {"delivered_at"}
-        if p.review_first(record) and profile == "balanced":
+        if track_feedback and profile == "balanced":
             optional.add("feedback")
         p.shape(value, {"render_id", "delivery_id"}, optional)
         row = rendered(run, record, proof["place"], profile, value["render_id"])
         require(profile != "pilot" and row["task"] == task["id"] and row.get("checked")
                 and (row["full_ready"] or profile == "micro"), "unchecked_render")
         proof["binding_sha256"] = row["binding_sha256"]
+        p.link_feedback(record, task, value, row)
         if "feedback" in value:
             source = value["feedback"]
             require(isinstance(source, dict) and set(source) == {"delivery_id", "message_at"},
                     "invalid_feedback_source")
             delivery_id = ident(source["delivery_id"])
             previous = next((e for e in record["metrics"]["events"]
-                             if e["kind"] == "shown" and e.get("full")
+                             if e["kind"] == "shown" and (preview_first or e.get("full"))
                              and e.get("direction") == task["direction"]
                              and e["delivery_id"] == delivery_id), None)
             require(previous and previous.get("place") and previous["place"] != proof["place"]
                     and stamp(previous["delivered_at"]) <= stamp(source["message_at"]) <= stamp(row["ready_at"])
                     and not row.get("deliveries"), "invalid_feedback_source")
+            if preview_first:
+                require(previous.get("feedback_basis")
+                        and previous["feedback_basis"] == task["revision_context"].get("feedback_target"),
+                        "invalid_feedback_source")
             feedback = {"feedback": source, "prior_delivered_at": previous["delivered_at"]}
         if profile == "micro":
             pair = pair_record(run, record, task["pair_id"])
@@ -501,7 +516,10 @@ def shown(run, record, task, proof, received_at):
         **({"full": True, "direction": task["direction"], "reviewed_at": row["ready_at"]}
            if p.selective(record) and profile == "balanced" and row.get("full_ready") and places else {}),
         **({"place": proof["place"], "render_id": value["render_id"], **feedback}
-           if p.review_first(record) and profile == "balanced" and places else {}),
+           if track_feedback and profile == "balanced" and places else {}),
+        **({"place": proof["place"], "feedback_basis": proof["basis"], "direction": task["direction"]}
+           if preview_first and profile in ("balanced", "conform", "master") and places else {}),
+        **({"render_id": value["render_id"]} if preview_first and profile == "conform" and places else {}),
         "kind": "shown", "profile": profile, "end": now(), "received_at": received_at,
         "delivered_at": delivered, "clock": "delivery" if "delivered_at" in value else "receipt",
         "delivery_id": value["delivery_id"]})

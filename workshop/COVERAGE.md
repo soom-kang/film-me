@@ -1,8 +1,8 @@
-# Source evidence and coverage for contract 1.9
+# Source evidence and coverage for contract 1.10
 
-Apply [1.9 discovery](COVERAGE.md#review-first) first. Inherit other 1.6 rules. Resume each earlier film on its original contract.
+Apply [1.10 discovery](COVERAGE.md#review-first) first. Inherit other 1.6 rules. Resume each earlier film on its original contract.
 
-**Local 1.9.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.9` in edit.json. Apply [1.9 discovery](COVERAGE.md#review-first) before 1.6 rules.
+**Local 1.10.0 · new Runs only.** Use the paired source trees, workflow v8, engine 7 and palette 4. From Film Me run `.venv/bin/python -m workshop session --inherit` in the actual Orca Codex main chat before creation. Require supported=true, the same workspace and matching entry rules. Inherit the verified model and effort within host policy. Keep the original owner and versions for existing Runs. Use contract `1.10` in edit.json. Apply [1.10 discovery](COVERAGE.md#review-first) before 1.6 rules.
 
 **English** · [한국어](COVERAGE.ko.md) · [Workshop CLI](README.md) · [Observation guide](../docs/observation.md)
 
@@ -229,7 +229,7 @@ Contract 1.7 overrides the exhaustive rules above only for local selective sourc
 5. On analysis_required supply the missing sample. On used_outside_scope add the actual sound event within the grant. On linked_context_required restore the exchange. On original_exchange_required or unconfirmed_caption restore the synchronous edit, omit the entire exchange or obtain real review. Rebind the edited digest. Never expand access or invent listening. Keep masks, actual delivery checks and three decisions.
 
 <a id="review-first"></a>
-## Human review in 1.9
+## Human review in 1.10
 
 For new local selective films apply this section before 1.7 Direction first. Keep full and verified scope.
 

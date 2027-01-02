@@ -1,12 +1,24 @@
-# Workshop 1.9 · Balanced Preview
+# Workshop 1.10 · Balanced Preview
 
-새 작품은 [1.9 원본 조사](COVERAGE.ko.md#review-first)를 우선한다. 나머지 1.6 규칙과 기존 작품의 원래 계약을 유지한다.
+새 작품은 [1.10 원본 조사](COVERAGE.ko.md#review-first)를 우선한다. 나머지 1.6 규칙과 기존 작품의 원래 계약을 유지한다.
 
-**로컬 1.9.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.9`이다. 1.6 규칙보다 [1.9 조사](COVERAGE.ko.md#review-first)를 먼저 적용한다.
+**로컬 1.10.0 · 신규 작품 전용** 두 저장소의 대응 소스와 workflow v8, 엔진 7, 팔레트 4를 쓴다. 생성 전 Film Me 루트의 실제 Orca Codex 주 채팅에서 `.venv/bin/python -m workshop session --inherit`로 supported=true, 같은 작업공간과 진입 지침 일치를 확인한다. 호스트 정책 안에서 실제 모델과 추론 강도를 상속한다. 기존 Run은 최초 owner와 버전을 유지한다. edit.json의 contract는 `1.10`이다. 1.6 규칙보다 [1.10 조사](COVERAGE.ko.md#review-first)를 먼저 적용한다.
 
-[English](BALANCED.md) · **한국어** · [Workshop 명세](README.ko.md) · 1.9.0
+[English](BALANCED.md) · **한국어** · [Workshop 명세](README.ko.md) · 1.10.0
 
 작품을 시작한 Coordinator 세션(owner)이 제작 명령을 실행하고 결정을 기록합니다. 감독은 배정된 편집표를 쓰고 분석을 요청합니다. 사용자는 채팅에서 진행합니다. 이 장에서 `workshop`은 Film Me 루트의 `.venv/bin/python -m workshop`입니다. 예시 ID와 경로는 실제 기록으로 바꾸고 각 인계가 끝난 뒤 다음 명령을 실행하세요.
+
+<a id="preview-first"></a>
+## 1.10 교정과 첫 전편
+
+이 절은 기존 시안 복구와 출력 확인에 더해 적용한다. 한 단계에서 첫 출력이 성공하기 전에는 필수 문제만 해결한다. [남편 가림 시작 단계](FACES.ko.md#preview-first)는 Brief의 선택 필드다. 가림이 필요 없는 시안에서는 가림용 표본을 추가로 요청하지 않는다.
+
+- 처음 만든 편집을 정상 속도로 보며 이야기와 필수 연출을 확인한다. 자막이 턱이나 입술을 잠깐 지나거나 효과음 크기가 취향에 따라 다르면 반려하지 않는다. 개인정보 노출, 원음 권한 위반, 필수 확인 미결은 해당 파일 전달을 막는다. 잘못된 대사나 반복되는 화면 깨짐처럼 이해를 해치는 문제는 모아서 고친다.
+- 동일 단계에 성공한 출력이 있으면 진행자가 감독 `assign`에 변경 사유 하나를 넣는다. 자율 교정은 `repair` 객체에 최신 `render_id`, `reason`(blocking 또는 major), `impact`, `outcome`을 쓴다. 시각은 `instructions`에 적는다. 시안은 기존 `retry_of`와 같은 세션 조건도 지킨다.
+- 실제 사용자 피드백은 `user_request` 원문과 `feedback` 객체에 검수한 파일의 `delivery_id`, 첫 의견의 시간대 포함 `message_at`을 쓴다. 전달 후 배정 전의 발언이어야 한다. 새 비교 쌍은 양쪽에 같은 근거를 쓴다. 본편은 같은 감독 세션을 명시한다. 사용자 요청으로 고친 전편의 첫 `shown`에도 같은 `value.feedback`을 연결한다. 중간에 자율 교정이 있어도 유지한다.
+- 자율 교정은 원래 후보 또는 본편, 단계와 피드백 차수별로 배정 접수 때 한 번 차감한다. 재연결과 근거 보완은 차감하지 않는다. `repair_required`는 대상을 확인하고 `repair_limit`이면 멈춰 남은 문제를 알린다. `render_already_completed`이면 기존 출력을 찾아 쓴다. 같은 실패를 원인 해결 없이 반복하지 않는다.
+- 수정 시 `change_set`과 `joins`에서 바뀐 컷과 연결을 먼저 본다. 자막 진입과 복귀, 줌·가림 위치, J/L컷, 겹친 음향과 감쇠, 후속 시각까지 영향을 따라간다. 전역 믹스가 바뀌면 음향 전체를 다시 확인한다. 범위를 모르면 해당 작업 전체를 확인한다. 기존 승인과 파일 검수를 새 판으로 옮기지 않는다.
+- `task --metrics --compact`와 `task --budget`의 `first_preview`에서 요청·두 초안·비교본·전달·선택·첫 전편 준비와 전달을 구분한다. `pilot_metrics.drafts_at`은 두 첫 렌더가 모두 끝난 시각이다. `elapsed_s`는 대기 포함, `since_selection_s`는 선택 이후다. 실제 첫 전달 전에는 미측정이다. 누락 사용량은 unknown이다. `lifetime_outputs`와 `lifetime_repairs`는 후속 작업까지 포함한다. technical은 성공 횟수에 포함되며 failed는 영상 생성 중 실패다.
 
 <a id="story-scope"></a>
 
@@ -71,7 +83,7 @@ Film Flow와 Film Me `1.5.7`, workflow `v8`, 계약 `1.5`, 엔진 `7`을 함께 
 
 1. `brief.md`에 최초 요청 시각과 출처, 제한, 필수 순간과 효과를 적습니다. 관찰과 배정 전에 전송, 원본, 트랙과 모델 제한부터 적용합니다. `action=limits`는 `sources`, `models`, `external` 전체를 교체합니다. 제외마다 `source`와 `reason`을 적고 `track`(`picture` 또는 `sound`, 생략하면 둘 다)과 `ranges`를 선택할 수 있습니다. 실패한 항목은 전체만 제외합니다. [원본 등록과 제외](COVERAGE.ko.md#sources)를 따르고, 허용됐지만 열리지 않는 항목은 복구나 사용자 제외 결정까지 미결로 둡니다. `stop_and_cancel`에 나온 배정은 중지합니다.
 2. `action=brief`에 `requested_at`(시차를 포함한 ISO 시각 또는 `"unknown"`), 새 `brief_revision`, 최초 요청에 따른 `listening_scope`, 비어 있지 않은 `requirements`를 넣습니다. 요구마다 고유 `id`, `pilot`, `micro`, `balanced`, `conform` 중 적용할 단계 목록 `profiles`, 내용이 있는 `target`과 `evidence`를 적습니다. 두 전편 모두에 적용될 요구는 두 프로필에 넣고 필수 시연마다 ID를 나눕니다. 특정 효과 요구에는 `requirements[].effect`에 `caption`(강조), `kinetic`(발화 자막 움직임), `sfx`, `zoom`, `transition`(Cutaway 포함), `location`(핀), `title`(핀 없음), `diary`(하단 독백), `reaction`(내장 반응), `accent`(의성어) 중 하나를 지정합니다. 이야기 판단에는 이 필드를 생략합니다. 후보에게는 중립적으로 정리한 요구만 전합니다.
-3. 선택 필드는 `source`, `direction_notes`, `sfx_ids`, `face_roles`, `privacy`입니다. 새 작품의 기본 [브이로그 효과음](EFFECTS.ko.md#브이로그-효과음-준비)을 쓰려면 첫 Brief의 `sfx_ids`를 생략합니다. 특정 목록은 허용 ID로 지정하고, 효과음을 끄려면 `[]`로 지정한 뒤 해당 요구도 뺍니다. 두 감독에게는 반환된 `presets`와 `sfx` 선택지만 줍니다. `face_roles`와 `privacy`는 기본값이 빈 목록입니다. 두 사람의 브이로그에서 남자 주인공이 확인되면 해당 역할을 `face_roles`에 넣어 얼굴만 기본 강도로 가립니다. 강한 가림을 명시한 예외마다 `role, source_revision, time_base, start_pts, end_pts`가 필요합니다. 변경할 때는 새 Brief 판을 씁니다.
+3. 선택 필드는 `source`, `direction_notes`, `sfx_ids`, `husband_blur_from` (1.10), `face_roles`, `privacy`입니다. 새 작품의 기본 [브이로그 효과음](EFFECTS.ko.md#브이로그-효과음-준비)을 쓰려면 첫 Brief의 `sfx_ids`를 생략합니다. 특정 목록은 허용 ID로 지정하고, 효과음을 끄려면 `[]`로 지정한 뒤 해당 요구도 뺍니다. 두 감독에게는 반환된 `presets`와 `sfx` 선택지만 줍니다. `face_roles`와 `privacy`는 기본값이 빈 목록입니다. 두 사람의 브이로그에서 남자 주인공이 확인되면 해당 역할을 `face_roles`에 넣어 얼굴만 기본 강도로 가립니다. 강한 가림을 명시한 예외마다 `role, source_revision, time_base, start_pts, end_pts`가 필요합니다. 변경할 때는 새 Brief 판을 씁니다.
 4. `$film-flow`의 기본 연출에서는 Coordinator가 `caption`, `kinetic`, `sfx`, `zoom`, `transition`, `location`을 `pilot`, `balanced`, `conform`에 각각 독립된 요구로 넣습니다. `balanced`와 `conform`에는 [예고](../docs/creative-direction.ko.md#opening) 약 20~30초와 별도 제목 컷(`effect:"title"`)을 나눠 넣습니다. `micro`에는 비교할 조합만 요청합니다. 작품별 요청과 제한을 우선하고 기본값을 사용자 발언이나 승인으로 기록하지 않습니다.
 5. 기존 `target`과 `evidence`에 [글자가 움직일 계기](EFFECTS.ko.md#kinetic-type)와 확인할 장면을 적습니다. 두 감독에게 같은 사건에서 발화 강조와 움직임, 뒤늦은 반응, 도착 소제목에서 고정 핀으로 넘어가는 순서를 공통으로 전합니다. 본편에서 부제가 새 맥락을 더하면 메인 타이틀 뒤에 띄웁니다. `balanced`와 `conform`의 이야기 연결 요구에는 부제·소제목·풍경·회고가 앞뒤 상황을 어떻게 잇는지 적고 `effect`를 생략합니다.
 6. 1.5.7에서 최초 조사를 마치고 양쪽 배정 전, 화자의 근거와 말이 비는 시간이 함께 있으면 `diary`를, 표정 변화·손짓·짚을 대상이 보이면 `reaction`을 양쪽에 각각 필수로 넣습니다. 공통 순간 ID와 계기는 `target`에, 확인할 대상은 `evidence`에 씁니다. 적용할 전편 두 단계에도 유지합니다. Brief를 고치면 최초 요청 시각을 유지하고 새 판을 기록합니다. 근거 없는 기본 항목은 제외 사유를 남기고 명시적 필수 요구는 허용된 다른 순간을 찾아도 해결되지 않으면 해당 인계를 보류합니다.
@@ -275,7 +287,7 @@ technical=true, reviewed=false, listening_pending=true에서 ready는 다음 검
 
 output_status에서 같은 해시의 파일에 한해 실패한 시간 측정을 한 번 다시 시도한다. invalid_clock이 계속되면 파일 목록은 제공하고 전달은 보류한다. 사용자가 실제 전달된 최신 Master 전체를 보고 들었다고 확인하면 decide의 decision=final에 실제 메시지 user_ref, watched_all=true, heard_all=true를 넣는다. 사전에 승인된 트랙 부재에만 heard_all="not_applicable"을 쓴다.
 
-## 1.9 전체 프리뷰 리뷰
+## 1.10 전체 프리뷰 리뷰
 
 local + selective의 balanced snapshot 또는 face-track 결과가 길면 report 파일에서 creative_windows를 읽는다. 각 행은 편집본 시작 ms, 끝 직후 ms, 자막 ID 순이다. 속마음을 우선해 최대 30개, 총 5분 이하로 제안한다. 해당 출력과 연결된 시각만 전달한다. 별도 Audience는 기본 생략한다. 피드백을 묶어 영향받은 구간과 연결을 갱신하고 매번 검수한 전체 수정본을 준다. conform 승인과 최신 Master 전체 시청·청취 수락을 유지한다.
 

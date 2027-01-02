@@ -104,7 +104,7 @@ def page(args):
             raise WorkshopError("survey는 계약 1.5의 연결한 작업에서만 씁니다.")
         if args.representative and (not review_first(record) or args.edit or args.fps != 1
                                     or args.transcribe or args.sound != args.no_picture):
-            raise WorkshopError("--representative는 1.8·1.9 local selective 원본 화면 또는 --no-picture --sound 전용입니다.")
+            raise WorkshopError("--representative는 1.8~1.10 local selective 원본 화면 또는 --no-picture --sound 전용입니다.")
         if args.compare and (not args.compact or task.get("profile") != "balanced"
                              or task["role"] != "director" or task["session"] != record["director"]):
             raise WorkshopError("--compare는 선택된 본편 감독의 survey --compact에만 씁니다.")

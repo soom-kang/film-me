@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from . import effects, library, production as p, reactions
 from .core import (
-    Busy, ExecutionError, WorkflowIssue, WorkshopError, digest, file_digest, inside, now, parse_json,
+    PREVIEW_FIRST, Busy, ExecutionError, WorkflowIssue, WorkshopError, digest, file_digest, inside, now, parse_json,
     read_bytes, run_dir, safe_name, stable_digest, supports_story, worded,
 )
 
@@ -172,8 +172,13 @@ def brief(run, record, body, stack, publish):
         if record["brief"]:
             require(body["listening_scope"] == record["brief"]["listening_scope"],
                     "listening_scope_changed")
+    previous = record["brief"] or {}
+    if record["workshop_contract"] == PREVIEW_FIRST:
+        for field in ("face_roles", "privacy", "husband_blur_from"):
+            if field in previous:
+                body.setdefault(field, previous[field])
     p.shape(body, required,
-            {"sfx_ids", "face_roles", "privacy", "direction_notes", "source"})
+            {"sfx_ids", "face_roles", "privacy", "direction_notes", "source", "husband_blur_from"})
     rev = ident(body["brief_revision"])
     if body["requested_at"] != "unknown":
         require(stamp(body["requested_at"]) <= stamp(now()), "future_request")
@@ -188,6 +193,14 @@ def brief(run, record, body, stack, publish):
                 and rule["start_pts"] < rule["end_pts"] and Fraction(rule["time_base"]) > 0,
                 "invalid_privacy")
         require(library.current(library.load_book(run), rule["source_revision"]), "source_changed")
+    if "husband_blur_from" in body:
+        start = body["husband_blur_from"]
+        require(record["workshop_contract"] == PREVIEW_FIRST and "husband" in roles
+                and start in ("pilot", "micro", "balanced"), "invalid_husband_blur_scope")
+        require(start == "pilot" or not any(rule["role"] == "husband" for rule in privacy),
+                "conflicting_husband_privacy")
+        if start != previous.get("husband_blur_from"):
+            p.words(body.get("source"), "source")
     items = body["requirements"]
     require(isinstance(items, list) and items, "requirements_required")
     ids([i["id"] for i in items])
@@ -231,6 +244,14 @@ def brief(run, record, body, stack, publish):
             "sfx": [{k: v for k, v in s.items() if k != "sha256"} for s in palette["sfx"]]}
 
 
+def effective_face_roles(brief, profile):
+    """Only an explicit style comparison can omit the husband's mask."""
+    start = brief.get("husband_blur_from", "pilot")
+    skip = ((profile == "pilot" and start in ("micro", "balanced"))
+            or (profile == "micro" and start == "balanced"))
+    return [role for role in brief["face_roles"] if not (skip and role == "husband")]
+
+
 def policy(brief, profile):
     applicable = requirements(brief, profile)
     if profile == "balanced":
@@ -242,6 +263,8 @@ def policy(brief, profile):
                       brief.get("silent_outputs", {})])
     if "listening_scope" in brief:
         parts.append(brief["listening_scope"] if profile in ("pilot", "micro") else "film")
+    if "husband_blur_from" in brief:
+        parts.append(effective_face_roles(brief, profile))
     return stable_digest(parts)
 
 
@@ -310,7 +333,7 @@ def assignment(run, record, body, place, inputs, worker):
     attrs = {"brief_revision": brief["brief_revision"]}
     if "reuse_faces" in body:
         require(body["reuse_faces"] is True and role == "director" and profile == "balanced"
-                and brief["face_roles"] and not body.get("cuts"), "invalid_face_base")
+                and effective_face_roles(brief, profile) and not body.get("cuts"), "invalid_face_base")
     if role == "audience":
         first = record.get("first_full")
         require(first and body.get("base") == first["place"] and not inputs and not body.get("cuts")
@@ -348,6 +371,9 @@ def assignment(run, record, body, place, inputs, worker):
             requested.update(requirements(brief, "conform"))
         attrs |= {"profile": profile, "height": height, "policy": policy(brief, profile),
                   "requirement_ids": list(requested)}
+        if record["workshop_contract"] == PREVIEW_FIRST:
+            roles = effective_face_roles(brief, profile)
+            attrs.update(effective_face_roles=roles, snapshot_command="face-track" if roles else "snapshot")
         if profile in ("pilot", "micro"):
             pair = ident(body.get("pair_id"))
             require(inputs and not body.get("base") and not record["director"], "invalid_pilot")
@@ -410,11 +436,13 @@ def assignment(run, record, body, place, inputs, worker):
             require(worker == record["director"] and body["model"] == p.leading(record)
                     and not any(k in body for k in ("pair_id", "common", "retry_of", "base_label",
                                                      "elements", "adjustments")), "wrong_director")
+            if record["workshop_contract"] == PREVIEW_FIRST and body.get("base"):
+                require(body["base"].startswith("revisions/"), "invalid_full_base")
             if profile == "conform":
                 base = body.get("base")
                 require(base and base == "revisions/" + (record["latest_rev"] or "")
                         and not record["edits"][base].get("expired") and record.get("first_full")
-                        and body.get("cuts") and brief["face_roles"], "mask_recovery_only")
+                        and body.get("cuts") and effective_face_roles(brief, profile), "mask_recovery_only")
                 attrs["mask_recovery"] = base
             attrs["direction"] = stable_digest(next(a for a in record["approvals"] if a["approval"] == 1))
             if body.get("reuse_faces"):
@@ -423,6 +451,10 @@ def assignment(run, record, body, place, inputs, worker):
                         and base in record["edits"] and not record["edits"][base].get("expired"),
                         "invalid_face_base")
                 prior = p.pick(record, record["edits"][base]["task"])
+                if record["workshop_contract"] == PREVIEW_FIRST:
+                    require(prior["grant_basis"] == stable_digest([
+                        record["coordinator"], record["limits"], record.get("limit_revision", 0)]),
+                        "invalid_face_base")
                 require(prior["adopted"] and not prior["expired"] and prior["session"] == worker
                         and prior["model"] == body["model"] and prior.get("snapshot")
                         and p.matching_picture_grants(prior["inputs"], inputs)
@@ -575,7 +607,7 @@ def before_adoption(run, record, task, body, *, report=None, book=None):
                                      item.get("reaction_kind"))
             require(windows, "missing_effect", review=True, requirement_id=item["id"])
             task["effects"][item["id"]] = windows
-    if record["brief"]["face_roles"]:
+    if effective_face_roles(record["brief"], profile):
         snap, kept = profiles.snapshot_data(run, record, task, task.get("snapshot"))
         require(not snap["pending_ranges"] and plan.digest == snap["edit"], "face_review", review=True)
         profiles.restore(plan, kept)
@@ -694,6 +726,13 @@ def action(run, body):
                 result["pilot_metrics"] = p.pilot_metrics(record, body["value"]["pair_id"])
             except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
                 result["pilot_metrics"] = "unknown"
+        if (record["workshop_contract"] == PREVIEW_FIRST and body["action"] == "confirm"
+                and body["kind"] == "shown" and body["profile"] == "balanced"
+                and "render_id" in body["value"]):
+            try:
+                result["first_preview"] = p.first_preview(record)
+            except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+                result["first_preview"] = "unknown"
         return {"status": "ready", **result}
     except WorkflowIssue:
         raise

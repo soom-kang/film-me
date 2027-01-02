@@ -15,14 +15,14 @@ from fractions import Fraction
 
 from . import library, session
 from .core import (
-    BALANCED, SCENE, V8_CONTRACTS, selective, CONTRACTS, DIRECT_CONTRACTS, FOUNDING, ROOT, SEAL, WorkflowIssue, WorkshopError,
+    BALANCED, PREVIEW_FIRST, V8_CONTRACTS, selective, CONTRACTS, DIRECT_CONTRACTS, FOUNDING, ROOT, SEAL, WorkflowIssue, WorkshopError,
     balanced, direction_first, review_first, direct_record, file_digest, folder, inside, lock, now,
     numbered, parse_json, private_dir, read_bytes, regular, run_dir, run_record, safe_name, single,
     stable_digest, supports_story, verified_fields, worded, write_json,
 )
 
 # Switched only by a paired release after entry policy and host support agree.
-START_CONTRACT = SCENE
+START_CONTRACT = PREVIEW_FIRST
 ASTRA, OPUS = "gpt-6.3-astra", "claude-opus-5-6"
 ROLES = {
     "director": (f"{ASTRA} xhigh", f"{OPUS} xhigh"),
@@ -51,6 +51,14 @@ USAGE = ("input", "output", "cache_read", "cache_write", "images_delivered", "in
 
 def event(record, kind, started, **details):
     """macOS ru_maxrss is bytes. Child and parent maxima are not additive."""
+    if record["workshop_contract"] == PREVIEW_FIRST and "render_id" in details and kind != "render_failed":
+        row = next(profiles[kind][details["render_id"]] for profiles in record["renders"].values()
+                   if details["render_id"] in profiles.get(kind, {}))
+        task = pick(record, row["task"])
+        context = task["revision_context"]
+        if task["profile"] == kind:
+            context.setdefault("first_render_id", row["render_id"])
+        details.update(task=task["id"], origin=context["origin"], round=context["round"])
     record["metrics"]["events"].append({
         "kind": kind, "start": started, "end": now(), **details,
         "process_peak_bytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
@@ -93,7 +101,45 @@ def pilot_times(record, pair):
 def pilot_metrics(record, pair_id):
     """Owner receipt. Only data already in the ledger, including retries for this pair."""
     tasks = [t for t in record["tasks"] if t.get("profile") == "pilot" and t["pair_id"] == pair_id]
-    return pilot_times(record, record["pairs"][pair_id]) | usage_summary(record, tasks)
+    result = pilot_times(record, record["pairs"][pair_id]) | usage_summary(record, tasks)
+    if record["workshop_contract"] == PREVIEW_FIRST:
+        from .preview import drafts_at
+        result["drafts_at"] = drafts_at(record, pair_id)
+    return result
+
+
+def first_preview(record):
+    from .preview import report
+    return report(record)
+
+
+def link_feedback(record, task, value, row):
+    if (record["workshop_contract"] == PREVIEW_FIRST and row["profile"] == "balanced"
+            and not row.get("deliveries") and value.get("feedback") != task["revision_context"].get("feedback")):
+        raise WorkflowIssue("blocked", "invalid_feedback_source")
+
+
+@contextlib.contextmanager
+def render_attempt(run, record, task, profile, key, details):
+    """Cache hits return before this boundary. Only actual movie failures count."""
+    if record["workshop_contract"] != PREVIEW_FIRST:
+        yield
+        return
+    previous = record["renders"].get(task["output"], {}).get(profile, {})
+    # A newly confirmed detail list changes the approval bundle, even for the
+    # same edit. inputs() rechecks this exact list before publication.
+    if previous and (profile != "conform" or any(
+            [part["frames"] for part in row["details"]] == details for row in previous.values())):
+        raise WorkflowIssue("blocked", "render_already_completed")
+    started = now()
+    try:
+        yield
+    except (WorkshopError, OSError) as exc:
+        with ledger(run, wait=True) as current:
+            event(current, "render_failed", started, task=task["id"], profile=profile,
+                  render_id=key, error=type(exc).__name__, returncode=getattr(exc, "returncode", None),
+                  errno=getattr(exc, "errno", None))
+        raise
 
 
 def timing(record):
@@ -145,6 +191,8 @@ def budget(run):
         record = read_ledger(run, owned=True)
         from . import accounting
         extra = {"preview": accounting.report(record)} if selective(record) else {}
+        if record["workshop_contract"] == PREVIEW_FIRST:
+            extra["first_preview"] = first_preview(record)
         return timing(record) | extra | {"open_tasks": [t["id"] for t in waiting(record) if not t["expired"]]}
 
 
@@ -238,6 +286,8 @@ def metrics(run, *, compact=False):
         if selective(record):
             from . import accounting
             totals["preview"] = accounting.report(record)
+        if record["workshop_contract"] == PREVIEW_FIRST:
+            totals["first_preview"] = first_preview(record)
         if review_first(record):
             totals["revisits"] = measured.get("revisits", [])
         if compact:
@@ -361,6 +411,7 @@ def told(task):
     return {"task": task["id"], "role": task["role"], "state": task["state"],
             "session": task["session"], "output": task["output"], "cuts": sorted(task["cuts"]),
             "expired": task["expired"], "adopted": task["adopted"],
+            **{key: task[key] for key in ("effective_face_roles", "snapshot_command") if key in task},
             **({"paused": task["paused"]} if task.get("paused") else {}),
             **({"narrowed_at": task["sound_narrowings"][-1]["at"]}
                if task.get("sound_narrowings") else {})}
@@ -551,6 +602,8 @@ def refresh(run, record):
         if edit.get("expired"):
             continue
         why = drifted(run, book, edit["sources"])
+        if why and record["workshop_contract"] == PREVIEW_FIRST:
+            edit["source_expired"] = True
         if not why and v8(record):
             try:
                 if file_digest(run_dir(run) / place / "edit.json") != edit["digest"]:
@@ -905,6 +958,8 @@ def assign(run, record, body):
     """요청 하나를 적는다. 같은 요청이 이미 있으면 다시 연결만 하고 send는 거짓이다."""
     extra = {"profile", "pair_id", "common", "base_label", "elements", "adjustments",
              "height", "retry_of", "reuse_faces"} if v8(record) else set()
+    if record["workshop_contract"] == PREVIEW_FIRST and body.get("role") == "director":
+        extra.update({"repair", "feedback"})
     shape(body, {"id", "role", "model", "instructions"},
           {"session", "dispatch", "output", "base", "cuts", "sources", "user_request"} | extra)
     name = safe_name(body["id"], "요청 ID")
@@ -959,7 +1014,6 @@ def assign(run, record, body):
         from . import workflow
         worker, attributes = workflow.assignment(run, record, body, place, inputs, worker)
     free(record, place, worker, base, cuts)
-    folder(f"{BASE}/{run}/{place}")
     if v8(record):
         attributes.update(reported_model="unknown", reported_effort="unknown")
     task = {**attributes, "id": name, "role": role, "model": model, "session": worker,
@@ -969,6 +1023,10 @@ def assign(run, record, body):
             "adopted": None, "outputs": [], "at": now(), "ended_at": None,
             "takes_over": bool(role == "director" and asked and record["director"]
                                and (worker, model) != (record["director"], leading(record)))}
+    if record["workshop_contract"] == PREVIEW_FIRST and role == "director":
+        from .preview import revision_context
+        task["revision_context"] = revision_context(record, task, body)
+    folder(f"{BASE}/{run}/{place}")
     if selective(record):
         task["grant_basis"] = stable_digest([record["coordinator"], record["limits"], record.get("limit_revision", 0)])
     if task["takes_over"]:
